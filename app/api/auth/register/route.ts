@@ -1,0 +1,47 @@
+/* Created by Stenly */
+import { NextRequest, NextResponse } from 'next/server';
+import { pool } from '@/lib/db';
+import crypto from 'crypto';
+
+export async function POST(req: NextRequest) {
+  try {
+    const { fullname, email, password } = await req.json();
+
+    if (!fullname || !email || !password) {
+      return NextResponse.json(
+        { error: 'Silakan lengkapi seluruh kolom.' },
+        { status: 400 }
+      );
+    }
+
+    const [existing]: any = await pool.execute(
+      'SELECT id FROM users WHERE email = ?',
+      [email]
+    );
+
+    if (existing && existing.length > 0) {
+      return NextResponse.json(
+        { error: 'Email sudah terdaftar.' },
+        { status: 400 }
+      );
+    }
+
+    const emailPrefix = email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '');
+    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+    const username = `${emailPrefix}_${randomSuffix}`;
+
+    const passwordHash = crypto.createHash('sha256').update(password).digest('hex');
+
+    await pool.execute(
+      'INSERT INTO users (username, email, password_hash, fullname) VALUES (?, ?, ?, ?)',
+      [username, email, passwordHash, fullname]
+    );
+
+    return NextResponse.json({ success: true });
+  } catch (err: any) {
+    return NextResponse.json(
+      { error: err.message || 'Terjadi kesalahan pada server.' },
+      { status: 500 }
+    );
+  }
+}

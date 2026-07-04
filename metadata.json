@@ -1,0 +1,6 @@
+{
+  "name": "Orbit Cloud",
+  "description": "Platform penyedia hosting otomatis premium, VPS, domain, serta hosting bot WhatsApp, Discord, dan Telegram.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
