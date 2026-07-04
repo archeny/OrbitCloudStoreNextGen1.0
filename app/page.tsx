@@ -102,12 +102,12 @@ export default function LandingPage() {
         <div className="max-w-4xl mx-auto px-4">
           <div className="flex items-center justify-between h-12">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-white shrink-0 shadow-sm">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-3.5 h-3.5 text-white">
-                  <circle cx="12" cy="12" r="10" />
-                  <circle cx="12" cy="12" r="3" fill="currentColor" />
-                </svg>
-              </div>
+              <img 
+                src="https://files.catbox.moe/n1c0wv.jpg" 
+                className="w-7 h-7 rounded-lg object-cover border border-slate-200 shadow-xs shrink-0" 
+                alt="Orbit Cloud Logo"
+                referrerPolicy="no-referrer"
+              />
               <span className="text-xs font-extrabold tracking-tight text-slate-950 uppercase">
                 Orbit Cloud
               </span>
@@ -667,12 +667,12 @@ export default function LandingPage() {
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
             <div className="col-span-2 flex flex-col gap-2">
               <div className="flex items-center gap-1.5 text-white">
-                <div className="w-6 h-6 rounded-lg bg-blue-600 flex items-center justify-center text-white shrink-0">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-3 h-3 text-white">
-                    <circle cx="12" cy="12" r="10" />
-                    <circle cx="12" cy="12" r="3" fill="currentColor" />
-                  </svg>
-                </div>
+                <img 
+                  src="https://files.catbox.moe/n1c0wv.jpg" 
+                  className="w-6 h-6 rounded-lg object-cover border border-slate-800 shrink-0" 
+                  alt="Orbit Cloud Logo"
+                  referrerPolicy="no-referrer"
+                />
                 <span className="text-xs font-extrabold tracking-tight uppercase">Orbit Cloud</span>
               </div>
               <p className="text-[9px] text-slate-400 leading-relaxed max-w-xs font-medium">

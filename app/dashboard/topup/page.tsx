@@ -43,6 +43,7 @@ export default function TopUpPage() {
   const [amount, setAmount] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [redirectCountdown, setRedirectCountdown] = useState(5);
   
   // Active transaction state
   const [activeTx, setActiveTx] = useState<any>(null); // { orderId, amount, fee, totalPayment, qrString, expiredAt, sandboxMode }
@@ -168,6 +169,29 @@ export default function TopUpPage() {
       }
     }
   }, [router]);
+
+  // Automatic redirect countdown for unverified users
+  useEffect(() => {
+    if (user && !user.verified) {
+      const interval = setInterval(() => {
+        setRedirectCountdown(prev => {
+          if (prev <= 1) {
+            clearInterval(interval);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [user]);
+
+  // Handle redirect when countdown reaches 0
+  useEffect(() => {
+    if (user && !user.verified && redirectCountdown === 0) {
+      router.push('/dashboard');
+    }
+  }, [redirectCountdown, user, router]);
 
   // Handle transaction creation success: Generate QR Code image & Start Polling/Countdown
   useEffect(() => {
@@ -305,6 +329,39 @@ export default function TopUpPage() {
       <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-4">
         <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
         <span className="text-[10px] font-extrabold text-slate-500 tracking-widest mt-2 uppercase">MEMBUKA BILLING...</span>
+      </div>
+    );
+  }
+
+  if (user && !user.verified) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-4">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col items-center text-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-red-50 border border-red-100 flex items-center justify-center text-red-600 animate-bounce">
+            <AlertTriangle className="w-6 h-6" />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-tight">Verifikasi Akun Diperlukan</h3>
+            <p className="text-[10px] text-slate-500 leading-relaxed font-semibold">
+              Maaf, Anda belum dapat melakukan top-up karena akun Anda belum terverifikasi secara penuh.
+            </p>
+            <p className="text-[10px] text-slate-400 leading-relaxed font-medium mt-1">
+              Silakan isi data profil dan verifikasi kode OTP Gmail Anda di halaman utama dashboard terlebih dahulu.
+            </p>
+          </div>
+          
+          <div className="w-full bg-slate-50 border border-slate-100 rounded-lg py-2.5 px-4 text-[10px] text-slate-600 font-bold">
+            Mengarahkan kembali ke Dashboard Utama dalam <span className="text-red-600 font-black text-xs">{redirectCountdown}</span> detik...
+          </div>
+
+          <button
+            onClick={() => router.push('/dashboard')}
+            className="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-extrabold rounded-lg transition-colors cursor-pointer shadow-xs flex items-center justify-center gap-1.5"
+            id="back-to-dashboard-btn"
+          >
+            <span>KEMBALI KE DASHBOARD SEKARANG</span>
+          </button>
+        </div>
       </div>
     );
   }

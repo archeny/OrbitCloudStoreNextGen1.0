@@ -81,13 +81,12 @@ export default function LoginPage() {
         </div>
 
         <div className="flex flex-col items-center text-center gap-1 mt-1">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-indigo-600 flex items-center justify-center text-white shrink-0 shadow-sm shadow-rose-200">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-5 h-5 text-white">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 2a10 10 0 0 1 10 10" className="opacity-70" />
-              <circle cx="12" cy="12" r="3" fill="currentColor" />
-            </svg>
-          </div>
+          <img 
+            src="https://files.catbox.moe/n1c0wv.jpg" 
+            className="w-10 h-10 rounded-xl object-cover border border-slate-200 shadow-sm shadow-slate-100 shrink-0" 
+            alt="Orbit Cloud Logo"
+            referrerPolicy="no-referrer"
+          />
           <h2 className="text-base font-bold tracking-tight text-slate-900 mt-1">Masuk Orbit Cloud</h2>
           <p className="text-[10px] text-slate-500 leading-normal max-w-[280px]">
             Kelola VPS, bot obrolan otomatis, dan registrasi domain Anda dalam satu dasbor terpadu.

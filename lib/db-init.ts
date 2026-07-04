@@ -29,6 +29,30 @@ export async function initDb() {
     } catch (e: any) {
       // Column might already exist, which is expected on subsequent runs
     }
+
+    try {
+      await pool.query('ALTER TABLE users ADD COLUMN verified INT DEFAULT 0');
+    } catch (e: any) {}
+
+    try {
+      await pool.query('ALTER TABLE users ADD COLUMN city VARCHAR(150) NULL');
+    } catch (e: any) {}
+
+    try {
+      await pool.query('ALTER TABLE users ADD COLUMN address TEXT NULL');
+    } catch (e: any) {}
+
+    try {
+      await pool.query('ALTER TABLE users ADD COLUMN phone VARCHAR(50) NULL');
+    } catch (e: any) {}
+
+    try {
+      await pool.query('ALTER TABLE users ADD COLUMN verification_code VARCHAR(10) NULL');
+    } catch (e: any) {}
+
+    try {
+      await pool.query('ALTER TABLE users ADD COLUMN verification_code_expires BIGINT NULL');
+    } catch (e: any) {}
     
     isInitialized = true;
   } catch (error) {

@@ -21,7 +21,12 @@ import {
   CreditCard,
   HelpCircle,
   Settings,
-  History
+  History,
+  ShieldAlert,
+  MapPin,
+  Home,
+  Phone,
+  KeyRound
 } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -51,6 +56,19 @@ export default function DashboardPage() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
 
+  // Verification System States
+  const [verifyCity, setVerifyCity] = useState('');
+  const [verifyAddress, setVerifyAddress] = useState('');
+  const [verifyPhone, setVerifyPhone] = useState('');
+  const [verifyEmail, setVerifyEmail] = useState('');
+  const [verifyCode, setVerifyCode] = useState('');
+  const [verificationStep, setVerificationStep] = useState<'form' | 'otp'>('form');
+  const [isSendingCode, setIsSendingCode] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [verificationError, setVerificationError] = useState('');
+  const [verificationSuccess, setVerificationSuccess] = useState('');
+  const [simulatedCode, setSimulatedCode] = useState<string | null>(null);
+
   const showToast = (message: string) => {
     setToastMessage(message);
     setTimeout(() => {
@@ -72,6 +90,10 @@ export default function DashboardPage() {
               .then(data => {
                 if (data.success && data.user) {
                   setUser(data.user);
+                  setVerifyEmail(data.user.email || '');
+                  setVerifyCity(data.user.city || '');
+                  setVerifyAddress(data.user.address || '');
+                  setVerifyPhone(data.user.phone || '');
                 }
               })
               .catch(err => console.error('Error loading profile:', err));
@@ -95,6 +117,96 @@ export default function DashboardPage() {
       // ignore
     }
     router.push('/login');
+  };
+
+  const handleSendVerifyCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!verifyCity.trim() || !verifyAddress.trim() || !verifyPhone.trim() || !verifyEmail.trim()) {
+      setVerificationError('Silakan isi semua data dengan lengkap.');
+      return;
+    }
+    setIsSendingCode(true);
+    setVerificationError('');
+    setVerificationSuccess('');
+    setSimulatedCode(null);
+
+    try {
+      const response = await fetch('/api/auth/verify/send-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user.id,
+          city: verifyCity,
+          address: verifyAddress,
+          phone: verifyPhone,
+          email: verifyEmail
+        })
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || 'Gagal mengirimkan kode verifikasi.');
+      }
+
+      setVerificationSuccess(data.message || 'Kode verifikasi telah dikirim ke email Anda.');
+      setVerificationStep('otp');
+      if (data.simulation && data.simulatedCode) {
+        setSimulatedCode(data.simulatedCode);
+      }
+    } catch (err: any) {
+      setVerificationError(err.message || 'Terjadi kesalahan sistem.');
+    } finally {
+      setIsSendingCode(false);
+    }
+  };
+
+  const handleConfirmVerifyCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!verifyCode.trim()) {
+      setVerificationError('Silakan masukkan kode verifikasi 6 digit.');
+      return;
+    }
+    setIsConfirming(true);
+    setVerificationError('');
+    setVerificationSuccess('');
+
+    try {
+      const response = await fetch('/api/auth/verify/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user.id,
+          code: verifyCode
+        })
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || 'Kode verifikasi salah atau kedaluwarsa.');
+      }
+
+      setVerificationSuccess(data.message || 'Akun Anda berhasil diverifikasi!');
+      
+      // Fetch latest profile & update local storage
+      const profileRes = await fetch(`/api/user/profile?id=${user.id}`);
+      const profileData = await profileRes.json();
+      if (profileData.success && profileData.user) {
+        setUser(profileData.user);
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('session_user', JSON.stringify(profileData.user));
+        }
+      }
+
+      // Reset states
+      setVerificationStep('form');
+      setVerifyCode('');
+      setSimulatedCode(null);
+      showToast('Verifikasi sukses! Akun Anda telah aktif sepenuhnya.');
+    } catch (err: any) {
+      setVerificationError(err.message || 'Verifikasi gagal.');
+    } finally {
+      setIsConfirming(false);
+    }
   };
 
   if (isLoading || !user) {
@@ -126,12 +238,12 @@ export default function DashboardPage() {
               </button>
 
               <Link href="/" className="flex items-center gap-1.5 hover:opacity-90 transition-opacity">
-                <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-white shrink-0 shadow-xs">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-3.5 h-3.5 text-white">
-                    <circle cx="12" cy="12" r="10" />
-                    <circle cx="12" cy="12" r="3" fill="currentColor" />
-                  </svg>
-                </div>
+                <img 
+                  src="https://files.catbox.moe/n1c0wv.jpg" 
+                  className="w-7 h-7 rounded-lg object-cover border border-slate-200 shadow-xs shrink-0" 
+                  alt="Orbit Cloud Logo"
+                  referrerPolicy="no-referrer"
+                />
                 <div className="flex flex-col">
                   <span className="text-[10px] font-extrabold tracking-tight text-slate-950 uppercase leading-none">
                     Orbit Cloud
@@ -188,10 +300,17 @@ export default function DashboardPage() {
           </div>
           
           <div className="flex flex-col sm:items-end gap-1.5 self-start sm:self-center">
-            <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-100 text-[7px] font-extrabold text-emerald-700 uppercase tracking-wider flex items-center gap-1 shadow-xs">
-              <ShieldCheck className="w-2.5 h-2.5" />
-              <span>AKUN TERVERIFIKASI</span>
-            </span>
+            {user.verified ? (
+              <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-100 text-[7px] font-extrabold text-emerald-700 uppercase tracking-wider flex items-center gap-1 shadow-xs">
+                <ShieldCheck className="w-2.5 h-2.5" />
+                <span>AKUN TERVERIFIKASI</span>
+              </span>
+            ) : (
+              <span className="px-2 py-0.5 rounded-full bg-red-50 border border-red-100 text-[7px] font-extrabold text-red-700 uppercase tracking-wider flex items-center gap-1 shadow-xs animate-pulse">
+                <ShieldAlert className="w-2.5 h-2.5 text-red-600" />
+                <span>BELUM TERVERIFIKASI</span>
+              </span>
+            )}
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-1.5 bg-blue-50/50 border border-blue-100/80 rounded-lg px-2 py-1">
                 <Wallet className="w-3.5 h-3.5 text-blue-600" />
@@ -241,14 +360,21 @@ export default function DashboardPage() {
               </p>
             </div>
             <button 
-              onClick={() => showToast('Inisialisasi pemesanan VPS...')}
+              onClick={() => {
+                if (!user.verified) {
+                  showToast('Akses ditolak: Silakan verifikasi akun Anda terlebih dahulu.');
+                  document.getElementById('verification-section')?.scrollIntoView({ behavior: 'smooth' });
+                  return;
+                }
+                showToast('Inisialisasi pemesanan VPS...');
+              }}
               className="mt-2 w-full py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[9px] font-extrabold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-1 cursor-pointer"
             >
               <Plus className="w-3 h-3" />
               <span>Beli VPS Baru</span>
             </button>
           </div>
-
+ 
           {/* Bot Hosting */}
           <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-xs hover:border-teal-300 transition-all hover:shadow-xs flex flex-col gap-3" id="bot-hosting-card">
             <div className="flex justify-between items-start">
@@ -266,7 +392,14 @@ export default function DashboardPage() {
               </p>
             </div>
             <button 
-              onClick={() => showToast('Inisialisasi deployment bot...')}
+              onClick={() => {
+                if (!user.verified) {
+                  showToast('Akses ditolak: Silakan verifikasi akun Anda terlebih dahulu.');
+                  document.getElementById('verification-section')?.scrollIntoView({ behavior: 'smooth' });
+                  return;
+                }
+                showToast('Inisialisasi deployment bot...');
+              }}
               className="mt-2 w-full py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-[9px] font-extrabold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-1 cursor-pointer"
             >
               <Plus className="w-3 h-3" />
@@ -274,7 +407,7 @@ export default function DashboardPage() {
             </button>
           </div>
         </div>
-
+ 
         {/* Active Services - Honest Clean UI */}
         <div className="flex flex-col gap-2" id="active-services-section">
           <h3 className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest">Layanan Aktif Anda</h3>
@@ -290,7 +423,14 @@ export default function DashboardPage() {
               </p>
             </div>
             <button 
-              onClick={() => showToast('Membuka katalog paket...')}
+              onClick={() => {
+                if (!user.verified) {
+                  showToast('Akses ditolak: Silakan verifikasi akun Anda terlebih dahulu.');
+                  document.getElementById('verification-section')?.scrollIntoView({ behavior: 'smooth' });
+                  return;
+                }
+                showToast('Membuka katalog paket...');
+              }}
               className="mt-1 px-3 py-1 text-[9px] font-extrabold text-blue-600 hover:text-white border border-blue-200 hover:bg-blue-600 hover:border-blue-600 rounded-lg transition-all inline-flex items-center gap-1 cursor-pointer"
             >
               <span>Jelajahi Katalog Paket</span>
@@ -298,6 +438,193 @@ export default function DashboardPage() {
             </button>
           </div>
         </div>
+
+        {/* Verification System Section for Unverified Users */}
+        {!user.verified && (
+          <div className="bg-white border border-red-200 rounded-xl p-4 shadow-xs flex flex-col gap-3 scroll-mt-6" id="verification-section">
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 rounded-lg bg-red-50 border border-red-100 flex items-center justify-center text-red-600 shrink-0">
+                <ShieldAlert className="w-4 h-4" />
+              </div>
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <h4 className="text-[10px] font-extrabold text-red-700 uppercase tracking-wider flex items-center gap-1.5">
+                  Verifikasi Akun Diperlukan (Gmail OTP)
+                </h4>
+                <p className="text-[9px] text-slate-500 leading-relaxed font-semibold">
+                  Silakan isi data profile dan verifikasi akun Anda di bawah ini agar semua fitur top-up dan sewa server aktif sepenuhnya.
+                </p>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-100 pt-3">
+              {verificationError && (
+                <div className="mb-3 px-3 py-2 rounded-lg bg-red-50 border border-red-100 text-[9px] font-semibold text-red-600 flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 bg-red-600 rounded-full shrink-0 animate-ping" />
+                  <span>{verificationError}</span>
+                </div>
+              )}
+              {verificationSuccess && (
+                <div className="mb-3 px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-100 text-[9px] font-semibold text-emerald-700 flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 bg-emerald-600 rounded-full shrink-0 animate-pulse" />
+                  <span>{verificationSuccess}</span>
+                </div>
+              )}
+
+              {/* Step 1: Fill Profile Form */}
+              {verificationStep === 'form' ? (
+                <form onSubmit={handleSendVerifyCode} className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {/* Active Email */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Email Aktif</label>
+                      <div className="relative">
+                        <Mail className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                        <input
+                          type="email"
+                          value={verifyEmail}
+                          onChange={(e) => setVerifyEmail(e.target.value)}
+                          placeholder="Email aktif untuk menerima OTP"
+                          className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    {/* Phone Number */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Nomor HP / WhatsApp</label>
+                      <div className="relative">
+                        <Phone className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                        <input
+                          type="tel"
+                          value={verifyPhone}
+                          onChange={(e) => setVerifyPhone(e.target.value)}
+                          placeholder="Contoh: 08123456789"
+                          className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {/* City */}
+                    <div className="sm:col-span-1 flex flex-col gap-1">
+                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Kota</label>
+                      <div className="relative">
+                        <MapPin className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                        <input
+                          type="text"
+                          value={verifyCity}
+                          onChange={(e) => setVerifyCity(e.target.value)}
+                          placeholder="Kota domisili"
+                          className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    {/* Address */}
+                    <div className="sm:col-span-2 flex flex-col gap-1">
+                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Alamat Lengkap</label>
+                      <div className="relative">
+                        <Home className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                        <input
+                          type="text"
+                          value={verifyAddress}
+                          onChange={(e) => setVerifyAddress(e.target.value)}
+                          placeholder="Alamat tempat tinggal lengkap"
+                          className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isSendingCode}
+                    className="w-full mt-2 py-2 bg-red-600 hover:bg-red-700 disabled:bg-slate-300 text-white text-[9px] font-extrabold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    {isSendingCode ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>MENGIRIM KODE OTP...</span>
+                      </>
+                    ) : (
+                      <>
+                        <KeyRound className="w-3.5 h-3.5" />
+                        <span>VERIFIKASI AKUN SAYA (KIRIM OTP)</span>
+                      </>
+                    )}
+                  </button>
+                </form>
+              ) : (
+                /* Step 2: Input Verification Code */
+                <form onSubmit={handleConfirmVerifyCode} className="space-y-3">
+                  <div className="flex flex-col gap-1 max-w-xs mx-auto text-center">
+                    <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider mb-1">
+                      Masukkan 6 Digit Kode OTP
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={6}
+                      value={verifyCode}
+                      onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, ''))}
+                      placeholder="XXXXXX"
+                      className="w-full text-center py-2 bg-slate-50 border-2 border-slate-200 focus:bg-white focus:border-blue-500 text-sm font-black tracking-[0.5em] pl-[0.5em] rounded-lg outline-none transition-all text-slate-950"
+                      required
+                    />
+                    <p className="text-[8px] text-slate-500 font-semibold leading-relaxed mt-1.5">
+                      Kode dikirim ke <span className="text-slate-900 font-bold">{verifyEmail}</span>. Silakan periksa kotak masuk atau folder spam Anda.
+                    </p>
+                  </div>
+
+                  {simulatedCode && (
+                    <div className="max-w-xs mx-auto bg-amber-50 border border-amber-100 rounded-lg p-2.5 text-center flex flex-col gap-1 mt-1">
+                      <span className="text-[7px] font-extrabold text-amber-700 uppercase tracking-wider">SANDBOX SIMULATION</span>
+                      <span className="text-[10px] font-bold text-slate-700">
+                        Gunakan kode simulasi berikut untuk verifikasi instan:
+                      </span>
+                      <span className="text-sm font-black text-amber-800 tracking-wider">
+                        {simulatedCode}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row gap-2 max-w-xs mx-auto mt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVerificationStep('form');
+                        setVerificationError('');
+                        setVerificationSuccess('');
+                        setSimulatedCode(null);
+                      }}
+                      className="flex-1 py-1.5 bg-slate-100 hover:bg-slate-250 border border-slate-200 text-slate-700 text-[9px] font-extrabold rounded-lg transition-colors cursor-pointer text-center"
+                    >
+                      KEMBALI
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isConfirming || verifyCode.length !== 6}
+                      className="flex-1 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white text-[9px] font-extrabold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      {isConfirming ? (
+                        <>
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          <span>VERIFIKASI...</span>
+                        </>
+                      ) : (
+                        <span>KONFIRMASI OTP</span>
+                      )}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        )}
       </main>
 
       {/* Simple Footer */}
@@ -324,12 +651,12 @@ export default function DashboardPage() {
             {/* Drawer Header */}
             <div className="flex items-center justify-between p-4 border-b border-slate-800">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-white shrink-0">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-3.5 h-3.5 text-white">
-                    <circle cx="12" cy="12" r="10" />
-                    <circle cx="12" cy="12" r="3" fill="currentColor" />
-                  </svg>
-                </div>
+                <img 
+                  src="https://files.catbox.moe/n1c0wv.jpg" 
+                  className="w-7 h-7 rounded-lg object-cover border border-slate-800 shrink-0" 
+                  alt="Orbit Cloud Logo"
+                  referrerPolicy="no-referrer"
+                />
                 <div className="flex flex-col">
                   <span className="text-xs font-extrabold tracking-tight text-white uppercase leading-none">
                     Orbit Cloud

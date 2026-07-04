@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     }
 
     const [rows]: any = await pool.execute(
-      'SELECT id, username, email, fullname, role, balance FROM users WHERE id = ?',
+      'SELECT id, username, email, fullname, role, balance, verified, city, address, phone FROM users WHERE id = ?',
       [userId]
     );
 
