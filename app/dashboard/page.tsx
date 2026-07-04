@@ -20,7 +20,8 @@ import {
   Wallet,
   CreditCard,
   HelpCircle,
-  Settings
+  Settings,
+  History
 } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -62,6 +63,22 @@ export default function DashboardPage() {
       const storedUser = localStorage.getItem('session_user');
       if (!storedUser) {
         router.push('/login');
+      } else {
+        try {
+          const parsed = JSON.parse(storedUser);
+          if (parsed && parsed.id) {
+            fetch(`/api/user/profile?id=${parsed.id}`)
+              .then(res => res.json())
+              .then(data => {
+                if (data.success && data.user) {
+                  setUser(data.user);
+                }
+              })
+              .catch(err => console.error('Error loading profile:', err));
+          }
+        } catch (e) {
+          // ignore
+        }
       }
     }
   }, [router]);
@@ -170,11 +187,30 @@ export default function DashboardPage() {
             </div>
           </div>
           
-          <div className="flex items-center gap-1.5 self-start sm:self-center">
+          <div className="flex flex-col sm:items-end gap-1.5 self-start sm:self-center">
             <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-100 text-[7px] font-extrabold text-emerald-700 uppercase tracking-wider flex items-center gap-1 shadow-xs">
               <ShieldCheck className="w-2.5 h-2.5" />
               <span>AKUN TERVERIFIKASI</span>
             </span>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 bg-blue-50/50 border border-blue-100/80 rounded-lg px-2 py-1">
+                <Wallet className="w-3.5 h-3.5 text-blue-600" />
+                <div className="flex flex-col">
+                  <span className="text-[7px] font-extrabold text-blue-600 uppercase tracking-widest leading-none">Saldo Akun</span>
+                  <span className="text-xs font-black text-slate-950 mt-1 leading-none">
+                    Rp {(user.balance ?? 0).toLocaleString('id-ID')}
+                  </span>
+                </div>
+              </div>
+              <button
+                onClick={() => router.push('/dashboard/history')}
+                className="px-2 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-250 rounded-lg text-[9px] font-extrabold text-slate-700 transition-colors cursor-pointer flex items-center gap-1"
+                id="quick-history-btn"
+              >
+                <History className="w-3 h-3" />
+                <span>Riwayat</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -335,7 +371,7 @@ export default function DashboardPage() {
               {/* Top Up Item */}
               <button
                 onClick={() => {
-                  showToast('Halaman Top Up Saldo sedang dikonfigurasi.');
+                  router.push('/dashboard/topup');
                   setIsSidebarOpen(false);
                 }}
                 className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-200 hover:text-white hover:bg-slate-900 transition-colors group cursor-pointer text-left"
@@ -383,14 +419,14 @@ export default function DashboardPage() {
               {/* Riwayat Transaksi */}
               <button
                 onClick={() => {
-                  showToast('Mengakses riwayat tagihan...');
+                  router.push('/dashboard/history');
                   setIsSidebarOpen(false);
                 }}
                 className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
                 id="menu-item-billing"
               >
-                <CreditCard className="w-4 h-4 text-slate-400" />
-                <span>Riwayat Tagihan</span>
+                <History className="w-4 h-4 text-slate-400" />
+                <span>Riwayat Top Up</span>
               </button>
 
               {/* Dukungan Tiket */}

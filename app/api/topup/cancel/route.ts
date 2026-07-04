@@ -1,0 +1,93 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { pool } from '@/lib/db';
+import { initDb } from '@/lib/db-init';
+import fs from 'fs/promises';
+import path from 'path';
+
+export async function POST(req: NextRequest) {
+  try {
+    await initDb();
+    const { userId, orderId } = await req.json();
+
+    if (!userId || !orderId) {
+      return NextResponse.json(
+        { error: 'User ID dan Order ID diperlukan.' },
+        { status: 400 }
+      );
+    }
+
+    // Find the local transaction
+    const [rows]: any = await pool.execute(
+      'SELECT id, user_id, amount, status FROM topups WHERE order_id = ? AND user_id = ?',
+      [orderId, userId]
+    );
+
+    if (!rows || rows.length === 0) {
+      return NextResponse.json(
+        { error: 'Transaksi tidak ditemukan atau tidak milik Anda.' },
+        { status: 404 }
+      );
+    }
+
+    const tx = rows[0];
+
+    // If already cancelled or completed, error out
+    if (tx.status === 'completed') {
+      return NextResponse.json(
+        { error: 'Transaksi sudah sukses dan tidak dapat dibatalkan.' },
+        { status: 400 }
+      );
+    }
+
+    // Read config-pakasir.json
+    let config;
+    try {
+      const configPath = path.resolve(process.cwd(), 'config-pakasir.json');
+      const configFile = await fs.readFile(configPath, 'utf-8');
+      config = JSON.parse(configFile);
+    } catch (e) {
+      return NextResponse.json(
+        { error: 'Kredensial Pakasir tidak ditemukan.' },
+        { status: 500 }
+      );
+    }
+
+    const { api_key, project_slug } = config;
+
+    // Call Pakasir Cancel API
+    try {
+      await fetch('https://app.pakasir.com/api/transactioncancel', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          project: project_slug,
+          order_id: orderId,
+          amount: Number(tx.amount),
+          api_key: api_key,
+        }),
+      });
+    } catch (apiErr) {
+      console.error('Error calling Pakasir cancel API:', apiErr);
+      // We still update local DB to unblock user even if Pakasir is unreachable or has already cancelled it
+    }
+
+    // Update state to 'cancelled' locally
+    await pool.execute(
+      "UPDATE topups SET status = 'cancelled' WHERE order_id = ?",
+      [orderId]
+    );
+
+    return NextResponse.json({
+      success: true,
+      message: 'Transaksi berhasil dibatalkan.',
+    });
+
+  } catch (err: any) {
+    return NextResponse.json(
+      { error: err.message || 'Terjadi kesalahan internal server.' },
+      { status: 500 }
+    );
+  }
+}
