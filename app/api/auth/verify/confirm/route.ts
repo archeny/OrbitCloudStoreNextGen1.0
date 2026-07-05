@@ -1,3 +1,4 @@
+/* Created by Stenly */
 import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { initDb } from '@/lib/db-init';
@@ -11,7 +12,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Data tidak lengkap.' }, { status: 400 });
     }
 
-    // Check code in database
     const [userRows]: any = await pool.execute(
       'SELECT id, verification_code, verification_code_expires FROM users WHERE id = ?',
       [userId]
@@ -31,22 +31,28 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Kode verifikasi telah kedaluwarsa. Silakan kirim ulang kode baru.' }, { status: 400 });
     }
 
-    // Mark as verified
+    const submittedAt = Date.now();
     await pool.execute(
-      'UPDATE users SET verified = 1, verification_code = NULL, verification_code_expires = NULL WHERE id = ?',
-      [userId]
+      `UPDATE users SET 
+        verified = 0, 
+        verification_status = 'pending', 
+        verification_submitted_at = ?, 
+        verification_code = NULL, 
+        verification_code_expires = NULL 
+       WHERE id = ?`,
+      [submittedAt, userId]
     );
 
     return NextResponse.json({
       success: true,
-      message: 'Selamat! Akun Anda berhasil diverifikasi secara penuh.'
+      message: 'Email berhasil diverifikasi! Akun Anda sedang dalam proses audit AI selama 3-5 menit.'
     });
 
   } catch (err: any) {
-    console.error('Error confirming verification code:', err);
     return NextResponse.json(
       { error: err.message || 'Gagal memverifikasi kode.' },
       { status: 500 }
     );
   }
 }
+

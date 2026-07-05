@@ -1,3 +1,4 @@
+/* Created by Stenly */
 import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { initDb } from '@/lib/db-init';
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest) {
     }
 
     const [rows]: any = await pool.execute(
-      'SELECT id, username, email, fullname, role, balance, verified, city, address, phone, nik, province, occupation, purpose, verification_analysis FROM users WHERE id = ?',
+      'SELECT id, username, email, fullname, role, balance, verified, city, address, phone, nik, province, occupation, purpose, verification_analysis, verification_status, verification_submitted_at FROM users WHERE id = ?',
       [userId]
     );
 
@@ -23,7 +24,79 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, user: rows[0] });
+    let user = rows[0];
+
+    if (user.verification_status === 'pending' && user.verification_submitted_at) {
+      const elapsed = Date.now() - Number(user.verification_submitted_at);
+      
+      const submittedTime = Number(user.verification_submitted_at);
+      const seed = (submittedTime % 1000) + (user.id * 17);
+      // Random duration between 180,000 ms (3 mins) and 300,000 ms (5 mins)
+      const requiredDuration = 180000 + (seed % 121) * 1000;
+
+      if (elapsed >= requiredDuration) {
+        const analysis = user.verification_analysis || '';
+        let isApproved = true;
+        let rejectReason = '';
+
+        if (analysis.toUpperCase().includes('STATUS: REJECTED')) {
+          isApproved = false;
+          const marker = 'STATUS: REJECTED';
+          rejectReason = analysis.substring(analysis.toUpperCase().indexOf(marker) + marker.length).trim();
+          if (!rejectReason) {
+            rejectReason = 'Data profil Anda ditolak oleh sistem audit AI.';
+          }
+        } else if (analysis.toUpperCase().includes('REJECTED') || analysis.toUpperCase().includes('TIDAK VALID') || analysis.toUpperCase().includes('PALSU')) {
+          isApproved = false;
+          rejectReason = 'Data Anda terdeteksi tidak valid oleh sistem audit AI.';
+        }
+
+        const newStatus = isApproved ? 'approved' : 'rejected';
+        const newVerified = isApproved ? 1 : 0;
+
+        const connection = await pool.getConnection();
+        try {
+          await connection.beginTransaction();
+
+          await connection.execute(
+            'UPDATE users SET verified = ?, verification_status = ? WHERE id = ?',
+            [newVerified, newStatus, user.id]
+          );
+
+          const notifTitle = isApproved ? 'Verifikasi Akun Berhasil!' : 'Verifikasi Akun Ditolak';
+          const notifMessage = isApproved 
+            ? 'Selamat! Akun Anda telah berhasil diverifikasi secara penuh oleh Sistem Audit AI Haiku. Seluruh akses transaksi, top-up, dan penyewaan server kini aktif.'
+            : `Verifikasi akun Anda ditolak dengan alasan: ${rejectReason}. Silakan ajukan ulang dengan data yang benar di halaman Status Account.`;
+          
+          await connection.execute(
+            'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
+            [user.id, notifTitle, notifMessage, isApproved ? 'success' : 'error']
+          );
+
+          await connection.commit();
+        } catch (dbErr) {
+          await connection.rollback();
+          throw dbErr;
+        } finally {
+          connection.release();
+        }
+
+        const { sendVerificationResultEmail } = await import('@/lib/gmail');
+        sendVerificationResultEmail(user.email, user.fullname, isApproved ? 'approved' : 'rejected', rejectReason).catch(err => {
+          console.error('Error sending result email:', err);
+        });
+
+        const [updatedRows]: any = await pool.execute(
+          'SELECT id, username, email, fullname, role, balance, verified, city, address, phone, nik, province, occupation, purpose, verification_analysis, verification_status, verification_submitted_at FROM users WHERE id = ?',
+          [user.id]
+        );
+        if (updatedRows && updatedRows.length > 0) {
+          user = updatedRows[0];
+        }
+      }
+    }
+
+    return NextResponse.json({ success: true, user });
   } catch (err: any) {
     return NextResponse.json(
       { error: err.message || 'Server error' },
@@ -41,7 +114,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'User ID tidak ditemukan.' }, { status: 400 });
     }
 
-    // Ambil data user saat ini untuk verifikasi password (jika merubah password)
     const [users]: any = await pool.execute(
       'SELECT id, password_hash FROM users WHERE id = ?',
       [userId]
@@ -53,7 +125,6 @@ export async function POST(req: NextRequest) {
 
     const user = users[0];
 
-    // Jika ingin mengganti password, pastikan password lama dimasukkan dan valid
     let passwordHash = user.password_hash;
     if (newPassword) {
       if (!currentPassword) {
@@ -66,7 +137,6 @@ export async function POST(req: NextRequest) {
       passwordHash = crypto.createHash('sha256').update(newPassword).digest('hex');
     }
 
-    // Update data profil pengguna
     await pool.execute(
       `UPDATE users 
        SET fullname = ?, phone = ?, city = ?, address = ?, password_hash = ? 
@@ -74,9 +144,8 @@ export async function POST(req: NextRequest) {
       [fullname || null, phone || null, city || null, address || null, passwordHash, userId]
     );
 
-    // Ambil data profil terbaru untuk di-return dan diupdate di session client
     const [updatedUsers]: any = await pool.execute(
-      'SELECT id, username, email, fullname, role, balance, verified, city, address, phone, nik, province, occupation, purpose, verification_analysis FROM users WHERE id = ?',
+      'SELECT id, username, email, fullname, role, balance, verified, city, address, phone, nik, province, occupation, purpose, verification_analysis, verification_status, verification_submitted_at FROM users WHERE id = ?',
       [userId]
     );
 
@@ -92,3 +161,4 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+

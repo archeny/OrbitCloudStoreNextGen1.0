@@ -200,7 +200,7 @@ export default function SettingsPage() {
               <span className={`text-[11px] font-extrabold mt-1 leading-none uppercase tracking-wider ${
                 user.verified ? 'text-emerald-700' : 'text-red-700'
               }`}>
-                {user.verified ? 'Terverifikasi (Gmail OTP)' : 'Belum Terverifikasi'}
+                {user.verified ? 'Terverifikasi' : 'Belum Terverifikasi'}
               </span>
             </div>
           </div>
@@ -208,7 +208,7 @@ export default function SettingsPage() {
           {!user.verified && (
             <button
               onClick={() => {
-                router.push('/dashboard#verification-section');
+                router.push('/dashboard/status#verification-section');
               }}
               className="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white text-[8px] font-extrabold rounded-lg tracking-wider uppercase transition-colors shadow-xs"
             >

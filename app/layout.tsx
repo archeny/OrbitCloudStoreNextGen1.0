@@ -2,6 +2,7 @@
 import type { Metadata } from 'next';
 import { Josefin_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
+import VpnDetector from '@/components/VpnDetector';
 
 const josefinSans = Josefin_Sans({
   subsets: ['latin'],
@@ -27,7 +28,9 @@ export default function RootLayout({
   return (
     <html lang="id" className={`${josefinSans.variable} ${jetbrainsMono.variable}`}>
       <body suppressHydrationWarning className="bg-slate-50 text-slate-900 antialiased">
-        {children}
+        <VpnDetector>
+          {children}
+        </VpnDetector>
       </body>
     </html>
   );

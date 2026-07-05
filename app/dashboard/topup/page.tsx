@@ -189,7 +189,7 @@ export default function TopUpPage() {
   // Handle redirect when countdown reaches 0
   useEffect(() => {
     if (user && !user.verified && redirectCountdown === 0) {
-      router.push('/dashboard');
+      router.push('/dashboard/status');
     }
   }, [redirectCountdown, user, router]);
 
@@ -346,20 +346,20 @@ export default function TopUpPage() {
               Maaf, Anda belum dapat melakukan top-up karena akun Anda belum terverifikasi secara penuh.
             </p>
             <p className="text-[10px] text-slate-400 leading-relaxed font-medium mt-1">
-              Silakan isi data profil dan verifikasi kode OTP Gmail Anda di halaman utama dashboard terlebih dahulu.
+              Silakan lakukan pengisian data profil dan verifikasi akun Anda di halaman Status Akun terlebih dahulu.
             </p>
           </div>
           
           <div className="w-full bg-slate-50 border border-slate-100 rounded-lg py-2.5 px-4 text-[10px] text-slate-600 font-bold">
-            Mengarahkan kembali ke Dashboard Utama dalam <span className="text-red-600 font-black text-xs">{redirectCountdown}</span> detik...
+            Mengarahkan ke Status Akun dalam <span className="text-red-600 font-black text-xs">{redirectCountdown}</span> detik...
           </div>
 
           <button
-            onClick={() => router.push('/dashboard')}
+            onClick={() => router.push('/dashboard/status')}
             className="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-extrabold rounded-lg transition-colors cursor-pointer shadow-xs flex items-center justify-center gap-1.5"
-            id="back-to-dashboard-btn"
+            id="back-to-status-btn"
           >
-            <span>KEMBALI KE DASHBOARD SEKARANG</span>
+            <span>MASUK KE HALAMAN STATUS AKUN</span>
           </button>
         </div>
       </div>
