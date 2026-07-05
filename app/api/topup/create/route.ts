@@ -119,6 +119,20 @@ export async function POST(req: NextRequest) {
       ]
     );
 
+    try {
+      await pool.execute(
+        'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
+        [
+          userId,
+          'Invoice Top Up Dibuat',
+          `Menunggu pembayaran: QRIS Invoice senilai Rp ${Number(payment.total_payment).toLocaleString('id-ID')} (Invoice: ${orderId}) telah diterbitkan. Silakan pindai kode QR untuk menyelesaikan pembayaran.`,
+          'info'
+        ]
+      );
+    } catch (notifErr) {
+      console.error('Failed to log topup create notification:', notifErr);
+    }
+
     return NextResponse.json({
       success: true,
       transaction: {

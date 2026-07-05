@@ -137,12 +137,40 @@ export async function POST(req: NextRequest) {
       passwordHash = crypto.createHash('sha256').update(newPassword).digest('hex');
     }
 
+    const isPasswordChanged = !!newPassword;
+
     await pool.execute(
       `UPDATE users 
        SET fullname = ?, phone = ?, city = ?, address = ?, password_hash = ? 
        WHERE id = ?`,
       [fullname || null, phone || null, city || null, address || null, passwordHash, userId]
     );
+
+    try {
+      if (isPasswordChanged) {
+        await pool.execute(
+          'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
+          [
+            userId,
+            'Keamanan Akun: Ubah Sandi',
+            'Sandi akun Anda berhasil diubah demi privasi dan keamanan berkas Anda.',
+            'success'
+          ]
+        );
+      } else {
+        await pool.execute(
+          'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
+          [
+            userId,
+            'Profil Diperbarui',
+            'Informasi nama lengkap, telepon, dan alamat tinggal Anda telah berhasil diperbarui.',
+            'info'
+          ]
+        );
+      }
+    } catch (notifErr) {
+      console.error('Failed to log profile change notification:', notifErr);
+    }
 
     const [updatedUsers]: any = await pool.execute(
       'SELECT id, username, email, fullname, role, balance, verified, city, address, phone, nik, province, occupation, purpose, verification_analysis, verification_status, verification_submitted_at FROM users WHERE id = ?',

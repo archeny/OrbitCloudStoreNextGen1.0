@@ -32,10 +32,26 @@ export async function POST(req: NextRequest) {
 
     const passwordHash = crypto.createHash('sha256').update(password).digest('hex');
 
-    await pool.execute(
+    const [result]: any = await pool.execute(
       'INSERT INTO users (username, email, password_hash, fullname) VALUES (?, ?, ?, ?)',
       [username, email, passwordHash, fullname]
     );
+
+    const userId = result.insertId;
+
+    try {
+      await pool.execute(
+        'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
+        [
+          userId,
+          'Pendaftaran Berhasil',
+          'Selamat datang di Orbit Cloud! Akun Anda berhasil dibuat. Silakan lakukan verifikasi profil di halaman Status Account untuk membuka akses seluruh fitur.',
+          'success'
+        ]
+      );
+    } catch (notifErr) {
+      console.error('Failed to log registration notification:', notifErr);
+    }
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

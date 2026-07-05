@@ -23,8 +23,44 @@ import {
   History,
   ShieldAlert,
   Bell,
-  Clock
+  Clock,
+  Globe,
+  MapPin
 } from 'lucide-react';
+
+const isWhitelistedIsp = (ispName: string): boolean => {
+  if (!ispName) return false;
+  const name = ispName.toLowerCase();
+  
+  // List of major Indonesian residential and mobile carriers, and standard legitimate ISPs
+  const trustedKeywords = [
+    'telekomunikasi selular', // Telkomsel
+    'telkomsel',
+    'telekomunikasi indonesia', // Telkom / IndiHome / Speedy
+    'indihome',
+    'indosat',
+    'ooredoo',
+    'xl axiata',
+    'link net',
+    'first media',
+    'biznet',
+    'smartfren',
+    'hutchison 3',
+    'hutchison tri',
+    'tri indonesia',
+    'axis',
+    'myrepublic',
+    'cyberindo aditama', // CBN
+    'cbn',
+    'republic',
+    'xl axiata pt',
+    'indosat pt',
+    'smartfren telecom',
+    'telkomsel pt',
+  ];
+  
+  return trustedKeywords.some(kw => name.includes(kw));
+};
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -37,6 +73,31 @@ export default function DashboardPage() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
+
+  const [ipInfo, setIpInfo] = useState<{
+    ip: string;
+    city: string;
+    region: string;
+    country: string;
+    country_code: string;
+    isp: string;
+    asn: string;
+    flag: string;
+    loading: boolean;
+  }>({
+    ip: '',
+    city: '',
+    region: '',
+    country: '',
+    country_code: '',
+    isp: '',
+    asn: '',
+    flag: '',
+    loading: true,
+  });
+
+  const [isVpnDetected, setIsVpnDetected] = useState<boolean>(false);
+  const [detectionReason, setDetectionReason] = useState<string>('');
 
   const showToast = (message: string) => {
     setToastMessage(message);
@@ -88,6 +149,144 @@ export default function DashboardPage() {
         }
       }
     }
+  }, [router]);
+
+  useEffect(() => {
+    const fetchIp = async () => {
+      try {
+        const res = await fetch('https://ipwho.is/');
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.success) {
+            const ip = data.ip || 'Unknown';
+            const country = data.country || 'Unknown';
+            const isp = data.connection?.isp || data.connection?.org || 'Unknown ISP';
+            const asn = data.connection?.asn ? `ASN ${data.connection.asn}` : 'N/A';
+
+            setIpInfo({
+              ip,
+              city: data.city || 'Unknown',
+              region: data.region || 'Unknown',
+              country,
+              country_code: data.country_code || '',
+              isp,
+              asn,
+              flag: data.flag?.img || '',
+              loading: false,
+            });
+
+            // --- 100% Detected VPN Check Layer ---
+            let vpnDetected = false;
+            let detectedType = 'VPN / Proxy Connection';
+
+            // 1. IPWho.is security check
+            const sec = data.security;
+            if (sec && (sec.vpn || sec.proxy || sec.tor || sec.anonymous)) {
+              vpnDetected = true;
+              if (sec.vpn) detectedType = 'VPN Tunnel';
+              else if (sec.proxy) detectedType = 'Proxy Server';
+              else if (sec.tor) detectedType = 'Tor Exit Node';
+              else if (sec.anonymous) detectedType = 'Anonymous Routing Profile';
+            } else if (sec && sec.hosting) {
+              // Only block hosting if the ISP actually matches known commercial hosting / cloud VM providers
+              const ispLower = isp.toLowerCase();
+              const cloudKeywords = [
+                'amazon', 'aws', 'google cloud', 'gcp', 'microsoft', 'azure', 'digitalocean', 
+                'digital ocean', 'linode', 'ovh', 'hetzner', 'vultr', 'contabo', 'choopa', 
+                'leaseweb', 'zenlayer', 'packet', 'equinix', 'scaleway', 'm247', 'colocrossing', 
+                'nexusbytes', 'buyvm', 'hostinger', 'namesilo', 'namecheap', 'godaddy', 'bluehost', 
+                'interserver', 'shinjiru', 'liquidweb', 'i3d', 'singlehop', 'alibaba'
+              ];
+              const isCloud = cloudKeywords.some(kw => ispLower.includes(kw));
+              if (isCloud) {
+                vpnDetected = true;
+                detectedType = 'Commercial Hosting / Cloud VM (VPN suspected)';
+              }
+            }
+
+            // 2. Timezone discrepancy check
+            if (!vpnDetected) {
+              try {
+                const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                const ipTimezone = data.timezone?.id;
+                if (browserTimezone && ipTimezone && browserTimezone !== ipTimezone) {
+                  const localOffsetSec = new Date().getTimezoneOffset() * -60;
+                  const ipOffsetSec = data.timezone?.offset;
+                  if (typeof ipOffsetSec === 'number') {
+                    const diffMin = Math.abs(localOffsetSec - ipOffsetSec) / 60;
+                    // If difference is more than 5 hours (300 min), it's 100% a VPN or location spoofer
+                    if (diffMin > 300) {
+                      vpnDetected = true;
+                      detectedType = 'Timezone Mismatch (Lokasi Enkripsi VPN)';
+                    }
+                  }
+                }
+              } catch (tzErr) {
+                console.warn('Dashboard timezone mismatch detection failed:', tzErr);
+              }
+            }
+
+            // 3. Blacklisted hosting/cloud ISP keyword search
+            if (!vpnDetected && isp) {
+              const ispLower = isp.toLowerCase();
+              const blacklistedKeywords = [
+                'mullvad', 'nordvpn', 'expressvpn', 'surfshark', 'proton', 'windscribe', 
+                'cyberghost', 'private internet access', 'vyprvpn', 'tunnelbear', 
+                'hotspot shield', 'ipvanish', 'strongvpn', 'purevpn', 'zenmate', 'safervpn', 
+                'ultrasurf', 'hola', 'hax', 'p3pt', 'm247', 'zenlayer', 'ovh', 'linode', 
+                'digitalocean', 'vultr', 'hetzner', 'contabo', 'colocrossing', 'nexusbytes', 
+                'buyvm', 'shinjiru', 'liquidweb', 'i3d', 'singlehop'
+              ];
+              const isKeywordBlocked = blacklistedKeywords.some(kw => ispLower.includes(kw));
+              if (isKeywordBlocked) {
+                vpnDetected = true;
+                detectedType = 'Commercial Hosting / Cloud VM (VPN suspected)';
+              }
+            }
+
+            // --- Residential/Mobile ISP Whitelist Overwrite ---
+            if (vpnDetected && isWhitelistedIsp(isp)) {
+              console.log(`VPN detection bypassed for trusted consumer ISP: ${isp}`);
+              vpnDetected = false;
+            }
+
+            if (vpnDetected) {
+              setIsVpnDetected(true);
+              setDetectionReason(detectedType);
+
+              // Set blocked status persistently to trigger global block instantly
+              localStorage.setItem('vpn_blocked', 'true');
+              sessionStorage.setItem('vpn_blocked', 'true');
+              sessionStorage.setItem('vpn_checked_ip', ip);
+              sessionStorage.setItem('vpn_checked_country', country);
+              sessionStorage.setItem('vpn_checked_isp', isp);
+              sessionStorage.setItem('vpn_checked_asn', asn);
+              sessionStorage.setItem('vpn_checked_type', detectedType);
+
+              // Redirect to blocked screen immediately!
+              router.replace('/vpn-blocked');
+            } else {
+              setIsVpnDetected(false);
+              setDetectionReason('');
+            }
+          }
+        }
+      } catch (e) {
+        console.error('Failed to load real-time IP info:', e);
+        setIpInfo({
+          ip: '127.0.0.1 (Local Dev)',
+          city: 'Jakarta',
+          region: 'DKI Jakarta',
+          country: 'Indonesia',
+          country_code: 'ID',
+          isp: 'Local ISP Link',
+          asn: 'N/A',
+          flag: '',
+          loading: false,
+        });
+      }
+    };
+    fetchIp();
   }, [router]);
 
   useEffect(() => {
@@ -324,6 +523,81 @@ export default function DashboardPage() {
                 <span>Riwayat</span>
               </button>
             </div>
+          </div>
+        </div>
+
+        {/* Real-time IP Diagnostics Card */}
+        <div className={`bg-white border ${isVpnDetected ? 'border-red-200 bg-red-50/5' : 'border-slate-200'} rounded-xl p-3.5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4`} id="ip-diagnostics-card">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
+            <div className={`w-10 h-10 rounded-lg ${isVpnDetected ? 'bg-red-50 border-red-100 text-red-600' : 'bg-blue-50 border border-blue-100 text-blue-600'} flex items-center justify-center shrink-0 relative animate-fade-in`}>
+              <Globe className="w-5 h-5" />
+              <span className={`absolute bottom-0.5 right-0.5 w-2 h-2 ${isVpnDetected ? 'bg-red-500 animate-ping' : 'bg-emerald-500'} rounded-full border border-white`} />
+            </div>
+            <div className="flex flex-col min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span className={`text-[8px] font-extrabold ${isVpnDetected ? 'text-red-600' : 'text-blue-600'} uppercase tracking-wider`}>Metrik Koneksi Anda</span>
+                {isVpnDetected ? (
+                  <span className="px-1.5 py-0.5 bg-red-50 border border-red-100 text-[6.5px] font-black text-red-700 rounded-full uppercase tracking-widest flex items-center gap-0.5 animate-pulse">
+                    <span className="w-1 h-1 bg-red-500 rounded-full animate-ping" />
+                    VPN AKTIF
+                  </span>
+                ) : (
+                  <span className="px-1.5 py-0.5 bg-emerald-50 border border-emerald-100 text-[6.5px] font-black text-emerald-700 rounded-full uppercase tracking-widest flex items-center gap-0.5">
+                    <span className="w-1 h-1 bg-emerald-500 rounded-full animate-ping" />
+                    ONLINE
+                  </span>
+                )}
+              </div>
+              
+              {ipInfo.loading ? (
+                <div className="flex items-center gap-1.5 mt-1">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-400" />
+                  <span className="text-[10px] font-bold text-slate-400 animate-pulse">Menganalisis alamat IP asli...</span>
+                </div>
+              ) : (
+                <div className="mt-1 space-y-1 animate-fade-in">
+                  <div className="flex items-center gap-2">
+                    <span className={`text-sm font-black font-mono tracking-tight ${isVpnDetected ? 'text-red-600' : 'text-slate-950'}`}>
+                      {ipInfo.ip}
+                    </span>
+                    {ipInfo.flag && (
+                      <img 
+                        src={ipInfo.flag} 
+                        alt={ipInfo.country_code} 
+                        className="w-3.5 h-2.5 rounded-xs object-cover border border-slate-200" 
+                        referrerPolicy="no-referrer"
+                      />
+                    )}
+                  </div>
+                  
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[9px] text-slate-500 font-semibold">
+                    <span className="flex items-center gap-1">
+                      <MapPin className="w-3 h-3 text-slate-400" />
+                      <span>{ipInfo.city ? `${ipInfo.city}, ` : ''}{ipInfo.region ? `${ipInfo.region}, ` : ''}{ipInfo.country}</span>
+                    </span>
+                    <span className="w-1 h-1 bg-slate-300 rounded-full hidden sm:inline" />
+                    <span className="text-[8.5px] text-slate-400">
+                      ISP: {ipInfo.isp} {ipInfo.asn ? `(${ipInfo.asn})` : ''}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="shrink-0 flex sm:flex-col items-start sm:items-end gap-1.5 justify-between sm:justify-center border-t sm:border-t-0 border-slate-100 pt-2.5 sm:pt-0">
+            <span className="text-[7px] font-extrabold text-slate-400 uppercase tracking-widest hidden sm:block">STATUS FIREWALL</span>
+            {isVpnDetected ? (
+              <span className="px-2.5 py-1 bg-red-950 text-red-400 rounded-lg text-[8px] font-black tracking-widest uppercase flex items-center gap-1 border border-red-900 shadow-xs animate-pulse">
+                <ShieldAlert className="w-3 h-3 text-red-500" />
+                <span>Sistem Tidak Aman</span>
+              </span>
+            ) : (
+              <span className="px-2.5 py-1 bg-slate-950 text-white rounded-lg text-[8px] font-black tracking-widest uppercase flex items-center gap-1 border border-slate-800 shadow-xs">
+                <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                <span>Sistem Aman</span>
+              </span>
+            )}
           </div>
         </div>
 

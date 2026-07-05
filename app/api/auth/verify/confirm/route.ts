@@ -43,6 +43,20 @@ export async function POST(req: NextRequest) {
       [submittedAt, userId]
     );
 
+    try {
+      await pool.execute(
+        'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
+        [
+          userId,
+          'Audit Berkas Dimulai',
+          'Sesi verifikasi berhasil: Kode verifikasi email berhasil dicocokkan. Dokumen registrasi Anda saat ini sedang diproses oleh sistem Audit AI.',
+          'info'
+        ]
+      );
+    } catch (notifErr) {
+      console.error('Failed to log verification confirm notification:', notifErr);
+    }
+
     return NextResponse.json({
       success: true,
       message: 'Email berhasil diverifikasi! Akun Anda sedang dalam proses audit AI selama 3-5 menit.'

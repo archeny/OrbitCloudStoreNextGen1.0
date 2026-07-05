@@ -42,6 +42,20 @@ export async function POST(req: NextRequest) {
       [passwordHash, user.id]
     );
 
+    try {
+      await pool.execute(
+        'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
+        [
+          user.id,
+          'Reset Password Berhasil',
+          'Kata sandi akun Anda telah berhasil diatur ulang menggunakan tautan pemulihan email.',
+          'success'
+        ]
+      );
+    } catch (notifErr) {
+      console.error('Failed to log reset password notification:', notifErr);
+    }
+
     return NextResponse.json({
       success: true,
       message: 'Password Anda berhasil diubah! Silakan login kembali dengan password baru Anda.'

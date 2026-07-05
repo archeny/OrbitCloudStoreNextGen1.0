@@ -72,6 +72,17 @@ export async function GET(req: NextRequest) {
             [orderId]
           );
 
+          // 3. Create a permanent success notification log
+          await connection.execute(
+            'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
+            [
+              tx.user_id,
+              'Top Up Berhasil!',
+              `Saldo sebesar Rp ${Number(tx.amount).toLocaleString('id-ID')} berhasil masuk ke akun Anda (Invoice: ${orderId}). Terima kasih!`,
+              'success'
+            ]
+          );
+
           await connection.commit();
         } catch (dbErr) {
           await connection.rollback();

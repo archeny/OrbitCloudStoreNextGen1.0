@@ -79,6 +79,20 @@ export async function POST(req: NextRequest) {
       [orderId]
     );
 
+    try {
+      await pool.execute(
+        'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
+        [
+          userId,
+          'Top Up Dibatalkan',
+          `Transaksi top-up sebesar Rp ${Number(tx.amount).toLocaleString('id-ID')} dengan Kode Invoice ${orderId} telah berhasil dibatalkan oleh pengguna.`,
+          'error'
+        ]
+      );
+    } catch (notifErr) {
+      console.error('Failed to log topup cancel notification:', notifErr);
+    }
+
     return NextResponse.json({
       success: true,
       message: 'Transaksi berhasil dibatalkan.',

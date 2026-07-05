@@ -4,6 +4,40 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ShieldAlert, RefreshCw, Globe, Server, AlertTriangle, Lock } from 'lucide-react';
 
+const isWhitelistedIsp = (ispName: string): boolean => {
+  if (!ispName) return false;
+  const name = ispName.toLowerCase();
+  
+  // List of major Indonesian residential and mobile carriers, and standard legitimate ISPs
+  const trustedKeywords = [
+    'telekomunikasi selular', // Telkomsel
+    'telkomsel',
+    'telekomunikasi indonesia', // Telkom / IndiHome / Speedy
+    'indihome',
+    'indosat',
+    'ooredoo',
+    'xl axiata',
+    'link net',
+    'first media',
+    'biznet',
+    'smartfren',
+    'hutchison 3',
+    'hutchison tri',
+    'tri indonesia',
+    'axis',
+    'myrepublic',
+    'cyberindo aditama', // CBN
+    'cbn',
+    'republic',
+    'xl axiata pt',
+    'indosat pt',
+    'smartfren telecom',
+    'telkomsel pt',
+  ];
+  
+  return trustedKeywords.some(kw => name.includes(kw));
+};
+
 export default function VpnBlockedPage() {
   const router = useRouter();
   const [isRetesting, setIsRetesting] = useState(false);
@@ -25,6 +59,12 @@ export default function VpnBlockedPage() {
       const cachedType = sessionStorage.getItem('vpn_checked_type') || 'VPN / Proxy / Hosting Network';
 
       if (cachedIp) {
+        if (isWhitelistedIsp(cachedIsp || '')) {
+          localStorage.setItem('vpn_blocked', 'false');
+          sessionStorage.setItem('vpn_blocked', 'false');
+          router.replace('/dashboard');
+          return;
+        }
         Promise.resolve().then(() => {
           setIpData({
             ip: cachedIp,
@@ -40,10 +80,17 @@ export default function VpnBlockedPage() {
           .then((res) => res.json())
           .then((data) => {
             if (data.success) {
+              const fetchedIsp = data.connection?.isp || data.connection?.org || '';
+              if (isWhitelistedIsp(fetchedIsp)) {
+                localStorage.setItem('vpn_blocked', 'false');
+                sessionStorage.setItem('vpn_blocked', 'false');
+                router.replace('/dashboard');
+                return;
+              }
               setIpData({
                 ip: data.ip,
                 country: data.country || 'Unknown',
-                isp: data.connection?.isp || data.connection?.org || 'Unknown',
+                isp: fetchedIsp || 'Unknown',
                 asn: data.connection?.asn ? `ASN ${data.connection.asn}` : 'Unknown',
                 type: data.security?.vpn ? 'VPN Tunnel' : data.security?.proxy ? 'Proxy Server' : data.security?.tor ? 'Tor Relay' : data.security?.hosting ? 'Hosting / Datacenter IP' : 'Proxy / Anon Network',
               });
@@ -60,7 +107,7 @@ export default function VpnBlockedPage() {
           });
       }
     }
-  }, []);
+  }, [router]);
 
   const handleRetest = async () => {
     setIsRetesting(true);
@@ -86,12 +133,72 @@ export default function VpnBlockedPage() {
 
       if (data1.success) {
         const sec = data1.security;
-        isVpn = !!(sec?.vpn || sec?.proxy || sec?.tor || sec?.anonymous || sec?.hosting);
+        const isp = data1.connection?.isp || data1.connection?.org || '';
+        isVpn = !!(sec?.vpn || sec?.proxy || sec?.tor || sec?.anonymous);
         if (sec?.vpn) reason = 'Active VPN Tunnel';
         else if (sec?.proxy) reason = 'Proxy Server Connection';
         else if (sec?.tor) reason = 'Tor Exit Node / Relay';
-        else if (sec?.hosting) reason = 'Hosting Provider / Datacenter Network';
         else if (sec?.anonymous) reason = 'Anonymous Routing Profile';
+        else if (sec?.hosting) {
+          // Only block hosting if the ISP actually matches known commercial hosting / cloud VM providers
+          const ispLower = isp.toLowerCase();
+          const cloudKeywords = [
+            'amazon', 'aws', 'google cloud', 'gcp', 'microsoft', 'azure', 'digitalocean', 
+            'digital ocean', 'linode', 'ovh', 'hetzner', 'vultr', 'contabo', 'choopa', 
+            'leaseweb', 'zenlayer', 'packet', 'equinix', 'scaleway', 'm247', 'colocrossing', 
+            'nexusbytes', 'buyvm', 'hostinger', 'namesilo', 'namecheap', 'godaddy', 'bluehost', 
+            'interserver', 'shinjiru', 'liquidweb', 'i3d', 'singlehop', 'alibaba'
+          ];
+          const isCloud = cloudKeywords.some(kw => ispLower.includes(kw));
+          if (isCloud) {
+            isVpn = true;
+            reason = 'Commercial Hosting / Cloud VM (VPN suspected)';
+          }
+        }
+
+        // --- Layer 1.1: Browser-to-IP Timezone Mismatch ---
+        try {
+          const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+          const ipTimezone = data1.timezone?.id;
+          if (browserTimezone && ipTimezone && browserTimezone !== ipTimezone) {
+            const localOffsetSec = new Date().getTimezoneOffset() * -60;
+            const ipOffsetSec = data1.timezone?.offset;
+            if (typeof ipOffsetSec === 'number') {
+              const diffMin = Math.abs(localOffsetSec - ipOffsetSec) / 60;
+              // If difference is more than 5 hours (300 min), it's 100% a VPN or location spoofer
+              if (diffMin > 300) {
+                isVpn = true;
+                reason = 'Timezone Mismatch (Lokasi Enkripsi VPN)';
+              }
+            }
+          }
+        } catch (tzErr) {
+          console.warn('Timezone mismatch detection failed:', tzErr);
+        }
+
+        // --- Layer 1.2: Commercial ISP Keyword Scan ---
+        if (!isVpn && isp) {
+          const ispLower = isp.toLowerCase();
+          const blacklistedKeywords = [
+            'mullvad', 'nordvpn', 'expressvpn', 'surfshark', 'proton', 'windscribe', 
+            'cyberghost', 'private internet access', 'vyprvpn', 'tunnelbear', 
+            'hotspot shield', 'ipvanish', 'strongvpn', 'purevpn', 'zenmate', 'safervpn', 
+            'ultrasurf', 'hola', 'hax', 'p3pt', 'm247', 'zenlayer', 'ovh', 'linode', 
+            'digitalocean', 'vultr', 'hetzner', 'contabo', 'colocrossing', 'nexusbytes', 
+            'buyvm', 'shinjiru', 'liquidweb', 'i3d', 'singlehop'
+          ];
+          const isKeywordBlocked = blacklistedKeywords.some(kw => ispLower.includes(kw));
+          if (isKeywordBlocked) {
+            isVpn = true;
+            reason = 'Commercial Hosting / Cloud VM (VPN suspected)';
+          }
+        }
+
+        // --- Residential/Mobile ISP Whitelist Overwrite ---
+        if (isVpn && isWhitelistedIsp(isp)) {
+          console.log(`VPN detection bypassed for trusted consumer ISP: ${isp}`);
+          isVpn = false;
+        }
 
         if (isVpn) {
           // Re-cache details and stay blocked
@@ -99,14 +206,14 @@ export default function VpnBlockedPage() {
           localStorage.setItem('vpn_blocked', 'true');
           sessionStorage.setItem('vpn_checked_ip', data1.ip || '');
           sessionStorage.setItem('vpn_checked_country', data1.country || '');
-          sessionStorage.setItem('vpn_checked_isp', data1.connection?.isp || data1.connection?.org || '');
+          sessionStorage.setItem('vpn_checked_isp', isp || '');
           sessionStorage.setItem('vpn_checked_asn', data1.connection?.asn ? `ASN ${data1.connection.asn}` : '');
           sessionStorage.setItem('vpn_checked_type', reason);
           
           setIpData({
             ip: data1.ip,
             country: data1.country,
-            isp: data1.connection?.isp || data1.connection?.org,
+            isp: isp,
             asn: data1.connection?.asn ? `ASN ${data1.connection.asn}` : '',
             type: reason,
           });
@@ -146,6 +253,7 @@ export default function VpnBlockedPage() {
       if (typeof window !== 'undefined') {
         localStorage.setItem('vpn_blocked', 'false');
         sessionStorage.setItem('vpn_blocked', 'false');
+        sessionStorage.setItem('vpn_last_checked', Date.now().toString());
       }
       
       setTimeout(() => {

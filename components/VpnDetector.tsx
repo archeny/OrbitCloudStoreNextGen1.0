@@ -8,6 +8,40 @@ interface VpnDetectorProps {
   children: React.ReactNode;
 }
 
+const isWhitelistedIsp = (ispName: string): boolean => {
+  if (!ispName) return false;
+  const name = ispName.toLowerCase();
+  
+  // List of major Indonesian residential and mobile carriers, and standard legitimate ISPs
+  const trustedKeywords = [
+    'telekomunikasi selular', // Telkomsel
+    'telkomsel',
+    'telekomunikasi indonesia', // Telkom / IndiHome / Speedy
+    'indihome',
+    'indosat',
+    'ooredoo',
+    'xl axiata',
+    'link net',
+    'first media',
+    'biznet',
+    'smartfren',
+    'hutchison 3',
+    'hutchison tri',
+    'tri indonesia',
+    'axis',
+    'myrepublic',
+    'cyberindo aditama', // CBN
+    'cbn',
+    'republic',
+    'xl axiata pt',
+    'indosat pt',
+    'smartfren telecom',
+    'telkomsel pt',
+  ];
+  
+  return trustedKeywords.some(kw => name.includes(kw));
+};
+
 export default function VpnDetector({ children }: VpnDetectorProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -40,7 +74,11 @@ export default function VpnDetector({ children }: VpnDetectorProps) {
         return;
       }
 
-      if (cachedLocal === 'false' && cachedSession === 'false') {
+      // Check if we checked recently (within last 8 seconds) and it was clean. 
+      // If it has been more than 8 seconds, we MUST run a fresh check to detect if they turned on a VPN!
+      const lastChecked = sessionStorage.getItem('vpn_last_checked');
+      const now = Date.now();
+      if (lastChecked && now - parseInt(lastChecked, 10) < 8000) {
         Promise.resolve().then(() => {
           setIsBlocked(false);
           setIsChecking(false);
@@ -80,13 +118,47 @@ export default function VpnDetector({ children }: VpnDetectorProps) {
               asn = data.connection?.asn ? `ASN ${data.connection.asn}` : asn;
 
               const sec = data.security;
-              if (sec && (sec.vpn || sec.proxy || sec.tor || sec.anonymous || sec.hosting)) {
+              if (sec && (sec.vpn || sec.proxy || sec.tor || sec.anonymous)) {
                 vpnDetected = true;
                 if (sec.vpn) detectedType = 'VPN Tunnel';
                 else if (sec.proxy) detectedType = 'Proxy Server';
                 else if (sec.tor) detectedType = 'Tor Exit Node';
-                else if (sec.hosting) detectedType = 'Hosting Provider / Datacenter IP';
                 else if (sec.anonymous) detectedType = 'Anonymous Routing Profile';
+              } else if (sec && sec.hosting) {
+                // Only block hosting if the ISP actually matches known commercial hosting / cloud VM providers
+                const ispLower = isp.toLowerCase();
+                const cloudKeywords = [
+                  'amazon', 'aws', 'google cloud', 'gcp', 'microsoft', 'azure', 'digitalocean', 
+                  'digital ocean', 'linode', 'ovh', 'hetzner', 'vultr', 'contabo', 'choopa', 
+                  'leaseweb', 'zenlayer', 'packet', 'equinix', 'scaleway', 'm247', 'colocrossing', 
+                  'nexusbytes', 'buyvm', 'hostinger', 'namesilo', 'namecheap', 'godaddy', 'bluehost', 
+                  'interserver', 'shinjiru', 'liquidweb', 'i3d', 'singlehop', 'alibaba'
+                ];
+                const isCloud = cloudKeywords.some(kw => ispLower.includes(kw));
+                if (isCloud) {
+                  vpnDetected = true;
+                  detectedType = 'Commercial Hosting / Cloud VM (VPN suspected)';
+                }
+              }
+
+              // --- 1.1 Layer: Browser-to-IP Timezone Mismatch Check ---
+              try {
+                const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                const ipTimezone = data.timezone?.id;
+                if (browserTimezone && ipTimezone && browserTimezone !== ipTimezone) {
+                  const localOffsetSec = new Date().getTimezoneOffset() * -60;
+                  const ipOffsetSec = data.timezone?.offset;
+                  if (typeof ipOffsetSec === 'number') {
+                    const diffMin = Math.abs(localOffsetSec - ipOffsetSec) / 60;
+                    // If difference is more than 5 hours (300 min), it's 100% a VPN or location spoofer
+                    if (diffMin > 300) {
+                      vpnDetected = true;
+                      detectedType = 'Timezone Mismatch (Lokasi Enkripsi VPN)';
+                    }
+                  }
+                }
+              } catch (tzErr) {
+                console.warn('Timezone mismatch detection failed:', tzErr);
               }
             }
           }
@@ -114,6 +186,30 @@ export default function VpnDetector({ children }: VpnDetectorProps) {
           }
         }
 
+        // --- 3rd Layer: Deep Commercial ISP Keyword Scan (Unbeatable Fallback) ---
+        if (!vpnDetected && isp) {
+          const ispLower = isp.toLowerCase();
+          const blacklistedKeywords = [
+            'mullvad', 'nordvpn', 'expressvpn', 'surfshark', 'proton', 'windscribe', 
+            'cyberghost', 'private internet access', 'vyprvpn', 'tunnelbear', 
+            'hotspot shield', 'ipvanish', 'strongvpn', 'purevpn', 'zenmate', 'safervpn', 
+            'ultrasurf', 'hola', 'hax', 'p3pt', 'm247', 'zenlayer', 'ovh', 'linode', 
+            'digitalocean', 'vultr', 'hetzner', 'contabo', 'colocrossing', 'nexusbytes', 
+            'buyvm', 'shinjiru', 'liquidweb', 'i3d', 'singlehop'
+          ];
+          const isKeywordBlocked = blacklistedKeywords.some(kw => ispLower.includes(kw));
+          if (isKeywordBlocked) {
+            vpnDetected = true;
+            detectedType = 'Commercial Hosting / Cloud VM (VPN suspected)';
+          }
+        }
+
+        // --- Residential/Mobile ISP Whitelist Overwrite ---
+        if (vpnDetected && isWhitelistedIsp(isp)) {
+          console.log(`VPN detection bypassed for trusted consumer ISP: ${isp}`);
+          vpnDetected = false;
+        }
+
         if (vpnDetected) {
           // Block persistently
           localStorage.setItem('vpn_blocked', 'true');
@@ -135,6 +231,7 @@ export default function VpnDetector({ children }: VpnDetectorProps) {
           // Access granted
           localStorage.setItem('vpn_blocked', 'false');
           sessionStorage.setItem('vpn_blocked', 'false');
+          sessionStorage.setItem('vpn_last_checked', Date.now().toString());
           Promise.resolve().then(() => {
             setIsBlocked(false);
             setIsChecking(false);
