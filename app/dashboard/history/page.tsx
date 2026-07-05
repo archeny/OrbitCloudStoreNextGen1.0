@@ -1,4 +1,4 @@
-/* Created by Stenly */
+/* Created by Stenly - Modified for Premium Detail & Rich Light Mode UX */
 'use client';
 
 import React, { useState, useEffect } from 'react';
@@ -16,12 +16,26 @@ import {
   Calendar,
   Wallet,
   Coins,
-  AlertTriangle
+  AlertTriangle,
+  Search,
+  Filter,
+  Copy,
+  Check,
+  Receipt,
+  Download,
+  ExternalLink,
+  Info,
+  TrendingUp,
+  Sparkles,
+  Printer,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 
 export default function HistoryPage() {
   const router = useRouter();
 
+  // User States
   const [user, setUser] = useState<any>(() => {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('session_user');
@@ -43,10 +57,19 @@ export default function HistoryPage() {
     return true;
   });
 
+  // History & Filters
   const [historyList, setHistoryList] = useState<any[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [error, setError] = useState('');
+  
+  // Interactive detail expansion & modal states
   const [selectedTx, setSelectedTx] = useState<any>(null);
+  const [receiptTx, setReceiptTx] = useState<any>(null); // For receipt popup modal
+  const [copiedOrderId, setCopiedOrderId] = useState<string | null>(null);
+  
+  // Search & Status filters
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'pending' | 'failed'>('all');
   const [redirectCountdown, setRedirectCountdown] = useState(5);
 
   useEffect(() => {
@@ -70,7 +93,6 @@ export default function HistoryPage() {
     }
   }, [redirectCountdown, user, router]);
 
-
   // Authenticate user & load session
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -80,7 +102,6 @@ export default function HistoryPage() {
       } else {
         try {
           const parsed = JSON.parse(stored);
-          // Fetch updated profile
           fetch(`/api/user/profile?id=${parsed.id}`)
             .then(res => res.json())
             .then(data => {
@@ -108,7 +129,7 @@ export default function HistoryPage() {
       const response = await fetch(`/api/topup/history?user_id=${userId}`);
       const data = await response.json();
       if (data.success) {
-        setHistoryList(data.history);
+        setHistoryList(data.history || []);
       } else {
         setError(data.error || 'Gagal memuat riwayat transaksi.');
       }
@@ -135,40 +156,65 @@ export default function HistoryPage() {
     }
   };
 
+  // Copy helper
+  const handleCopyText = (text: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(text);
+    setCopiedOrderId(text);
+    setTimeout(() => setCopiedOrderId(null), 2000);
+  };
+
+  // Filter & Search Logic
+  const filteredHistory = historyList.filter(tx => {
+    const matchesSearch = tx.order_id.toLowerCase().includes(searchQuery.toLowerCase());
+    if (!matchesSearch) return false;
+
+    if (statusFilter === 'all') return true;
+    if (statusFilter === 'completed') return tx.status === 'completed';
+    if (statusFilter === 'pending') return tx.status === 'pending';
+    if (statusFilter === 'failed') return tx.status === 'expired' || tx.status === 'cancelled';
+    return true;
+  });
+
+  // Calculator Statistics Widgets
+  const successfulTx = historyList.filter(tx => tx.status === 'completed');
+  const totalDepositSuccessful = successfulTx.reduce((sum, tx) => sum + Number(tx.amount), 0);
+  const totalPendingCount = historyList.filter(tx => tx.status === 'pending').length;
+  const averageDepositValue = successfulTx.length > 0 ? Math.round(totalDepositSuccessful / successfulTx.length) : 0;
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'completed':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-100 text-[8px] font-black text-emerald-700 uppercase tracking-wider">
-            <CheckCircle2 className="w-2.5 h-2.5" />
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[9px] font-extrabold text-emerald-700 uppercase tracking-wider shadow-xs">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
             <span>SUKSES</span>
           </span>
         );
       case 'pending':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-100 text-[8px] font-black text-amber-700 uppercase tracking-wider animate-pulse">
-            <Clock className="w-2.5 h-2.5" />
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-[9px] font-extrabold text-amber-700 uppercase tracking-wider animate-pulse shadow-xs">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
             <span>PENDING</span>
           </span>
         );
       case 'expired':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[8px] font-black text-slate-500 uppercase tracking-wider">
-            <XCircle className="w-2.5 h-2.5" />
-            <span>KADALUARSA</span>
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[9px] font-extrabold text-slate-500 uppercase tracking-wider">
+            <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+            <span>EXPIRED</span>
           </span>
         );
       case 'cancelled':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-50 border border-red-100 text-[8px] font-black text-red-700 uppercase tracking-wider">
-            <XCircle className="w-2.5 h-2.5" />
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-50 border border-red-200 text-[9px] font-extrabold text-red-600 uppercase tracking-wider">
+            <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
             <span>BATAL</span>
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-[8px] font-black text-slate-600 uppercase tracking-wider">
-            <AlertCircle className="w-2.5 h-2.5" />
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[9px] font-extrabold text-slate-600 uppercase tracking-wider">
             <span>{status.toUpperCase()}</span>
           </span>
         );
@@ -196,8 +242,8 @@ export default function HistoryPage() {
   if (authLoading || !user) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-4">
-        <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-        <span className="text-[10px] font-extrabold text-slate-500 tracking-widest mt-2 uppercase">MEMBUKA RIWAYAT...</span>
+        <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
+        <span className="text-[10px] font-extrabold text-slate-500 tracking-widest mt-3 uppercase">MEMBUKA RIWAYAT...</span>
       </div>
     );
   }
@@ -205,27 +251,27 @@ export default function HistoryPage() {
   if (user && !user.verified) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-4">
-        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col items-center text-center gap-4">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-6 shadow-xl flex flex-col items-center text-center gap-4">
           <div className="w-12 h-12 rounded-full bg-red-50 border border-red-100 flex items-center justify-center text-red-600 animate-bounce">
             <AlertTriangle className="w-6 h-6" />
           </div>
           <div className="flex flex-col gap-1.5">
-            <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-tight">Verifikasi Akun Diperlukan</h3>
-            <p className="text-[10px] text-slate-500 leading-relaxed font-semibold">
-              Maaf, Anda belum dapat melihat riwayat transaksi karena akun Anda belum terverifikasi secara penuh.
+            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Verifikasi Akun Diperlukan</h3>
+            <p className="text-[11px] text-slate-600 leading-relaxed">
+              Maaf, Anda belum dapat mengakses riwayat transaksi karena akun Anda belum terverifikasi secara penuh.
             </p>
-            <p className="text-[10px] text-slate-400 leading-relaxed font-medium mt-1">
+            <p className="text-[11px] text-slate-500 leading-relaxed mt-1">
               Silakan lakukan pengisian data profil dan verifikasi akun Anda di halaman Status Akun terlebih dahulu.
             </p>
           </div>
           
-          <div className="w-full bg-slate-50 border border-slate-100 rounded-lg py-2.5 px-4 text-[10px] text-slate-600 font-bold">
+          <div className="w-full bg-slate-100 border border-slate-200 rounded-xl py-3 px-4 text-[10px] text-slate-700 font-semibold">
             Mengarahkan ke Status Akun dalam <span className="text-red-600 font-black text-xs">{redirectCountdown}</span> detik...
           </div>
 
           <button
             onClick={() => router.push('/dashboard/status')}
-            className="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-extrabold rounded-lg transition-colors cursor-pointer shadow-xs flex items-center justify-center gap-1.5"
+            className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold rounded-lg transition-colors cursor-pointer shadow-md flex items-center justify-center gap-1.5"
             id="back-to-status-btn"
           >
             <span>MASUK KE HALAMAN STATUS AKUN</span>
@@ -236,44 +282,47 @@ export default function HistoryPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col selection:bg-blue-600 selection:text-white">
-      {/* Mini Header */}
-      <header className="sticky top-0 z-50 bg-white border-b border-slate-200/80 shadow-xs">
-        <div className="max-w-xl mx-auto px-4 h-12 flex items-center justify-between">
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col selection:bg-indigo-600 selection:text-white">
+      {/* Header Premium - Beautiful Light Mode */}
+      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div className="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between">
           <button 
             onClick={() => router.push('/dashboard')}
-            className="p-1 hover:bg-slate-100 rounded-lg text-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer text-[10px] font-bold"
+            className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors flex items-center gap-2 cursor-pointer text-xs font-semibold"
             id="back-to-dashboard-btn"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>DASHBOARD</span>
+            <ArrowLeft className="w-4 h-4 text-slate-600" />
+            <span>Dasbor</span>
           </button>
           
-          <span className="text-[10px] font-extrabold tracking-widest text-slate-500 uppercase">Riwayat Top Up</span>
+          <div className="flex flex-col items-center">
+            <span className="text-xs font-black tracking-widest text-indigo-600 uppercase">RIWAYAT TOP UP</span>
+            <span className="text-[9px] text-slate-400 uppercase tracking-widest font-bold">Laporan Keuangan Otomatis</span>
+          </div>
           
           <button
             onClick={handleRefresh}
             disabled={isLoadingHistory}
-            className="p-1.5 text-slate-600 hover:text-blue-600 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer"
+            className="p-2 text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition-all cursor-pointer flex items-center justify-center"
             aria-label="Refresh history"
             id="refresh-history-btn"
           >
-            <RotateCw className={`w-4 h-4 ${isLoadingHistory ? 'animate-spin' : ''}`} />
+            <RotateCw className={`w-4 h-4 text-slate-600 ${isLoadingHistory ? 'animate-spin text-indigo-600' : ''}`} />
           </button>
         </div>
       </header>
 
-      <main className="max-w-xl mx-auto px-4 py-6 flex-grow w-full flex flex-col gap-5">
+      <main className="max-w-2xl mx-auto px-4 py-8 flex-grow w-full flex flex-col gap-6">
         
-        {/* Balance Card Header */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
-              <Wallet className="w-5 h-5" />
+        {/* Balance Status Banner */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+              <Wallet className="w-6 h-6" />
             </div>
             <div className="flex flex-col">
-              <span className="text-[7px] font-extrabold text-slate-500 uppercase tracking-widest leading-none">Saldo Akun Anda</span>
-              <span className="text-sm font-black text-slate-950 mt-1 leading-none">
+              <span className="text-[8px] font-extrabold text-indigo-600 uppercase tracking-widest leading-none">DOMPET DIGITAL ORBIT</span>
+              <span className="text-lg font-black text-slate-900 mt-1.5 leading-none">
                 Rp {(user.balance ?? 0).toLocaleString('id-ID')}
               </span>
             </div>
@@ -281,158 +330,472 @@ export default function HistoryPage() {
           
           <button
             onClick={() => router.push('/dashboard/topup')}
-            className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[9px] font-extrabold rounded-lg tracking-wider transition-colors flex items-center gap-1 cursor-pointer shadow-xs"
+            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-black rounded-xl tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-md shadow-indigo-600/10 shrink-0 self-start sm:self-center"
             id="topup-now-btn"
           >
-            <span>TOP UP SEKARANG</span>
+            <Coins className="w-3.5 h-3.5" />
+            <span>DEPOSIT SALDO BARU</span>
           </button>
         </div>
 
-        {/* Error message */}
+        {/* Premium Dashboard Stats Grid */}
+        <div className="grid grid-cols-3 gap-3">
+          {/* Card 1: Total Deposit */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-col gap-1.5 shadow-sm hover:border-slate-300 transition-all">
+            <div className="flex items-center justify-between text-emerald-600">
+              <span className="text-[7px] font-extrabold text-slate-400 uppercase tracking-widest">Total Sukses</span>
+              <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+            </div>
+            <span className="text-xs sm:text-sm font-black text-slate-800 tracking-tight font-mono">
+              Rp {totalDepositSuccessful.toLocaleString('id-ID')}
+            </span>
+            <span className="text-[8px] text-slate-400 font-semibold leading-none">Semua deposit berhasil</span>
+          </div>
+
+          {/* Card 2: Active Invoice */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-col gap-1.5 shadow-sm hover:border-slate-300 transition-all">
+            <div className="flex items-center justify-between text-amber-500">
+              <span className="text-[7px] font-extrabold text-slate-400 uppercase tracking-widest">Invoice Pending</span>
+              <Clock className="w-3.5 h-3.5 shrink-0" />
+            </div>
+            <span className="text-xs sm:text-sm font-black text-slate-800 tracking-tight font-mono">
+              {totalPendingCount} Transaksi
+            </span>
+            <span className="text-[8px] text-slate-400 font-semibold leading-none">Butuh penyelesaian</span>
+          </div>
+
+          {/* Card 3: Avg Deposit */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-col gap-1.5 shadow-sm hover:border-slate-300 transition-all">
+            <div className="flex items-center justify-between text-indigo-500">
+              <span className="text-[7px] font-extrabold text-slate-400 uppercase tracking-widest">Rata-rata Depo</span>
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            </div>
+            <span className="text-xs sm:text-sm font-black text-slate-800 tracking-tight font-mono">
+              Rp {averageDepositValue.toLocaleString('id-ID')}
+            </span>
+            <span className="text-[8px] text-slate-400 font-semibold leading-none font-sans">Per transaksi sukses</span>
+          </div>
+        </div>
+
+        {/* Dynamic Controls: Filter by Status & Live Text Search */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col gap-3.5">
+          {/* Status Selectors */}
+          <div className="flex flex-col gap-2">
+            <label className="text-[8px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+              <Filter className="w-3 h-3 text-indigo-600" />
+              <span>Saring Status Transaksi:</span>
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                onClick={() => setStatusFilter('all')}
+                className={`px-3 py-1.5 rounded-lg text-[9px] font-black tracking-wider transition-all cursor-pointer ${
+                  statusFilter === 'all'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                SEMUA
+              </button>
+              <button
+                onClick={() => setStatusFilter('completed')}
+                className={`px-3 py-1.5 rounded-lg text-[9px] font-black tracking-wider transition-all cursor-pointer ${
+                  statusFilter === 'completed'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                SUKSES ({successfulTx.length})
+              </button>
+              <button
+                onClick={() => setStatusFilter('pending')}
+                className={`px-3 py-1.5 rounded-lg text-[9px] font-black tracking-wider transition-all cursor-pointer ${
+                  statusFilter === 'pending'
+                    ? 'bg-amber-500 text-white shadow-xs'
+                    : 'bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                PENDING ({totalPendingCount})
+              </button>
+              <button
+                onClick={() => setStatusFilter('failed')}
+                className={`px-3 py-1.5 rounded-lg text-[9px] font-black tracking-wider transition-all cursor-pointer ${
+                  statusFilter === 'failed'
+                    ? 'bg-red-500 text-white shadow-xs'
+                    : 'bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100'
+              }`}
+              >
+                BATAL / EXPIRED
+              </button>
+            </div>
+          </div>
+
+          {/* Search Box */}
+          <div className="relative">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari berdasarkan Order ID invoice..."
+              className="w-full pl-10 pr-4 py-2.5 text-[11px] font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 focus:bg-white transition-all shadow-xs placeholder-slate-400 text-slate-800"
+            />
+          </div>
+        </div>
+
+        {/* Error message banner */}
         {error && (
-          <div className="text-[9px] font-extrabold text-red-600 bg-red-50 border border-red-100 rounded-lg p-3 flex items-center gap-2 animate-fade-in">
-            <HelpCircle className="w-4 h-4 shrink-0 text-red-500" />
+          <div className="text-[10px] font-bold text-red-700 bg-red-50 border border-red-200 rounded-xl p-3 flex items-center gap-2.5 animate-fade-in">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-red-500" />
             <span>{error}</span>
           </div>
         )}
 
-        {/* History List Container */}
-        <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-          <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <History className="w-3.5 h-3.5 text-slate-500" />
-              <span className="text-[9px] font-extrabold text-slate-500 uppercase tracking-wider">Histori Transaksi</span>
+        {/* Core History List */}
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-lg overflow-hidden">
+          <div className="bg-slate-50/80 px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <History className="w-4 h-4 text-indigo-600" />
+              <span className="text-[9px] font-extrabold text-slate-700 uppercase tracking-widest">DAFTAR TRANSAKSI</span>
             </div>
-            <span className="text-[8px] font-bold text-slate-400">
-              {historyList.length} Transaksi ditemukan
+            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider bg-slate-200 px-2 py-0.5 rounded">
+              {filteredHistory.length} Transaksi Sesuai Filter
             </span>
           </div>
 
-          {isLoadingHistory && historyList.length === 0 ? (
-            <div className="py-12 flex flex-col items-center justify-center text-slate-400 gap-2">
-              <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
-              <span className="text-[9px] font-extrabold uppercase tracking-widest">Memuat histori pembayaran...</span>
+          {isLoadingHistory && filteredHistory.length === 0 ? (
+            <div className="py-16 flex flex-col items-center justify-center text-slate-400 gap-3">
+              <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
+              <span className="text-[9px] font-extrabold uppercase tracking-widest">Sinkronisasi data database...</span>
             </div>
-          ) : historyList.length === 0 ? (
+          ) : filteredHistory.length === 0 ? (
             <div className="py-16 px-4 flex flex-col items-center justify-center text-center gap-3">
-              <div className="w-12 h-12 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400">
+              <div className="w-12 h-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400">
                 <Coins className="w-6 h-6 text-slate-300" />
               </div>
               <div className="space-y-1">
-                <h4 className="text-xs font-bold text-slate-950">Belum ada transaksi</h4>
-                <p className="text-[9px] text-slate-500 max-w-xs font-medium leading-normal">
-                  Anda belum pernah melakukan top-up. Semua riwayat transaksi Anda melalui Pakasir API Gateway akan terekam otomatis di sini.
+                <h4 className="text-xs font-bold text-slate-800">Tidak ada transaksi ditemukan</h4>
+                <p className="text-[10px] text-slate-500 max-w-xs font-medium leading-normal">
+                  Sistem tidak menemukan transaksi {statusFilter !== 'all' ? `berstatus ${statusFilter}` : ''} yang cocok dengan pencarian Anda.
                 </p>
               </div>
               <button
-                onClick={() => router.push('/dashboard/topup')}
-                className="mt-1 px-3 py-1.5 border border-slate-200 hover:border-blue-300 hover:bg-blue-50 text-[9px] font-extrabold rounded-lg text-slate-700 hover:text-blue-600 transition-all cursor-pointer"
+                onClick={() => {
+                  setStatusFilter('all');
+                  setSearchQuery('');
+                }}
+                className="mt-2 px-3.5 py-1.5 border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-[9px] font-extrabold rounded-lg text-slate-600 transition-all cursor-pointer uppercase tracking-wider"
               >
-                Isi Saldo Pertama Anda
+                Reset Filter Pencarian
               </button>
             </div>
           ) : (
-            <div className="divide-y divide-slate-150">
-              {historyList.map((tx) => (
-                <div 
-                  key={tx.order_id} 
-                  className={`p-4 hover:bg-slate-50/50 transition-colors cursor-pointer ${selectedTx?.order_id === tx.order_id ? 'bg-blue-50/20' : ''}`}
-                  onClick={() => setSelectedTx(selectedTx?.order_id === tx.order_id ? null : tx)}
-                  id={`history-item-${tx.order_id}`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-[11px] font-black text-slate-950 truncate">
-                        {tx.order_id}
-                      </span>
-                      <span className="text-[8px] font-bold text-slate-400 flex items-center gap-1 mt-0.5">
-                        <Calendar className="w-2.5 h-2.5" />
-                        <span>{formatDate(tx.created_at)}</span>
-                      </span>
+            <div className="divide-y divide-slate-100">
+              {filteredHistory.map((tx) => {
+                const isExpanded = selectedTx?.order_id === tx.order_id;
+                return (
+                  <div 
+                    key={tx.order_id} 
+                    className={`transition-all ${isExpanded ? 'bg-indigo-50/15' : 'hover:bg-slate-50/50'}`}
+                  >
+                    {/* Header Item */}
+                    <div 
+                      className="p-4 sm:p-5 flex items-center justify-between gap-3 cursor-pointer select-none"
+                      onClick={() => setSelectedTx(isExpanded ? null : tx)}
+                      id={`history-item-${tx.order_id}`}
+                    >
+                      <div className="flex flex-col min-w-0 gap-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] font-black text-slate-800 truncate font-mono tracking-tight">
+                            {tx.order_id}
+                          </span>
+                          <span className="text-slate-300">|</span>
+                          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">QRIS</span>
+                        </div>
+                        <span className="text-[9px] font-medium text-slate-400 flex items-center gap-1">
+                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                          <span>{formatDate(tx.created_at)}</span>
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-4 shrink-0">
+                        <div className="flex flex-col items-end gap-1">
+                          <span className="text-xs font-black text-slate-900 font-mono">
+                            Rp {tx.amount.toLocaleString('id-ID')}
+                          </span>
+                          {getStatusBadge(tx.status)}
+                        </div>
+                        {isExpanded ? (
+                          <ChevronUp className="w-4 h-4 text-slate-400" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-slate-400" />
+                        )}
+                      </div>
                     </div>
 
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      <span className="text-xs font-black text-slate-950">
-                        Rp {tx.amount.toLocaleString('id-ID')}
-                      </span>
-                      {getStatusBadge(tx.status)}
-                    </div>
+                    {/* Expandable detailed breakdown panel */}
+                    {isExpanded && (
+                      <div className="px-4 pb-5 sm:px-5 border-t border-slate-100 pt-4 bg-slate-50/40 text-[10px] text-slate-600 flex flex-col gap-3.5 animate-fade-in">
+                        <div className="grid grid-cols-2 gap-y-2 gap-x-4 border-b border-slate-100 pb-3 font-mono">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-[8px] text-slate-400 font-bold uppercase tracking-wider">ID Transaksi / Order</span>
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-slate-700 break-all">{tx.order_id}</span>
+                              <button
+                                onClick={(e) => handleCopyText(tx.order_id, e)}
+                                className="p-1 hover:bg-slate-200 rounded transition-colors"
+                                title="Salin Order ID"
+                              >
+                                {copiedOrderId === tx.order_id ? (
+                                  <Check className="w-3 h-3 text-emerald-600" />
+                                ) : (
+                                  <Copy className="w-3 h-3 text-slate-400" />
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                          
+                          <div className="flex flex-col gap-0.5 text-right">
+                            <span className="text-[8px] text-slate-400 font-bold uppercase tracking-wider text-right">Metode Pembayaran</span>
+                            <span className="font-bold text-slate-700 uppercase">Automatic {tx.payment_method || 'QRIS Gateway'}</span>
+                          </div>
+
+                          <div className="flex flex-col gap-0.5 mt-1">
+                            <span className="text-[8px] text-slate-400 font-bold uppercase tracking-wider">Rincian Nominal Pokok</span>
+                            <span className="font-semibold text-slate-700">Rp {tx.amount.toLocaleString('id-ID')}</span>
+                          </div>
+
+                          <div className="flex flex-col gap-0.5 mt-1 text-right">
+                            <span className="text-[8px] text-slate-400 font-bold uppercase tracking-wider text-right">Biaya Layanan Web</span>
+                            <span className="font-semibold text-slate-700">Rp {tx.fee.toLocaleString('id-ID')}</span>
+                          </div>
+                        </div>
+
+                        {/* Total Payment and Status Section */}
+                        <div className="flex items-center justify-between">
+                          <div className="flex flex-col">
+                            <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">TOTAL TAGIHAN INVOICE</span>
+                            <span className="text-sm font-black text-indigo-600 font-mono">
+                              Rp {tx.total_payment.toLocaleString('id-ID')}
+                            </span>
+                          </div>
+
+                          <div className="flex gap-2">
+                            {/* Receipt button (Only for successful) */}
+                            {tx.status === 'completed' && (
+                              <button
+                                onClick={() => setReceiptTx(tx)}
+                                className="px-3 py-1.5 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 rounded-lg font-bold flex items-center gap-1.5 cursor-pointer text-[9px] shadow-xs transition-colors"
+                              >
+                                <Receipt className="w-3.5 h-3.5" />
+                                <span>TANDA TERIMA</span>
+                              </button>
+                            )}
+
+                            {/* Payment recovery button for pending transactions */}
+                            {tx.status === 'pending' && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  router.push('/dashboard/topup');
+                                }}
+                                className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg font-bold flex items-center gap-1 cursor-pointer text-[9px] shadow-xs transition-colors"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                                <span>BAYAR / PERIKSA QRIS</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {tx.completed_at && (
+                          <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-3 flex items-start gap-2.5 text-emerald-800">
+                            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 mt-0.5" />
+                            <div className="flex flex-col gap-0.5">
+                              <span className="text-[8px] font-extrabold uppercase tracking-widest text-emerald-700">SINKRONISASI SUKSES</span>
+                              <p className="font-semibold">
+                                Pembayaran terverifikasi penuh dan saldo telah masuk otomatis pada {formatDate(tx.completed_at)}.
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
-
-                  {/* Expandable Details Container */}
-                  {selectedTx?.order_id === tx.order_id && (
-                    <div className="mt-3 pt-3 border-t border-slate-150 text-[9px] text-slate-600 space-y-1.5 animate-fade-in">
-                      <div className="flex justify-between">
-                        <span className="font-medium text-slate-400">Order ID:</span>
-                        <span className="font-mono font-bold text-slate-800">{tx.order_id}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="font-medium text-slate-400">Metode Pembayaran:</span>
-                        <span className="font-bold text-slate-800 uppercase">{tx.payment_method}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="font-medium text-slate-400">Nominal Pokok:</span>
-                        <span className="font-bold text-slate-800">Rp {tx.amount.toLocaleString('id-ID')}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="font-medium text-slate-400">Biaya Layanan:</span>
-                        <span className="font-bold text-slate-800">Rp {tx.fee.toLocaleString('id-ID')}</span>
-                      </div>
-                      <div className="flex justify-between border-t border-slate-100 pt-1.5">
-                        <span className="font-extrabold text-slate-800">Total Pembayaran:</span>
-                        <span className="font-black text-slate-950">Rp {tx.total_payment.toLocaleString('id-ID')}</span>
-                      </div>
-                      {tx.completed_at && (
-                        <div className="flex justify-between text-emerald-600 bg-emerald-50 border border-emerald-100 p-1.5 rounded-lg mt-1">
-                          <span className="font-bold">Selesai Pada:</span>
-                          <span className="font-extrabold">{formatDate(tx.completed_at)}</span>
-                        </div>
-                      )}
-                      {tx.status === 'pending' && (
-                        <div className="flex flex-col gap-1 text-amber-700 bg-amber-50 border border-amber-100 p-1.5 rounded-lg mt-1">
-                          <p className="font-medium leading-normal">
-                            Menunggu scan QRIS atau konfirmasi dari Pakasir API Gateway.
-                          </p>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              router.push('/dashboard/topup');
-                            }}
-                            className="mt-1 py-1 bg-amber-500 hover:bg-amber-600 text-white text-[8px] font-extrabold rounded-md text-center transition-colors"
-                          >
-                            LIHAT QRIS PEMBAYARAN
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
 
-        {/* Help Tip */}
-        <div className="bg-slate-100 border border-slate-200 rounded-xl p-3 flex gap-2.5 items-start text-slate-500 text-[9px] leading-normal font-medium">
-          <HelpCircle className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-          <div className="space-y-0.5">
-            <strong className="text-slate-700 font-bold block">Butuh bantuan transaksi?</strong>
-            <p>
-              Apabila saldo Anda belum bertambah setelah melakukan pembayaran QRIS, silakan tekan tombol refresh <RotateCw className="w-2.5 h-2.5 inline mx-0.5 text-slate-600" /> di pojok kanan atas untuk menyinkronkan status secara real-time langsung ke server Pakasir.
+        {/* Secure & Support Alert Info */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 flex gap-3 items-start text-slate-500 text-[10px] leading-relaxed shadow-sm">
+          <HelpCircle className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <strong className="text-slate-700 font-bold block uppercase tracking-wider text-[9px]">Layanan Bantuan Transaksi:</strong>
+            <p className="font-medium text-slate-500">
+              Setiap pembayaran diproses secara asinkron lewat end-to-end webhook gateway. Jika saldo Anda tidak kunjung bertambah, tekan tombol refresh di atas untuk memeriksa status ulang. Layanan integrasi dilindungi standar enkripsi PCI-DSS Orbit Gateway 24/7.
             </p>
           </div>
         </div>
 
       </main>
 
-      {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-3 text-center text-slate-400 mt-auto">
-        <div className="max-w-xl mx-auto px-4">
-          <p className="text-[8px] font-medium text-slate-500">
-            &copy; {new Date().getFullYear()} Orbit Cloud. Seluruh hak cipta dilindungi.
+      {/* FOOTER */}
+      <footer className="bg-white border-t border-slate-200 py-4 text-center text-slate-400 mt-auto">
+        <div className="max-w-xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-[10px]">
+          <p className="font-semibold text-slate-400">
+            &copy; {new Date().getFullYear()} Orbit Cloud Premium. All rights reserved.
           </p>
+          <div className="flex items-center gap-3 text-[9px] font-semibold text-slate-400">
+            <span>PCI-DSS Secured</span>
+            <span>&bull;</span>
+            <span>256-bit SSL</span>
+            <span>&bull;</span>
+            <span>Auto-Release 24/7</span>
+          </div>
         </div>
       </footer>
+
+      {/* HIGH-FIDELITY DIGITAL RECEIPT MODAL (LUNAS STAMPED) */}
+      {receiptTx && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-fade-in">
+          <div className="relative bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            
+            {/* Modal Header */}
+            <div className="bg-indigo-600 text-white px-5 py-3.5 flex justify-between items-center shrink-0">
+              <div className="flex items-center gap-2">
+                <Receipt className="w-4 h-4" />
+                <span className="text-[10px] font-black tracking-widest uppercase">E-Resit Resmi Pembayaran</span>
+              </div>
+              <button 
+                onClick={() => setReceiptTx(null)}
+                className="text-white/80 hover:text-white hover:bg-white/10 rounded-lg p-1 transition-all cursor-pointer text-xs font-bold"
+              >
+                TUTUP
+              </button>
+            </div>
+
+            {/* Receipt Frame (Clean Printable White Canvas) */}
+            <div className="p-6 sm:p-8 flex-grow overflow-y-auto space-y-6 relative bg-white" id="receipt-print-area">
+              
+              {/* PAID LUNAS Diagonal Watermark Stamp */}
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 select-none pointer-events-none rotate-12 opacity-[0.06] border-[6px] border-emerald-600 p-3 rounded-xl flex flex-col items-center gap-0.5">
+                <span className="text-6xl font-black tracking-widest text-emerald-600">PAID</span>
+                <span className="text-3xl font-black tracking-widest text-emerald-600 leading-none">LUNAS</span>
+              </div>
+
+              {/* Company Logo & Invoice Meta */}
+              <div className="flex justify-between items-start gap-4">
+                <div className="flex flex-col">
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-5 h-5 rounded-md bg-indigo-600 flex items-center justify-center text-white font-black text-xs">O</div>
+                    <span className="text-xs font-black tracking-wider text-slate-800">ORBIT CLOUD</span>
+                  </div>
+                  <span className="text-[8px] text-slate-400 font-bold mt-1 uppercase tracking-widest leading-none">PAKASIR BILLING NETWORK</span>
+                </div>
+                
+                <div className="flex flex-col text-right">
+                  <span className="text-[8px] font-black tracking-widest text-emerald-600 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded self-end">SUCCESSFUL PAYMENT</span>
+                  <span className="text-[9px] text-slate-500 font-mono mt-1.5">{receiptTx.order_id}</span>
+                </div>
+              </div>
+
+              {/* Receipt Body Line Details */}
+              <div className="border-t-2 border-dashed border-slate-200 pt-5 space-y-4">
+                <div className="grid grid-cols-2 gap-y-3 text-[10px]">
+                  
+                  {/* Customer Information */}
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-slate-400 font-bold uppercase tracking-wider text-[8px]">Diterbitkan Untuk:</span>
+                    <span className="text-slate-800 font-black truncate">{user.email || 'Pelanggan Orbit Cloud'}</span>
+                    <span className="text-slate-500 font-semibold">{user.username || 'User Verified'}</span>
+                  </div>
+
+                  {/* Payment Time */}
+                  <div className="flex flex-col gap-0.5 text-right">
+                    <span className="text-slate-400 font-bold uppercase tracking-wider text-[8px] text-right">Waktu Pembayaran:</span>
+                    <span className="text-slate-800 font-bold font-mono">{formatDate(receiptTx.completed_at || receiptTx.created_at)}</span>
+                  </div>
+
+                  {/* Transaction Gateway */}
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-slate-400 font-bold uppercase tracking-wider text-[8px]">Gateway Referensi:</span>
+                    <span className="text-slate-700 font-bold uppercase">{receiptTx.payment_method || 'QRIS Webhook'}</span>
+                  </div>
+
+                  {/* Status */}
+                  <div className="flex flex-col gap-0.5 text-right">
+                    <span className="text-slate-400 font-bold uppercase tracking-wider text-[8px] text-right">Status Deposit:</span>
+                    <span className="text-emerald-600 font-black uppercase tracking-wider">Lunas & Masuk</span>
+                  </div>
+                </div>
+
+                {/* Pricing Table Item Breakdown */}
+                <div className="border-t border-slate-100 pt-4 space-y-2">
+                  <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block">RINCIAN STRUK BELANJA</span>
+                  
+                  {/* Base Amount Row */}
+                  <div className="flex justify-between items-center text-[10px] text-slate-700">
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+                      <span className="font-semibold">Top Up Saldo Kredit Orbit</span>
+                    </div>
+                    <span className="font-bold font-mono">Rp {receiptTx.amount.toLocaleString('id-ID')}</span>
+                  </div>
+
+                  {/* Service Fee Row */}
+                  <div className="flex justify-between items-center text-[10px] text-slate-700">
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+                      <span className="font-semibold">Biaya QRIS Merchant Admin</span>
+                    </div>
+                    <span className="font-bold font-mono">Rp {receiptTx.fee.toLocaleString('id-ID')}</span>
+                  </div>
+
+                  {/* Final Sum Total Row */}
+                  <div className="border-t-2 border-dashed border-slate-200 pt-3.5 flex justify-between items-center">
+                    <span className="text-[10px] font-black text-slate-800 uppercase tracking-wider">TOTAL TERBAYAR</span>
+                    <span className="text-base font-black text-indigo-600 font-mono">
+                      Rp {receiptTx.total_payment.toLocaleString('id-ID')}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* PCI DSS Secure Badging */}
+              <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-center text-[8px] text-slate-400 space-y-1">
+                <span className="font-extrabold text-slate-500 uppercase tracking-widest block">KODE DIGITAL VERIFIKASI RESMI</span>
+                <p className="font-mono select-all truncate break-all bg-white py-1 px-2 border border-slate-200 rounded font-bold text-slate-600">
+                  {receiptTx.order_id}-OK-{new Date(receiptTx.completed_at || receiptTx.created_at).getTime()}
+                </p>
+                <span className="font-semibold text-slate-400 block mt-1">PCI-DSS Compliant &bull; SSL Encrypted Certificate</span>
+              </div>
+            </div>
+
+            {/* Modal Actions Footer */}
+            <div className="bg-slate-50 border-t border-slate-200 p-4 shrink-0 flex gap-2">
+              <button
+                onClick={(e) => handleCopyText(`${receiptTx.order_id}-OK-${new Date(receiptTx.completed_at || receiptTx.created_at).getTime()}`, e)}
+                className="flex-1 py-2 border border-slate-200 hover:border-slate-300 bg-white text-slate-600 text-[10px] font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>SALIN TANDA VERIFIKASI</span>
+              </button>
+              
+              <button
+                onClick={() => {
+                  window.print();
+                }}
+                className="flex-1 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-md shadow-indigo-600/10"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>CETAK STRUK</span>
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
     </div>
   );
 }

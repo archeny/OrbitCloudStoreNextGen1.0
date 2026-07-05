@@ -1,6 +1,7 @@
 /* Created by Stenly */
 import type { Metadata } from 'next';
 import { Josefin_Sans, JetBrains_Mono } from 'next/font/google';
+import Script from 'next/script';
 import './globals.css';
 import VpnDetector from '@/components/VpnDetector';
 
@@ -28,6 +29,12 @@ export default function RootLayout({
   return (
     <html lang="id" className={`${josefinSans.variable} ${jetbrainsMono.variable}`}>
       <body suppressHydrationWarning className="bg-slate-50 text-slate-900 antialiased">
+        <Script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6437201730430842"
+          crossOrigin="anonymous"
+          strategy="afterInteractive"
+        />
         <VpnDetector>
           {children}
         </VpnDetector>
