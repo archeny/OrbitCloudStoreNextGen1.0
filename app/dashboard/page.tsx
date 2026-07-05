@@ -113,6 +113,30 @@ export default function DashboardPage() {
       if (profileData.success && profileData.user) {
         setUser(profileData.user);
         localStorage.setItem('session_user', JSON.stringify(profileData.user));
+
+        // --- Automatic AI Session Audit Trigger ---
+        // If the user is currently verified, run the strict background session completeness check
+        if (profileData.user.verified === 1) {
+          fetch('/api/user/audit-ai', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: profileData.user.id })
+          })
+            .then(res => res.json())
+            .then(auditData => {
+              if (auditData.success && auditData.status === 'REJECTED') {
+                setUser(auditData.user);
+                localStorage.setItem('session_user', JSON.stringify(auditData.user));
+                showToast('PERINGATAN AUDIT AI: Akun ditangguhkan karena profil tidak lengkap!');
+                setTimeout(() => {
+                  router.replace('/dashboard/status');
+                }, 1500);
+              }
+            })
+            .catch(auditErr => {
+              console.error('Failed to run periodic AI session audit:', auditErr);
+            });
+        }
       }
 
       const notifRes = await fetch(`/api/user/notifications?userId=${userId}`);
@@ -290,7 +314,7 @@ export default function DashboardPage() {
   }, [router]);
 
   useEffect(() => {
-    if (!user || user.id) return;
+    if (!user || !user.id) return;
     const interval = setInterval(() => {
       if (user && user.id) {
         fetch(`/api/user/profile?id=${user.id}`)
@@ -306,6 +330,12 @@ export default function DashboardPage() {
     }, 10000);
     return () => clearInterval(interval);
   }, [user]);
+
+  useEffect(() => {
+    if (!isLoading && user && !user.verified && user.verification_status === 'rejected') {
+      router.replace('/dashboard/status');
+    }
+  }, [user, isLoading, router]);
 
   const handleMarkNotificationsRead = async () => {
     if (!user || unreadNotifCount === 0) return;
