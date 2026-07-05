@@ -26,7 +26,11 @@ import {
   MapPin,
   Home,
   Phone,
-  KeyRound
+  KeyRound,
+  Briefcase,
+  Cpu,
+  FileText,
+  Map
 } from 'lucide-react';
 
 export default function DashboardPage() {
@@ -57,9 +61,14 @@ export default function DashboardPage() {
   const [toastMessage, setToastMessage] = useState('');
 
   // Verification System States
+  const [verifyFullname, setVerifyFullname] = useState('');
+  const [verifyNik, setVerifyNik] = useState('');
+  const [verifyProvince, setVerifyProvince] = useState('');
   const [verifyCity, setVerifyCity] = useState('');
   const [verifyAddress, setVerifyAddress] = useState('');
   const [verifyPhone, setVerifyPhone] = useState('');
+  const [verifyOccupation, setVerifyOccupation] = useState('');
+  const [verifyPurpose, setVerifyPurpose] = useState('');
   const [verifyEmail, setVerifyEmail] = useState('');
   const [verifyCode, setVerifyCode] = useState('');
   const [verificationStep, setVerificationStep] = useState<'form' | 'otp'>('form');
@@ -90,10 +99,15 @@ export default function DashboardPage() {
               .then(data => {
                 if (data.success && data.user) {
                   setUser(data.user);
-                  setVerifyEmail(data.user.email || '');
+                  setVerifyFullname(data.user.fullname || '');
+                  setVerifyNik(data.user.nik || '');
+                  setVerifyProvince(data.user.province || '');
                   setVerifyCity(data.user.city || '');
                   setVerifyAddress(data.user.address || '');
                   setVerifyPhone(data.user.phone || '');
+                  setVerifyOccupation(data.user.occupation || '');
+                  setVerifyPurpose(data.user.purpose || '');
+                  setVerifyEmail(data.user.email || '');
                 }
               })
               .catch(err => console.error('Error loading profile:', err));
@@ -121,10 +135,26 @@ export default function DashboardPage() {
 
   const handleSendVerifyCode = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!verifyCity.trim() || !verifyAddress.trim() || !verifyPhone.trim() || !verifyEmail.trim()) {
-      setVerificationError('Silakan isi semua data dengan lengkap.');
+    if (
+      !verifyFullname.trim() ||
+      !verifyNik.trim() ||
+      !verifyProvince.trim() ||
+      !verifyCity.trim() ||
+      !verifyAddress.trim() ||
+      !verifyPhone.trim() ||
+      !verifyOccupation.trim() ||
+      !verifyPurpose.trim() ||
+      !verifyEmail.trim()
+    ) {
+      setVerificationError('Silakan isi seluruh formulir profil Anda dengan lengkap dan benar.');
       return;
     }
+
+    if (verifyNik.trim().length !== 16 || !/^\d+$/.test(verifyNik.trim())) {
+      setVerificationError('Nomor NIK harus tepat 16 digit angka.');
+      return;
+    }
+
     setIsSendingCode(true);
     setVerificationError('');
     setVerificationSuccess('');
@@ -136,9 +166,14 @@ export default function DashboardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           userId: user.id,
+          fullname: verifyFullname,
+          nik: verifyNik,
+          province: verifyProvince,
           city: verifyCity,
           address: verifyAddress,
           phone: verifyPhone,
+          occupation: verifyOccupation,
+          purpose: verifyPurpose,
           email: verifyEmail
         })
       });
@@ -148,7 +183,7 @@ export default function DashboardPage() {
         throw new Error(data.error || 'Gagal mengirimkan kode verifikasi.');
       }
 
-      setVerificationSuccess(data.message || 'Kode verifikasi telah dikirim ke email Anda.');
+      setVerificationSuccess(data.message || 'Data profil Anda valid! Kode verifikasi telah dikirim ke email Anda.');
       setVerificationStep('otp');
       if (data.simulation && data.simulatedCode) {
         setSimulatedCode(data.simulatedCode);
@@ -237,7 +272,7 @@ export default function DashboardPage() {
                 <Menu className="w-4.5 h-4.5" />
               </button>
 
-              <Link href="/" className="flex items-center gap-1.5 hover:opacity-90 transition-opacity">
+              <Link href="/" prefetch={false} className="flex items-center gap-1.5 hover:opacity-90 transition-opacity">
                 <img 
                   src="https://files.catbox.moe/n1c0wv.jpg" 
                   className="w-7 h-7 rounded-lg object-cover border border-slate-200 shadow-xs shrink-0" 
@@ -439,8 +474,8 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Verification System Section for Unverified Users */}
-        {!user.verified && (
+        {/* Verification System Section */}
+        {!user.verified ? (
           <div className="bg-white border border-red-200 rounded-xl p-4 shadow-xs flex flex-col gap-3 scroll-mt-6" id="verification-section">
             <div className="flex items-start gap-3">
               <div className="w-8 h-8 rounded-lg bg-red-50 border border-red-100 flex items-center justify-center text-red-600 shrink-0">
@@ -472,18 +507,77 @@ export default function DashboardPage() {
 
               {/* Step 1: Fill Profile Form */}
               {verificationStep === 'form' ? (
-                <form onSubmit={handleSendVerifyCode} className="space-y-3">
+                <form onSubmit={handleSendVerifyCode} className="space-y-3.5">
+                  <div className="p-2.5 bg-blue-50 border border-blue-100 rounded-lg text-[9px] font-semibold text-blue-700 flex flex-col gap-1">
+                    <span className="font-bold flex items-center gap-1">
+                      <ShieldCheck className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                      <span>Sistem Analisis AI Otomatis Aktif</span>
+                    </span>
+                    <span>Semua data wajib diisi secara valid dan akurat sesuai KTP. Sistem AI Claude-3.5-Haiku akan memverifikasi keaslian data Anda secara realtime. Data fiktif atau asal-asalan akan langsung ditolak otomatis.</span>
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {/* Active Email */}
+                    {/* Full Name */}
                     <div className="flex flex-col gap-1">
-                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Email Aktif</label>
+                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Nama Lengkap (Sesuai KTP)</label>
                       <div className="relative">
-                        <Mail className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                        <User className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
                         <input
-                          type="email"
-                          value={verifyEmail}
-                          onChange={(e) => setVerifyEmail(e.target.value)}
-                          placeholder="Email aktif untuk menerima OTP"
+                          type="text"
+                          value={verifyFullname}
+                          onChange={(e) => setVerifyFullname(e.target.value)}
+                          placeholder="Nama lengkap sesuai kartu identitas"
+                          className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    {/* NIK */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Nomor NIK KTP (16 Digit)</label>
+                      <div className="relative">
+                        <FileText className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                        <input
+                          type="text"
+                          maxLength={16}
+                          value={verifyNik}
+                          onChange={(e) => setVerifyNik(e.target.value.replace(/\D/g, ''))}
+                          placeholder="Contoh: 3174012345678901"
+                          className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {/* Province */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Provinsi</label>
+                      <div className="relative">
+                        <Map className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                        <input
+                          type="text"
+                          value={verifyProvince}
+                          onChange={(e) => setVerifyProvince(e.target.value)}
+                          placeholder="Provinsi tempat tinggal"
+                          className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    {/* City */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Kota / Kabupaten</label>
+                      <div className="relative">
+                        <MapPin className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                        <input
+                          type="text"
+                          value={verifyCity}
+                          onChange={(e) => setVerifyCity(e.target.value)}
+                          placeholder="Kota domisili"
                           className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
                           required
                         />
@@ -507,37 +601,69 @@ export default function DashboardPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {/* City */}
-                    <div className="sm:col-span-1 flex flex-col gap-1">
-                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Kota</label>
+                  {/* Address */}
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Alamat Lengkap (Sesuai KTP)</label>
+                    <div className="relative">
+                      <Home className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                      <input
+                        type="text"
+                        value={verifyAddress}
+                        onChange={(e) => setVerifyAddress(e.target.value)}
+                        placeholder="Nama jalan, nomor rumah, RT/RW, kecamatan, kelurahan"
+                        className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {/* Occupation */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Pekerjaan / Jabatan</label>
                       <div className="relative">
-                        <MapPin className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                        <Briefcase className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
                         <input
                           type="text"
-                          value={verifyCity}
-                          onChange={(e) => setVerifyCity(e.target.value)}
-                          placeholder="Kota domisili"
+                          value={verifyOccupation}
+                          onChange={(e) => setVerifyOccupation(e.target.value)}
+                          placeholder="Contoh: Karyawan Swasta, Mahasiswa, dll"
                           className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
                           required
                         />
                       </div>
                     </div>
 
-                    {/* Address */}
-                    <div className="sm:col-span-2 flex flex-col gap-1">
-                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Alamat Lengkap</label>
+                    {/* Active Email */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Email Aktif (Menerima OTP)</label>
                       <div className="relative">
-                        <Home className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                        <Mail className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
                         <input
-                          type="text"
-                          value={verifyAddress}
-                          onChange={(e) => setVerifyAddress(e.target.value)}
-                          placeholder="Alamat tempat tinggal lengkap"
+                          type="email"
+                          value={verifyEmail}
+                          onChange={(e) => setVerifyEmail(e.target.value)}
+                          placeholder="Email aktif untuk menerima OTP"
                           className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
                           required
                         />
                       </div>
+                    </div>
+                  </div>
+
+                  {/* Purpose */}
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Alasan Penggunaan Orbit Cloud</label>
+                    <div className="relative">
+                      <Cpu className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                      <input
+                        type="text"
+                        value={verifyPurpose}
+                        onChange={(e) => setVerifyPurpose(e.target.value)}
+                        placeholder="Contoh: Hosting website portfolio, Server VPN pribadi, Deploy bot Node.js"
+                        className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
+                        required
+                      />
                     </div>
                   </div>
 
@@ -549,12 +675,12 @@ export default function DashboardPage() {
                     {isSendingCode ? (
                       <>
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>MENGIRIM KODE OTP...</span>
+                        <span>MENGANALISIS DATA DENGAN AI & MENGIRIM OTP...</span>
                       </>
                     ) : (
                       <>
                         <KeyRound className="w-3.5 h-3.5" />
-                        <span>VERIFIKASI AKUN SAYA (KIRIM OTP)</span>
+                        <span>KIRIM DATA & OTP VERIFIKASI (ANALISIS AI)</span>
                       </>
                     )}
                   </button>
@@ -621,6 +747,84 @@ export default function DashboardPage() {
                     </button>
                   </div>
                 </form>
+              )}
+            </div>
+          </div>
+        ) : (
+          /* Show a beautiful panel with AI-verified details if they are verified */
+          <div className="bg-white border border-emerald-200 rounded-xl p-5 shadow-xs flex flex-col gap-4 scroll-mt-6" id="verification-section">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <h4 className="text-[11px] font-extrabold text-emerald-800 uppercase tracking-wider flex items-center gap-1.5">
+                  Akun Anda Terverifikasi AI (Claude-3.5-Haiku)
+                </h4>
+                <p className="text-[9px] text-slate-500 leading-relaxed font-semibold">
+                  Semua data identitas Anda telah divalidasi secara real-time dan dinyatakan valid 100% oleh sistem analisis AI kami.
+                </p>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-100 pt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3.5">
+                {/* Full Name */}
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider">Nama Lengkap Sesuai KTP</span>
+                  <span className="text-[10px] font-extrabold text-slate-900">{user.fullname}</span>
+                </div>
+
+                {/* NIK */}
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider">Nomor NIK KTP (Terproteksi)</span>
+                  <span className="text-[10px] font-mono font-extrabold text-slate-900">
+                    {user.nik ? `${user.nik.substring(0, 6)}**********${user.nik.substring(12)}` : 'Terverifikasi'}
+                  </span>
+                </div>
+
+                {/* Province & City */}
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider">Provinsi & Kota Domisili</span>
+                  <span className="text-[10px] font-extrabold text-slate-900">{user.province || 'DKI Jakarta'}, {user.city}</span>
+                </div>
+
+                {/* Phone */}
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider">Nomor HP / WhatsApp</span>
+                  <span className="text-[10px] font-extrabold text-slate-900">{user.phone}</span>
+                </div>
+
+                {/* Occupation */}
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider">Pekerjaan</span>
+                  <span className="text-[10px] font-extrabold text-slate-900">{user.occupation || 'Profesional'}</span>
+                </div>
+
+                {/* Active Email */}
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider">Email Terverifikasi</span>
+                  <span className="text-[10px] font-extrabold text-slate-900">{user.email}</span>
+                </div>
+              </div>
+
+              {/* Purpose */}
+              <div className="flex flex-col gap-0.5 mt-3.5 pt-3 border-t border-slate-50">
+                <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider">Tujuan Penggunaan Orbit Cloud</span>
+                <span className="text-[10px] font-extrabold text-slate-800 italic">&quot;{user.purpose || 'Deployment and Server hosting.'}&quot;</span>
+              </div>
+
+              {/* AI Report Logs */}
+              {user.verification_analysis && (
+                <div className="mt-4 p-3 bg-slate-50 border border-slate-200 rounded-lg flex flex-col gap-2">
+                  <span className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                    Laporan Analisis Validasi Claude AI
+                  </span>
+                  <div className="text-[9px] text-slate-600 font-semibold leading-relaxed whitespace-pre-wrap max-h-32 overflow-y-auto pr-1">
+                    {user.verification_analysis}
+                  </div>
+                </div>
               )}
             </div>
           </div>

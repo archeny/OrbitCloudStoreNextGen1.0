@@ -123,12 +123,14 @@ export default function LandingPage() {
             <div className="hidden md:flex items-center gap-2">
               <Link 
                 href="/login" 
+                prefetch={false}
                 className="px-2.5 py-1 text-[10px] font-bold text-slate-700 hover:text-blue-600 transition-colors"
               >
                 Masuk
               </Link>
               <Link 
                 href="/register" 
+                prefetch={false}
                 className="px-3.5 py-1 text-[10px] font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors"
               >
                 Daftar
@@ -177,6 +179,7 @@ export default function LandingPage() {
             <div className="pt-1.5 border-t border-slate-100 flex flex-col gap-1">
               <Link 
                 href="/login" 
+                prefetch={false}
                 onClick={() => setMobileMenuOpen(false)}
                 className="text-center py-1.5 text-[10px] font-bold text-slate-700 hover:bg-slate-50 rounded-lg"
               >
@@ -184,6 +187,7 @@ export default function LandingPage() {
               </Link>
               <Link 
                 href="/register" 
+                prefetch={false}
                 onClick={() => setMobileMenuOpen(false)}
                 className="text-center py-1.5 text-[10px] font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg"
               >
@@ -585,6 +589,7 @@ export default function LandingPage() {
 
                 <Link 
                   href="/register"
+                  prefetch={false}
                   className={`w-full py-2 text-[10px] font-extrabold rounded-xl text-center transition-colors ${plan.popular ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm' : 'bg-white hover:bg-slate-100 text-slate-800 border border-slate-300'}`}
                 >
                   Pesan Sekarang
@@ -647,12 +652,14 @@ export default function LandingPage() {
             <div className="flex flex-col sm:flex-row items-center gap-2 w-full justify-center pt-1.5">
               <Link 
                 href="/register" 
+                prefetch={false}
                 className="w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-extrabold rounded-xl text-center text-[10px] shadow-sm transition-colors"
               >
                 Daftar & Mulai
               </Link>
               <Link 
                 href="/login" 
+                prefetch={false}
                 className="w-full sm:w-auto px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-extrabold rounded-xl text-center text-[10px] border border-slate-800 transition-colors"
               >
                 Masuk Akun

@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     }
 
     const [rows]: any = await pool.execute(
-      'SELECT id, username, email, fullname, role, balance, verified, city, address, phone FROM users WHERE id = ?',
+      'SELECT id, username, email, fullname, role, balance, verified, city, address, phone, nik, province, occupation, purpose, verification_analysis FROM users WHERE id = ?',
       [userId]
     );
 
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
 
     // Ambil data profil terbaru untuk di-return dan diupdate di session client
     const [updatedUsers]: any = await pool.execute(
-      'SELECT id, username, email, fullname, role, balance, verified, city, address, phone FROM users WHERE id = ?',
+      'SELECT id, username, email, fullname, role, balance, verified, city, address, phone, nik, province, occupation, purpose, verification_analysis FROM users WHERE id = ?',
       [userId]
     );
 

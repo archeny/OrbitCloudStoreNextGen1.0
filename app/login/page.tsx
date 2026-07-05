@@ -122,7 +122,7 @@ export default function LoginPage() {
         {view === 'login' ? (
           <>
             <div className="flex items-center justify-start">
-              <Link href="/" className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 hover:text-blue-600 transition-colors">
+              <Link href="/" prefetch={false} className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 hover:text-blue-600 transition-colors">
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>KEMBALI</span>
               </Link>
@@ -225,7 +225,7 @@ export default function LoginPage() {
             <div className="text-center pt-2 border-t border-slate-100">
               <p className="text-[10px] text-slate-500">
                 Belum memiliki akun?{' '}
-                <Link href="/register" className="font-bold text-blue-600 hover:underline">
+                <Link href="/register" prefetch={false} className="font-bold text-blue-600 hover:underline">
                   Daftar Gratis
                 </Link>
               </p>
@@ -277,6 +277,7 @@ export default function LoginPage() {
                 </p>
                 <Link 
                   href={simulatedResetUrl} 
+                  prefetch={false}
                   target="_blank" 
                   className="p-1.5 bg-white border border-amber-200 rounded text-blue-600 font-mono text-[8px] break-all hover:underline"
                 >

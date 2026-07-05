@@ -70,7 +70,7 @@ function ResetPasswordForm() {
   return (
     <div className="relative z-10 w-full max-w-[360px] bg-white border border-slate-200 rounded-xl shadow-sm p-5 sm:p-6 flex flex-col gap-4">
       <div className="flex items-center justify-start">
-        <Link href="/login" className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 hover:text-blue-600 transition-colors">
+        <Link href="/login" prefetch={false} className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 hover:text-blue-600 transition-colors">
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>KEMBALI KE LOGIN</span>
         </Link>
