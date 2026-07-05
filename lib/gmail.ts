@@ -107,3 +107,76 @@ export async function sendVerificationEmail(toEmail: string, code: string, fulln
     throw new Error(`Gagal mengirim email: ${err.message || 'Error tidak diketahui'}`);
   }
 }
+
+export async function sendPasswordResetEmail(toEmail: string, resetUrl: string, fullname: string) {
+  const { transporter, config } = await getTransporter();
+
+  const subject = `[Orbit Cloud] Atur Ulang Kata Sandi Akun Anda`;
+  const htmlContent = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; color: #0f172a; background-color: #ffffff;">
+      <div style="text-align: center; margin-bottom: 20px;">
+        <img src="https://files.catbox.moe/n1c0wv.jpg" style="width: 48px; height: 48px; border-radius: 8px; object-fit: cover;" alt="Orbit Cloud Logo">
+        <h2 style="font-size: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 10px; color: #1e3a8a;">Orbit Cloud</h2>
+      </div>
+      
+      <p style="font-size: 13px; font-weight: 500; color: #475569;">Halo <strong>${fullname}</strong>,</p>
+      
+      <p style="font-size: 12px; line-height: 1.5; color: #475569;">
+        Kami menerima permintaan untuk mengatur ulang kata sandi (password) akun Orbit Cloud Anda. Silakan klik tombol di bawah ini untuk mengatur ulang kata sandi Anda:
+      </p>
+      
+      <div style="text-align: center; margin: 24px 0;">
+        <a href="${resetUrl}" style="background-color: #2563eb; color: #ffffff; padding: 12px 24px; font-size: 12px; font-weight: 800; text-decoration: none; border-radius: 8px; display: inline-block; text-transform: uppercase; letter-spacing: 0.05em; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);">
+          Atur Ulang Password
+        </a>
+      </div>
+
+      <p style="font-size: 11px; line-height: 1.5; color: #475569;">
+        Tautan (link) ini hanya berlaku selama <strong>30 menit</strong>. Jika Anda tidak merasa melakukan permintaan ini, silakan abaikan email ini dan password Anda akan tetap aman.
+      </p>
+
+      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin: 20px 0;">
+        <p style="font-size: 9px; color: #64748b; margin: 0; word-break: break-all; font-family: monospace;">
+          Jika tombol tidak berfungsi, salin dan tempel tautan berikut ke browser Anda:<br>
+          <a href="${resetUrl}" style="color: #2563eb; text-decoration: underline;">${resetUrl}</a>
+        </p>
+      </div>
+
+      <hr style="border: 0; border-top: 1px solid #f1f5f9; margin-bottom: 16px;">
+      
+      <p style="font-size: 9px; text-align: center; color: #94a3b8; font-weight: 500; margin: 0;">
+        &copy; ${new Date().getFullYear()} Orbit Cloud. Seluruh hak cipta dilindungi.
+      </p>
+    </div>
+  `;
+
+  if (!transporter || !config) {
+    // Return mock success for development/simulation
+    console.log(`[SIMULATOR] Password reset email sent to ${toEmail} with url ${resetUrl}`);
+    return {
+      success: true,
+      simulation: true,
+      resetUrl,
+      message: 'Email dikirim via SIMULASI (config-gmail.json belum di-set). Gunakan tautan simulasi di atas.'
+    };
+  }
+
+  try {
+    await transporter.sendMail({
+      from: `"Orbit Cloud Support" <${config.user}>`,
+      to: toEmail,
+      subject: subject,
+      html: htmlContent,
+    });
+
+    return {
+      success: true,
+      simulation: false,
+      message: 'Tautan reset password telah dikirim ke email Anda.'
+    };
+  } catch (err: any) {
+    console.error('Error sending reset email through Nodemailer:', err);
+    throw new Error(`Gagal mengirim email: ${err.message || 'Error tidak diketahui'}`);
+  }
+}
+

@@ -53,6 +53,14 @@ export async function initDb() {
     try {
       await pool.query('ALTER TABLE users ADD COLUMN verification_code_expires BIGINT NULL');
     } catch (e: any) {}
+
+    try {
+      await pool.query('ALTER TABLE users ADD COLUMN reset_token VARCHAR(255) NULL');
+    } catch (e: any) {}
+
+    try {
+      await pool.query('ALTER TABLE users ADD COLUMN reset_token_expires BIGINT NULL');
+    } catch (e: any) {}
     
     isInitialized = true;
   } catch (error) {
