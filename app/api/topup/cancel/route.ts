@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
 
     // Find the local transaction
     const [rows]: any = await pool.execute(
-      'SELECT id, user_id, amount, status FROM topups WHERE order_id = ? AND user_id = ?',
+      'SELECT id, user_id, amount, status, created_at FROM topups WHERE order_id = ? AND user_id = ?',
       [orderId, userId]
     );
 
@@ -30,6 +30,18 @@ export async function POST(req: NextRequest) {
     }
 
     const tx = rows[0];
+
+    // Prevent immediate cancellation (must wait at least 60 seconds / 1 minute)
+    const createdAt = new Date(tx.created_at).getTime();
+    const elapsedMs = Date.now() - createdAt;
+    const cooldownMs = 60000; // 60 seconds
+    if (elapsedMs < cooldownMs) {
+      const remainingSeconds = Math.ceil((cooldownMs - elapsedMs) / 1000);
+      return NextResponse.json(
+        { error: `Spam Protection: Anda harus menunggu minimal 1 menit sebelum dapat membatalkan transaksi ini. Silakan coba lagi dalam ${remainingSeconds} detik.` },
+        { status: 400 }
+      );
+    }
 
     // If already cancelled or completed, error out
     if (tx.status === 'completed') {

@@ -12,9 +12,9 @@ export async function POST(req: NextRequest) {
     await initDb();
     const { userId, amount } = await req.json();
 
-    if (!userId || !amount || isNaN(amount) || amount <= 0) {
+    if (!userId || !amount || isNaN(amount) || amount < 1000) {
       return NextResponse.json(
-        { error: 'User ID dan nominal top-up yang valid diperlukan.' },
+        { error: 'Nominal minimal top-up adalah Rp 1.000.' },
         { status: 400 }
       );
     }
@@ -41,19 +41,31 @@ export async function POST(req: NextRequest) {
 
     if (pendingTxs && pendingTxs.length > 0) {
       const tx = pendingTxs[0];
-      return NextResponse.json({
-        success: true,
-        hasPending: true,
-        message: 'Anda memiliki transaksi pending yang belum diselesaikan.',
-        transaction: {
-          orderId: tx.order_id,
-          amount: tx.amount,
-          fee: tx.fee,
-          totalPayment: tx.total_payment,
-          qrString: tx.qr_string,
-          expiredAt: new Date(new Date(tx.created_at).getTime() + 15 * 60 * 1000).toISOString(), // 15 mins expiry
-        }
-      });
+      const expiryMs = 15 * 60 * 1000; // 15 mins expiry
+      const expiredAtTime = new Date(tx.created_at).getTime() + expiryMs;
+      
+      if (Date.now() > expiredAtTime) {
+        // Mark as expired in DB
+        await pool.execute(
+          "UPDATE topups SET status = 'expired' WHERE order_id = ?",
+          [tx.order_id]
+        );
+      } else {
+        return NextResponse.json({
+          success: true,
+          hasPending: true,
+          message: 'Anda memiliki transaksi pending yang belum diselesaikan.',
+          transaction: {
+            orderId: tx.order_id,
+            amount: tx.amount,
+            fee: tx.fee,
+            totalPayment: tx.total_payment,
+            qrString: tx.qr_string,
+            expiredAt: new Date(expiredAtTime).toISOString(),
+            createdAt: tx.created_at,
+          }
+        });
+      }
     }
 
     // Read config-pakasir.json
@@ -142,6 +154,7 @@ export async function POST(req: NextRequest) {
         totalPayment: payment.total_payment,
         qrString: payment.payment_number,
         expiredAt: payment.expired_at,
+        createdAt: new Date().toISOString(),
         sandboxMode: config.sandbox_mode || false,
       }
     });
@@ -183,19 +196,31 @@ export async function GET(req: NextRequest) {
 
     if (pendingTxs && pendingTxs.length > 0) {
       const tx = pendingTxs[0];
-      return NextResponse.json({
-        success: true,
-        hasPending: true,
-        transaction: {
-          orderId: tx.order_id,
-          amount: tx.amount,
-          fee: tx.fee,
-          totalPayment: tx.total_payment,
-          qrString: tx.qr_string,
-          expiredAt: new Date(new Date(tx.created_at).getTime() + 15 * 60 * 1000).toISOString(),
-          sandboxMode: config.sandbox_mode || false,
-        }
-      });
+      const expiryMs = 15 * 60 * 1000; // 15 mins
+      const expiredAtTime = new Date(tx.created_at).getTime() + expiryMs;
+
+      if (Date.now() > expiredAtTime) {
+        // Mark as expired in DB
+        await pool.execute(
+          "UPDATE topups SET status = 'expired' WHERE order_id = ?",
+          [tx.order_id]
+        );
+      } else {
+        return NextResponse.json({
+          success: true,
+          hasPending: true,
+          transaction: {
+            orderId: tx.order_id,
+            amount: tx.amount,
+            fee: tx.fee,
+            totalPayment: tx.total_payment,
+            qrString: tx.qr_string,
+            expiredAt: new Date(expiredAtTime).toISOString(),
+            createdAt: tx.created_at,
+            sandboxMode: config.sandbox_mode || false,
+          }
+        });
+      }
     }
 
     return NextResponse.json({ success: true, hasPending: false });
