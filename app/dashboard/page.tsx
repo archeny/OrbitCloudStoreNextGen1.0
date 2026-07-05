@@ -25,7 +25,8 @@ import {
   Bell,
   Clock,
   Globe,
-  MapPin
+  MapPin,
+  Home
 } from 'lucide-react';
 
 const isWhitelistedIsp = (ispName: string): boolean => {
@@ -853,6 +854,18 @@ export default function DashboardPage() {
                 Menu Utama
               </div>
               
+              <button
+                onClick={() => {
+                  router.push('/dashboard');
+                  setIsSidebarOpen(false);
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-white bg-slate-900 transition-colors cursor-pointer text-left"
+                id="menu-item-main-dashboard"
+              >
+                <Home className="w-4 h-4 text-blue-400" />
+                <span>Dashboard Utama</span>
+              </button>
+
               <button
                 onClick={() => {
                   router.push('/dashboard/topup');
