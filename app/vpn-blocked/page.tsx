@@ -5,7 +5,15 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { AlertCircle, RefreshCw, Globe, ArrowRight } from 'lucide-react';
 
 export default function VpnBlockedPage() {
-  const [isChecking, setIsChecking] = useState<boolean>(true);
+  const [isChecking, setIsChecking] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const cachedIp = sessionStorage.getItem('vpn_checked_ip');
+      if (cachedIp) {
+        return false;
+      }
+    }
+    return true;
+  });
   const [isRetesting, setIsRetesting] = useState<boolean>(false);
   const [ipData, setIpData] = useState<{
     ip?: string;
@@ -13,13 +21,25 @@ export default function VpnBlockedPage() {
     isp?: string;
     asn?: string;
     type?: string;
-  } | null>(null);
+  } | null>(() => {
+    if (typeof window !== 'undefined') {
+      const cachedIp = sessionStorage.getItem('vpn_checked_ip');
+      if (cachedIp) {
+        return {
+          ip: cachedIp,
+          country: sessionStorage.getItem('vpn_checked_country') || 'Undetected',
+          isp: sessionStorage.getItem('vpn_checked_isp') || 'Generic ISP',
+          asn: sessionStorage.getItem('vpn_checked_asn') || 'N/A',
+          type: sessionStorage.getItem('vpn_checked_type') || 'VPN Detected',
+        };
+      }
+    }
+    return null;
+  });
 
   const runRealtimeCheck = useCallback(async (isManual = false) => {
     if (isManual) {
       setIsRetesting(true);
-    } else {
-      // setIsChecking(true) is already the initial state, avoiding setState in effect
     }
 
     try {
@@ -65,7 +85,6 @@ export default function VpnBlockedPage() {
             }
           }
         } catch (e) {
-          // Silently ignore client fallback error
         }
       }
 
@@ -103,11 +122,12 @@ export default function VpnBlockedPage() {
   }, []);
 
   useEffect(() => {
-    const init = async () => {
-      await runRealtimeCheck(false);
-    };
-    init();
-  }, [runRealtimeCheck]);
+    if (!ipData) {
+      setTimeout(() => {
+        runRealtimeCheck(false);
+      }, 0);
+    }
+  }, [ipData, runRealtimeCheck]);
 
   if (isChecking) {
     return (

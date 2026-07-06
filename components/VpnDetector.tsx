@@ -66,7 +66,6 @@ export default function VpnDetector({ children }: VpnDetectorProps) {
               }
             }
           } catch (e) {
-            // Silently ignore client fallback error
           }
         }
 

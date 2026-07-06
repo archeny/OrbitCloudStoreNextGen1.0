@@ -52,10 +52,6 @@ export async function GET(req: NextRequest) {
   try {
     let ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || req.headers.get('x-real-ip') || '127.0.0.1';
 
-    const via = req.headers.get('via');
-    const proxyConnection = req.headers.get('proxy-connection');
-    const xForwardedHost = req.headers.get('x-forwarded-host');
-
     if (
       ip === '127.0.0.1' ||
       ip === '::1' ||
@@ -79,11 +75,6 @@ export async function GET(req: NextRequest) {
     let country = 'Unknown';
     let isp = 'Unknown';
     let asn = 'N/A';
-
-    if (via || proxyConnection || (xForwardedHost && xForwardedHost !== req.headers.get('host'))) {
-      isVpn = true;
-      detectedType = 'HTTP Proxy Header Detected';
-    }
 
     try {
       const res = await fetch(`https://ipwho.is/${ip}?t=${Date.now()}`, { cache: 'no-store' });
