@@ -1,6 +1,9 @@
 /* by Stenly */
 import { NextRequest, NextResponse } from 'next/server';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 function isCloudProvider(isp: string): boolean {
   const name = isp.toLowerCase();
   const cloudKeywords = [
@@ -46,7 +49,11 @@ function isWhitelistedIsp(ispName: string): boolean {
 
 export async function GET(req: NextRequest) {
   try {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || req.headers.get('x-real-ip') || '127.0.0.1';
+    let ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || req.headers.get('x-real-ip') || '127.0.0.1';
+
+    const via = req.headers.get('via');
+    const proxyConnection = req.headers.get('proxy-connection');
+    const xForwardedHost = req.headers.get('x-forwarded-host');
 
     if (
       ip === '127.0.0.1' ||
@@ -54,12 +61,7 @@ export async function GET(req: NextRequest) {
       ip === '127.5.0.1' ||
       ip.startsWith('10.') ||
       ip.startsWith('192.168.') ||
-      ip.startsWith('172.16.') ||
-      ip.startsWith('172.17.') ||
-      ip.startsWith('172.18.') ||
-      ip.startsWith('172.19.') ||
-      ip.startsWith('172.2') ||
-      ip.startsWith('172.3')
+      (ip.startsWith('172.') && parseInt(ip.split('.')[1]) >= 16 && parseInt(ip.split('.')[1]) <= 31)
     ) {
       return NextResponse.json({
         isVpn: false,
@@ -77,8 +79,13 @@ export async function GET(req: NextRequest) {
     let isp = 'Unknown';
     let asn = 'N/A';
 
+    if (via || proxyConnection || (xForwardedHost && xForwardedHost !== req.headers.get('host'))) {
+      isVpn = true;
+      detectedType = 'HTTP Proxy Header Detected';
+    }
+
     try {
-      const res = await fetch(`https://ipwho.is/${ip}`, { next: { revalidate: 0 } });
+      const res = await fetch(`https://ipwho.is/${ip}?t=${Date.now()}`, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         if (data && data.success) {
@@ -107,7 +114,7 @@ export async function GET(req: NextRequest) {
 
     if (!isVpn) {
       try {
-        const res = await fetch(`https://freeipapi.com/api/json/${ip}`, { next: { revalidate: 0 } });
+        const res = await fetch(`https://freeipapi.com/api/json/${ip}?t=${Date.now()}`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           if (data && (data.isProxy === true || data.isVpn === true)) {

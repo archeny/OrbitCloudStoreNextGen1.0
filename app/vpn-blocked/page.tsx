@@ -2,11 +2,9 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import { AlertCircle, RefreshCw, Globe, ArrowRight } from 'lucide-react';
 
 export default function VpnBlockedPage() {
-  const router = useRouter();
   const [isChecking, setIsChecking] = useState<boolean>(true);
   const [isRetesting, setIsRetesting] = useState<boolean>(false);
   const [ipData, setIpData] = useState<{
@@ -18,16 +16,17 @@ export default function VpnBlockedPage() {
   } | null>(null);
 
   const runRealtimeCheck = useCallback(async (isManual = false) => {
-    Promise.resolve().then(() => {
+    setTimeout(() => {
       if (isManual) {
         setIsRetesting(true);
       } else {
         setIsChecking(true);
       }
-    });
+    }, 0);
 
     try {
-      const response = await fetch('/api/security/check-vpn', { cache: 'no-store' });
+      const timestamp = new Date().getTime();
+      const response = await fetch(`/api/security/check-vpn?t=${timestamp}`, { cache: 'no-store' });
       if (!response.ok) {
         throw new Error('Gagal memeriksa koneksi');
       }
@@ -42,17 +41,15 @@ export default function VpnBlockedPage() {
         sessionStorage.setItem('vpn_checked_type', data.type || 'VPN Detected');
         sessionStorage.setItem('vpn_detected_realtime', 'true');
 
-        Promise.resolve().then(() => {
-          setIpData({
-            ip: data.ip,
-            country: data.country,
-            isp: data.isp,
-            asn: data.asn,
-            type: data.type
-          });
-          setIsChecking(false);
-          setIsRetesting(false);
+        setIpData({
+          ip: data.ip,
+          country: data.country,
+          isp: data.isp,
+          asn: data.asn,
+          type: data.type
         });
+        setIsChecking(false);
+        setIsRetesting(false);
       } else {
         sessionStorage.removeItem('vpn_checked_ip');
         sessionStorage.removeItem('vpn_checked_country');
@@ -60,23 +57,17 @@ export default function VpnBlockedPage() {
         sessionStorage.removeItem('vpn_checked_asn');
         sessionStorage.removeItem('vpn_checked_type');
         sessionStorage.removeItem('vpn_detected_realtime');
-
-        Promise.resolve().then(() => {
-          setIsChecking(false);
-          setIsRetesting(false);
-        });
-        router.replace('/');
+        
+        window.location.href = '/';
       }
     } catch (err) {
-      Promise.resolve().then(() => {
-        setIsChecking(false);
-        setIsRetesting(false);
-      });
+      setIsChecking(false);
+      setIsRetesting(false);
     }
-  }, [router]);
+  }, []);
 
   useEffect(() => {
-    runRealtimeCheck();
+    runRealtimeCheck(false);
   }, [runRealtimeCheck]);
 
   if (isChecking) {

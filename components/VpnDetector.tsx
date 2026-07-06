@@ -1,8 +1,8 @@
 /* by Stenly */
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import React, { useEffect, useState, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 
 interface VpnDetectorProps {
@@ -11,30 +11,26 @@ interface VpnDetectorProps {
 
 export default function VpnDetector({ children }: VpnDetectorProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [isChecking, setIsChecking] = useState<boolean>(true);
-  const [isBlocked, setIsBlocked] = useState<boolean>(false);
+  const checkDone = useRef(false);
 
   useEffect(() => {
     if (pathname === '/vpn-blocked') {
-      Promise.resolve().then(() => {
+      setTimeout(() => {
         setIsChecking(false);
-        setIsBlocked(false);
-      });
+      }, 0);
       return;
     }
 
-    let active = true;
-
     const checkVpn = async () => {
       try {
-        const response = await fetch('/api/security/check-vpn', { cache: 'no-store' });
+        const timestamp = new Date().getTime();
+        const response = await fetch(`/api/security/check-vpn?t=${timestamp}`, { cache: 'no-store' });
         if (!response.ok) {
           throw new Error('Gagal memeriksa koneksi');
         }
 
         const data = await response.json();
-        if (!active) return;
 
         if (data.isVpn) {
           sessionStorage.setItem('vpn_checked_ip', data.ip || 'Undetected');
@@ -43,12 +39,8 @@ export default function VpnDetector({ children }: VpnDetectorProps) {
           sessionStorage.setItem('vpn_checked_asn', data.asn || 'N/A');
           sessionStorage.setItem('vpn_checked_type', data.type || 'VPN Detected');
           sessionStorage.setItem('vpn_detected_realtime', 'true');
-
-          Promise.resolve().then(() => {
-            setIsBlocked(true);
-            setIsChecking(false);
-          });
-          router.replace('/vpn-blocked');
+          
+          window.location.href = '/vpn-blocked';
         } else {
           sessionStorage.removeItem('vpn_checked_ip');
           sessionStorage.removeItem('vpn_checked_country');
@@ -56,27 +48,21 @@ export default function VpnDetector({ children }: VpnDetectorProps) {
           sessionStorage.removeItem('vpn_checked_asn');
           sessionStorage.removeItem('vpn_checked_type');
           sessionStorage.removeItem('vpn_detected_realtime');
-
-          Promise.resolve().then(() => {
-            setIsBlocked(false);
-            setIsChecking(false);
-          });
+          
+          setIsChecking(false);
         }
       } catch (error) {
-        if (!active) return;
-        Promise.resolve().then(() => {
-          setIsBlocked(false);
-          setIsChecking(false);
-        });
+        setIsChecking(false);
       }
     };
 
-    checkVpn();
-
-    return () => {
-      active = false;
-    };
-  }, [pathname, router]);
+    if (!checkDone.current) {
+      checkDone.current = true;
+      checkVpn();
+    } else {
+      setIsChecking(false);
+    }
+  }, [pathname]);
 
   if (isChecking && pathname !== '/vpn-blocked') {
     return (
@@ -87,14 +73,6 @@ export default function VpnDetector({ children }: VpnDetectorProps) {
             Memverifikasi keamanan koneksi...
           </p>
         </div>
-      </div>
-    );
-  }
-
-  if (isBlocked && pathname !== '/vpn-blocked') {
-    return (
-      <div className="fixed inset-0 z-[99999] bg-[#ffffff] flex items-center justify-center" id="vpn-blocked-redirection">
-        <Loader2 className="w-5 h-5 animate-spin text-[#171717]" />
       </div>
     );
   }
