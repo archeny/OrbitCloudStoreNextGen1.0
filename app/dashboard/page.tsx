@@ -958,6 +958,18 @@ export default function DashboardPage() {
                 <Settings className="w-4 h-4 text-slate-400" />
                 <span>Pengaturan Akun</span>
               </button>
+
+              <button
+                onClick={() => {
+                  router.push('/dashboard/security');
+                  setIsSidebarOpen(false);
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
+                id="menu-item-security"
+              >
+                <ShieldCheck className="w-4 h-4 text-slate-400" />
+                <span>Keamanan & Sesi</span>
+              </button>
             </nav>
 
             <div className="p-4 border-t border-slate-800 bg-slate-950/80">

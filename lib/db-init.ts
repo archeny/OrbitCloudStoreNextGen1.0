@@ -1,3 +1,4 @@
+/* by Stenly */
 import { pool } from './db';
 
 let isInitialized = false;
@@ -5,7 +6,6 @@ let isInitialized = false;
 export async function initDb() {
   if (isInitialized) return;
   try {
-    // 1. Create topups table if not exists
     await pool.query(`
       CREATE TABLE IF NOT EXISTS topups (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -23,12 +23,9 @@ export async function initDb() {
       )
     `);
 
-    // 2. Add balance column to users if not exists
     try {
       await pool.query('ALTER TABLE users ADD COLUMN balance INT DEFAULT 0');
-    } catch (e: any) {
-      // Column might already exist, which is expected on subsequent runs
-    }
+    } catch (e: any) {}
 
     try {
       await pool.query('ALTER TABLE users ADD COLUMN verified INT DEFAULT 0');
@@ -90,7 +87,6 @@ export async function initDb() {
       await pool.query('ALTER TABLE users ADD COLUMN verification_submitted_at BIGINT NULL');
     } catch (e: any) {}
 
-    // Create notifications table if not exists
     await pool.query(`
       CREATE TABLE IF NOT EXISTS notifications (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -100,6 +96,25 @@ export async function initDb() {
         type VARCHAR(50) DEFAULT 'info',
         is_read INT DEFAULT 0,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS user_sessions (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        session_token VARCHAR(255) NOT NULL UNIQUE,
+        user_id INT NOT NULL,
+        ip_address VARCHAR(100) NOT NULL,
+        user_agent TEXT NOT NULL,
+        device_name VARCHAR(100) DEFAULT 'Perangkat Tidak Dikenal',
+        location VARCHAR(255) DEFAULT 'Lokasi Tidak Diketahui',
+        isp VARCHAR(255) DEFAULT 'ISP Tidak Diketahui',
+        risk_score INT DEFAULT 0,
+        risk_status VARCHAR(50) DEFAULT 'aman',
+        ai_criteria TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        last_active TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        is_active INT DEFAULT 1
       )
     `);
     

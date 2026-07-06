@@ -1,7 +1,8 @@
-/* Created by Stenly */
+/* by Stenly */
 import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { initDb } from '@/lib/db-init';
+import { cookies } from 'next/headers';
 import crypto from 'crypto';
 
 export async function GET(req: NextRequest) {
@@ -13,6 +14,23 @@ export async function GET(req: NextRequest) {
 
     if (!userId) {
       return NextResponse.json({ error: 'User ID required' }, { status: 400 });
+    }
+
+    const cookieStore = await cookies();
+    const sessionCookie = cookieStore.get('session_user')?.value;
+    if (sessionCookie) {
+      try {
+        const parsed = JSON.parse(sessionCookie);
+        if (parsed.id === Number(userId) && parsed.session_token) {
+          const [sessionRows]: any = await pool.execute(
+            'SELECT is_active FROM user_sessions WHERE session_token = ? AND user_id = ?',
+            [parsed.session_token, parsed.id]
+          );
+          if (sessionRows && sessionRows.length > 0 && sessionRows[0].is_active === 0) {
+            return NextResponse.json({ error: 'Sesi telah dinonaktifkan.', revoked: true }, { status: 401 });
+          }
+        }
+      } catch (e) {}
     }
 
     const [rows]: any = await pool.execute(
