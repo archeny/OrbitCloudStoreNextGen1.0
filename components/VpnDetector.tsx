@@ -30,7 +30,45 @@ export default function VpnDetector({ children }: VpnDetectorProps) {
           throw new Error('Gagal memeriksa koneksi');
         }
 
-        const data = await response.json();
+        let data = await response.json();
+
+        if (data.apiFailed) {
+          try {
+            const clientRes = await fetch(`https://ipwho.is/?t=${Date.now()}`, { cache: 'no-store' });
+            if (clientRes.ok) {
+              const clientData = await clientRes.json();
+              if (clientData.success) {
+                const isp = clientData.connection?.isp || clientData.connection?.org || '';
+                const ispLower = isp.toLowerCase();
+                const blacklistedKeywords = [
+                  'amazon', 'aws', 'google cloud', 'gcp', 'microsoft', 'azure', 'digitalocean',
+                  'digital ocean', 'linode', 'ovh', 'hetzner', 'vultr', 'contabo', 'choopa',
+                  'leaseweb', 'zenlayer', 'packet', 'equinix', 'scaleway', 'm247', 'colocrossing',
+                  'nexusbytes', 'buyvm', 'hostinger', 'namesilo', 'namecheap', 'godaddy', 'bluehost',
+                  'interserver', 'shinjiru', 'liquidweb', 'i3d', 'singlehop', 'alibaba', 'datacamp',
+                  'cdn77', 'datapacket', 'quadranet', 'cogent', 'zayo', 'he.net', 'hurricane electric',
+                  'mullvad', 'nordvpn', 'expressvpn', 'surfshark', 'proton', 'windscribe', 
+                  'cyberghost', 'private internet access', 'vyprvpn', 'tunnelbear', 
+                  'hotspot shield', 'ipvanish', 'strongvpn', 'purevpn', 'zenmate', 'safervpn', 
+                  'ultrasurf', 'hola', 'hax', 'p3pt'
+                ];
+                
+                const isVpn = clientData.security?.vpn || clientData.security?.proxy || clientData.security?.tor || clientData.security?.anonymous || blacklistedKeywords.some(kw => ispLower.includes(kw));
+                
+                data = {
+                  isVpn: isVpn,
+                  ip: clientData.ip,
+                  country: clientData.country,
+                  isp: isp,
+                  asn: clientData.connection?.asn ? `ASN ${clientData.connection.asn}` : 'N/A',
+                  type: isVpn ? 'VPN/Proxy Detected (Client)' : 'None'
+                };
+              }
+            }
+          } catch (e) {
+            // Silently ignore client fallback error
+          }
+        }
 
         if (data.isVpn) {
           sessionStorage.setItem('vpn_checked_ip', data.ip || 'Undetected');
@@ -40,7 +78,7 @@ export default function VpnDetector({ children }: VpnDetectorProps) {
           sessionStorage.setItem('vpn_checked_type', data.type || 'VPN Detected');
           sessionStorage.setItem('vpn_detected_realtime', 'true');
           
-          window.location.href = '/vpn-blocked';
+          window.location.replace('/vpn-blocked');
         } else {
           sessionStorage.removeItem('vpn_checked_ip');
           sessionStorage.removeItem('vpn_checked_country');

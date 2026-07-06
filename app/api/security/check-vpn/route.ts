@@ -11,7 +11,8 @@ function isCloudProvider(isp: string): boolean {
     'digital ocean', 'linode', 'ovh', 'hetzner', 'vultr', 'contabo', 'choopa',
     'leaseweb', 'zenlayer', 'packet', 'equinix', 'scaleway', 'm247', 'colocrossing',
     'nexusbytes', 'buyvm', 'hostinger', 'namesilo', 'namecheap', 'godaddy', 'bluehost',
-    'interserver', 'shinjiru', 'liquidweb', 'i3d', 'singlehop', 'alibaba'
+    'interserver', 'shinjiru', 'liquidweb', 'i3d', 'singlehop', 'alibaba', 'datacamp',
+    'cdn77', 'datapacket', 'quadranet', 'cogent', 'zayo', 'he.net', 'hurricane electric'
   ];
   return cloudKeywords.some(kw => name.includes(kw));
 }
@@ -135,7 +136,8 @@ export async function GET(req: NextRequest) {
         'hotspot shield', 'ipvanish', 'strongvpn', 'purevpn', 'zenmate', 'safervpn', 
         'ultrasurf', 'hola', 'hax', 'p3pt', 'm247', 'zenlayer', 'ovh', 'linode', 
         'digitalocean', 'vultr', 'hetzner', 'contabo', 'colocrossing', 'nexusbytes', 
-        'buyvm', 'shinjiru', 'liquidweb', 'i3d', 'singlehop'
+        'buyvm', 'shinjiru', 'liquidweb', 'i3d', 'singlehop', 'datacamp', 'cdn77', 
+        'datapacket', 'quadranet'
       ];
       const isKeywordBlocked = blacklistedKeywords.some(kw => ispLower.includes(kw));
       if (isKeywordBlocked) {
@@ -149,13 +151,16 @@ export async function GET(req: NextRequest) {
       detectedType = 'None';
     }
 
+    const apiFailed = isp === 'Unknown' && country === 'Unknown';
+
     return NextResponse.json({
       isVpn,
       ip,
       country,
       isp,
       type: detectedType,
-      asn
+      asn,
+      apiFailed
     });
   } catch (err: any) {
     return NextResponse.json({

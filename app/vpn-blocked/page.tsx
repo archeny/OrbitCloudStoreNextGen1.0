@@ -16,13 +16,11 @@ export default function VpnBlockedPage() {
   } | null>(null);
 
   const runRealtimeCheck = useCallback(async (isManual = false) => {
-    setTimeout(() => {
-      if (isManual) {
-        setIsRetesting(true);
-      } else {
-        setIsChecking(true);
-      }
-    }, 0);
+    if (isManual) {
+      setIsRetesting(true);
+    } else {
+      // setIsChecking(true) is already the initial state, avoiding setState in effect
+    }
 
     try {
       const timestamp = new Date().getTime();
@@ -31,7 +29,45 @@ export default function VpnBlockedPage() {
         throw new Error('Gagal memeriksa koneksi');
       }
 
-      const data = await response.json();
+      let data = await response.json();
+
+      if (data.apiFailed) {
+        try {
+          const clientRes = await fetch(`https://ipwho.is/?t=${Date.now()}`, { cache: 'no-store' });
+          if (clientRes.ok) {
+            const clientData = await clientRes.json();
+            if (clientData.success) {
+              const isp = clientData.connection?.isp || clientData.connection?.org || '';
+              const ispLower = isp.toLowerCase();
+              const blacklistedKeywords = [
+                'amazon', 'aws', 'google cloud', 'gcp', 'microsoft', 'azure', 'digitalocean',
+                'digital ocean', 'linode', 'ovh', 'hetzner', 'vultr', 'contabo', 'choopa',
+                'leaseweb', 'zenlayer', 'packet', 'equinix', 'scaleway', 'm247', 'colocrossing',
+                'nexusbytes', 'buyvm', 'hostinger', 'namesilo', 'namecheap', 'godaddy', 'bluehost',
+                'interserver', 'shinjiru', 'liquidweb', 'i3d', 'singlehop', 'alibaba', 'datacamp',
+                'cdn77', 'datapacket', 'quadranet', 'cogent', 'zayo', 'he.net', 'hurricane electric',
+                'mullvad', 'nordvpn', 'expressvpn', 'surfshark', 'proton', 'windscribe', 
+                'cyberghost', 'private internet access', 'vyprvpn', 'tunnelbear', 
+                'hotspot shield', 'ipvanish', 'strongvpn', 'purevpn', 'zenmate', 'safervpn', 
+                'ultrasurf', 'hola', 'hax', 'p3pt'
+              ];
+              
+              const isVpn = clientData.security?.vpn || clientData.security?.proxy || clientData.security?.tor || clientData.security?.anonymous || blacklistedKeywords.some(kw => ispLower.includes(kw));
+              
+              data = {
+                isVpn: isVpn,
+                ip: clientData.ip,
+                country: clientData.country,
+                isp: isp,
+                asn: clientData.connection?.asn ? `ASN ${clientData.connection.asn}` : 'N/A',
+                type: isVpn ? 'VPN/Proxy Detected (Client)' : 'None'
+              };
+            }
+          }
+        } catch (e) {
+          // Silently ignore client fallback error
+        }
+      }
 
       if (data.isVpn) {
         sessionStorage.setItem('vpn_checked_ip', data.ip || 'Undetected');
@@ -58,7 +94,7 @@ export default function VpnBlockedPage() {
         sessionStorage.removeItem('vpn_checked_type');
         sessionStorage.removeItem('vpn_detected_realtime');
         
-        window.location.href = '/';
+        window.location.replace('/');
       }
     } catch (err) {
       setIsChecking(false);
@@ -67,7 +103,10 @@ export default function VpnBlockedPage() {
   }, []);
 
   useEffect(() => {
-    runRealtimeCheck(false);
+    const init = async () => {
+      await runRealtimeCheck(false);
+    };
+    init();
   }, [runRealtimeCheck]);
 
   if (isChecking) {
