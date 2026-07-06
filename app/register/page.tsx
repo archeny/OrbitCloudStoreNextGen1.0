@@ -118,7 +118,7 @@ export default function RegisterPage() {
               <input
                 type="text"
                 required
-                placeholder="Stanley Kurniawan"
+                placeholder="Stenly Christian"
                 value={fullname}
                 onChange={(e) => setFullname(e.target.value)}
                 className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 outline-none transition-colors placeholder:text-slate-400 text-slate-900"
@@ -133,7 +133,7 @@ export default function RegisterPage() {
               <input
                 type="email"
                 required
-                placeholder="nama@email.com"
+                placeholder="ur@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 outline-none transition-colors placeholder:text-slate-400 text-slate-900"
