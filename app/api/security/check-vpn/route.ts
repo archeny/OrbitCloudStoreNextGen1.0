@@ -61,9 +61,43 @@ function isWhitelistedIsp(ispName: string): boolean {
   return trustedKeywords.some(kw => name.includes(kw));
 }
 
+function isAppDeliveryInfrastructure(ispName: string): boolean {
+  if (!ispName) return false;
+  const name = ispName.toLowerCase();
+  
+  // CDN / Hosting infrastructure of the application itself.
+  // We must never block requests whose ISP is identified as our own hosting/delivery platform
+  // because that indicates a proxy/headers misconfiguration (resolved the server/CDN IP instead of the client IP).
+  const infrastructureKeywords = [
+    'cloudflare', 
+    'google llc',
+    'google cloud',
+    'gcp',
+    'google inc.',
+    'fastly',
+    'akamai',
+    'varnish',
+    'nginx'
+  ];
+  
+  // Keep "cloudflare warp" or similar consumer VPNs blockable
+  if (name.includes('cloudflare warp') || name.includes('warp client')) {
+    return false;
+  }
+  
+  return infrastructureKeywords.some(kw => name.includes(kw));
+}
+
 export async function GET(req: NextRequest) {
   try {
-    let ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || req.headers.get('x-real-ip') || '127.0.0.1';
+    let ip = 
+      req.headers.get('cf-connecting-ip')?.trim() || 
+      req.headers.get('true-client-ip')?.trim() || 
+      req.headers.get('x-client-ip')?.trim() || 
+      req.headers.get('x-real-ip')?.trim() || 
+      (req as any).ip?.trim() ||
+      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
+      '127.0.0.1';
 
     if (
       ip === '127.0.0.1' ||
@@ -213,7 +247,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    if (isVpn && isWhitelistedIsp(isp)) {
+    if (isVpn && (isWhitelistedIsp(isp) || isAppDeliveryInfrastructure(isp))) {
       isVpn = false;
       detectedType = 'None';
     }

@@ -5,6 +5,33 @@ import React, { useEffect, useState, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 
+function isWhitelistedIsp(ispName: string): boolean {
+  if (!ispName) return false;
+  const name = ispName.toLowerCase();
+  const trustedKeywords = [
+    'telekomunikasi selular', 'telkomsel', 'telekomunikasi indonesia', 'indihome',
+    'indosat', 'ooredoo', 'xl axiata', 'link net', 'first media', 'biznet',
+    'smartfren', 'hutchison 3', 'hutchison tri', 'tri indonesia', 'axis',
+    'myrepublic', 'cyberindo aditama', 'cbn', 'republic', 'xl axiata pt',
+    'indosat pt', 'smartfren telecom', 'telkomsel pt', 'telkom indones',
+    'im3', 'mentari', 'simpatik', 'kartu halo', 'smart telecom'
+  ];
+  return trustedKeywords.some(kw => name.includes(kw));
+}
+
+function isAppDeliveryInfrastructure(ispName: string): boolean {
+  if (!ispName) return false;
+  const name = ispName.toLowerCase();
+  const infrastructureKeywords = [
+    'cloudflare', 'google llc', 'google cloud', 'gcp', 'google inc.',
+    'fastly', 'akamai', 'varnish', 'nginx'
+  ];
+  if (name.includes('cloudflare warp') || name.includes('warp client')) {
+    return false;
+  }
+  return infrastructureKeywords.some(kw => name.includes(kw));
+}
+
 interface VpnDetectorProps {
   children: React.ReactNode;
 }
@@ -61,7 +88,11 @@ export default function VpnDetector({ children }: VpnDetectorProps) {
                   'melon vpn', 'thunder vpn', 'supervpn', 'psiphon', 'hola proxy', 'urban vpn'
                 ];
                 
-                const isVpn = clientData.security?.vpn || clientData.security?.proxy || clientData.security?.tor || clientData.security?.anonymous || blacklistedKeywords.some(kw => ispLower.includes(kw));
+                let isVpn = clientData.security?.vpn || clientData.security?.proxy || clientData.security?.tor || clientData.security?.anonymous || blacklistedKeywords.some(kw => ispLower.includes(kw));
+                
+                if (isVpn && (isWhitelistedIsp(isp) || isAppDeliveryInfrastructure(isp))) {
+                  isVpn = false;
+                }
                 
                 data = {
                   isVpn: isVpn,
