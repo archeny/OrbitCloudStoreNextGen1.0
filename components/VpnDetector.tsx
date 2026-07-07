@@ -50,7 +50,15 @@ export default function VpnDetector({ children }: VpnDetectorProps) {
                   'mullvad', 'nordvpn', 'expressvpn', 'surfshark', 'proton', 'windscribe', 
                   'cyberghost', 'private internet access', 'vyprvpn', 'tunnelbear', 
                   'hotspot shield', 'ipvanish', 'strongvpn', 'purevpn', 'zenmate', 'safervpn', 
-                  'ultrasurf', 'hola', 'hax', 'p3pt'
+                  'ultrasurf', 'hola', 'hax', 'p3pt', 'cloudflare warp', 'warp client', 'outline vpn',
+                  'shadowsocks', 'v2ray', 'trojan vpn', 'wireguard', 'openvpn', 'softether',
+                  'tor project', 'tor network', 'tor exit', 'hide.me', 'hidemyass', 'hma',
+                  'fastvpn', 'surfeasy', 'torguard', 'buffered vpn', 'vpnhub', 'betternet',
+                  'ivacy', 'privatevpn', 'astrill', 'trust.zone', 'vpn.asia', 'zenvpn',
+                  'slickvpn', 'perfect privacy', 'cactusvpn', 'ibvpn', 'smartvpn', 'bvpn',
+                  'zoogvpn', 'le vpn', 'vpnsure', 'hide ip', 'anonym', 'ghost Path', 'frootvpn',
+                  'vpnbook', 'ipredator', 'disconnect', 'securitykiss', 'itop vpn', 'turbo vpn',
+                  'melon vpn', 'thunder vpn', 'supervpn', 'psiphon', 'hola proxy', 'urban vpn'
                 ];
                 
                 const isVpn = clientData.security?.vpn || clientData.security?.proxy || clientData.security?.tor || clientData.security?.anonymous || blacklistedKeywords.some(kw => ispLower.includes(kw));

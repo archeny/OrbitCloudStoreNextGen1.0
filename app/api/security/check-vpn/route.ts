@@ -12,7 +12,14 @@ function isCloudProvider(isp: string): boolean {
     'leaseweb', 'zenlayer', 'packet', 'equinix', 'scaleway', 'm247', 'colocrossing',
     'nexusbytes', 'buyvm', 'hostinger', 'namesilo', 'namecheap', 'godaddy', 'bluehost',
     'interserver', 'shinjiru', 'liquidweb', 'i3d', 'singlehop', 'alibaba', 'datacamp',
-    'cdn77', 'datapacket', 'quadranet', 'cogent', 'zayo', 'he.net', 'hurricane electric'
+    'cdn77', 'datapacket', 'quadranet', 'cogent', 'zayo', 'he.net', 'hurricane electric',
+    'fastly', 'cloudflare', 'akamai', 'limelight', 'stackpath', 'edgecast', 'sucuri',
+    'incapsula', 'imperva', 'penta80', 'gcore', 'g-core', 'hostkey', 'iweb', 'ovhcloud',
+    'leaseweb', 'softlayer', 'ibm', 'oracle', 'oci', 'salesforce', 'terremark', 'rackspace',
+    'milestone', 'cherryservers', 'webnx', 'constant', 'kamatera', 'leland', 'netactuate',
+    'psychz', 'fdc servers', 'fdcservers', 'sharktech', 'velocity', 'webazilla', 'host1plus',
+    'servers.com', 'servermania', 'pebble', 'vps', 'rdp', 'hosting', 'datacenter', 'data center',
+    'telepoint', 'evoluso', 'bgp', 'as-', 'transit', 'backbone', 'wholesale', 'colocation'
   ];
   return cloudKeywords.some(kw => name.includes(kw));
 }
@@ -43,7 +50,13 @@ function isWhitelistedIsp(ispName: string): boolean {
     'xl axiata pt',
     'indosat pt',
     'smartfren telecom',
-    'telkomsel pt'
+    'telkomsel pt',
+    'telkom indones',
+    'im3',
+    'mentari',
+    'simpatik',
+    'kartu halo',
+    'smart telecom'
   ];
   return trustedKeywords.some(kw => name.includes(kw));
 }
@@ -101,21 +114,76 @@ export async function GET(req: NextRequest) {
         }
       }
     } catch (e) {
-      console.error(e);
+      console.error('IPWHO error:', e);
     }
 
     if (!isVpn) {
       try {
-        const res = await fetch(`https://freeipapi.com/api/json/${ip}?t=${Date.now()}`, { cache: 'no-store' });
+        const apiKey = process.env.PROXYCHECK_API_KEY || '';
+        const url = `https://proxycheck.io/v2/${ip}?vpn=1&asn=1&key=${apiKey}`;
+        const res = await fetch(url, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
-          if (data && (data.isProxy === true || data.isVpn === true)) {
-            isVpn = true;
-            detectedType = 'Secure Proxy/VPN Node';
+          if (data && data.status === 'ok' && data[ip]) {
+            const ipInfo = data[ip];
+            
+            if (country === 'Unknown' && ipInfo.country) country = ipInfo.country;
+            if (isp === 'Unknown' && ipInfo.provider) isp = ipInfo.provider;
+            if (asn === 'N/A' && ipInfo.asn) asn = ipInfo.asn;
+
+            if (ipInfo.proxy === 'yes') {
+              isVpn = true;
+              detectedType = ipInfo.type ? `ProxyCheck: ${ipInfo.type}` : 'ProxyCheck VPN/Proxy';
+            }
           }
         }
       } catch (e) {
-        console.error(e);
+        console.error('ProxyCheck error:', e);
+      }
+    }
+
+    if (!isVpn) {
+      try {
+        const res = await fetch(`https://api.ipapi.is/?ip=${ip}`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data) {
+            if (country === 'Unknown' && data.location?.country) country = data.location.country;
+            if (isp === 'Unknown' && data.company?.name) isp = data.company.name;
+            if (asn === 'N/A' && data.asn?.asn) asn = `ASN ${data.asn.asn}`;
+
+            if (data.is_vpn || data.is_proxy || data.is_tor) {
+              isVpn = true;
+              if (data.is_vpn) detectedType = 'IPApi.is VPN';
+              else if (data.is_proxy) detectedType = 'IPApi.is Proxy';
+              else if (data.is_tor) detectedType = 'IPApi.is Tor';
+            } else if (data.company?.type === 'hosting' || data.company?.type === 'datacenter') {
+              if (isCloudProvider(isp || '')) {
+                isVpn = true;
+                detectedType = 'IPApi.is Datacenter IP';
+              }
+            }
+          }
+        }
+      } catch (e) {
+        console.error('IPApi.is error:', e);
+      }
+    }
+
+    if (!isVpn) {
+      try {
+        const contactEmail = process.env.GETIPINTEL_CONTACT || '183968788+glarceny@users.noreply.github.com';
+        const res = await fetch(`http://getipintel.net/better.php?ip=${ip}&contact=${encodeURIComponent(contactEmail)}&flags=f`, { cache: 'no-store' });
+        if (res.ok) {
+          const scoreText = await res.text();
+          const score = parseFloat(scoreText);
+          if (!isNaN(score) && score >= 0.98) {
+            isVpn = true;
+            detectedType = `GetIPIntel Probability Score: ${(score * 100).toFixed(0)}%`;
+          }
+        }
+      } catch (e) {
+        console.error('GetIPIntel error:', e);
       }
     }
 
@@ -128,12 +196,20 @@ export async function GET(req: NextRequest) {
         'ultrasurf', 'hola', 'hax', 'p3pt', 'm247', 'zenlayer', 'ovh', 'linode', 
         'digitalocean', 'vultr', 'hetzner', 'contabo', 'colocrossing', 'nexusbytes', 
         'buyvm', 'shinjiru', 'liquidweb', 'i3d', 'singlehop', 'datacamp', 'cdn77', 
-        'datapacket', 'quadranet'
+        'datapacket', 'quadranet', 'cloudflare warp', 'warp client', 'outline vpn',
+        'shadowsocks', 'v2ray', 'trojan vpn', 'wireguard', 'openvpn', 'softether',
+        'tor project', 'tor network', 'tor exit', 'hide.me', 'hidemyass', 'hma',
+        'fastvpn', 'surfeasy', 'torguard', 'buffered vpn', 'vpnhub', 'betternet',
+        'ivacy', 'privatevpn', 'astrill', 'trust.zone', 'vpn.asia', 'zenvpn',
+        'slickvpn', 'perfect privacy', 'cactusvpn', 'ibvpn', 'smartvpn', 'bvpn',
+        'zoogvpn', 'le vpn', 'vpnsure', 'hide ip', 'anonym', 'ghost Path', 'frootvpn',
+        'vpnbook', 'ipredator', 'disconnect', 'securitykiss', 'itop vpn', 'turbo vpn',
+        'melon vpn', 'thunder vpn', 'supervpn', 'psiphon', 'hola proxy', 'urban vpn'
       ];
       const isKeywordBlocked = blacklistedKeywords.some(kw => ispLower.includes(kw));
       if (isKeywordBlocked) {
         isVpn = true;
-        detectedType = 'Commercial Hosting (VPN suspected)';
+        detectedType = 'Heuristic Cloud/VPN ISP Signature';
       }
     }
 
