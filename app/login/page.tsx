@@ -5,6 +5,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Shield, Eye, EyeOff, Lock, Mail, ArrowLeft, Loader2, Check } from 'lucide-react';
+import TurnstileWidget from '@/components/TurnstileWidget';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -14,6 +15,7 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
 
   const [view, setView] = useState<'login' | 'forgot' | '2fa'>('login');
   const [forgotEmail, setForgotEmail] = useState('');
@@ -57,7 +59,7 @@ export default function LoginPage() {
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, turnstileToken }),
       });
 
       const data = await response.json();
@@ -266,9 +268,11 @@ export default function LoginPage() {
                 </div>
               </div>
 
+              <TurnstileWidget onVerify={setTurnstileToken} />
+
               <button
                 type="submit"
-                disabled={isLoading || success}
+                disabled={isLoading || success || !turnstileToken}
                 className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold rounded-lg text-xs shadow-sm flex items-center justify-center gap-1.5 transition-colors mt-1 cursor-pointer"
               >
                 {isLoading ? (

@@ -4,6 +4,7 @@ import { pool } from '@/lib/db';
 import crypto from 'crypto';
 import { cookies } from 'next/headers';
 import { sendLoginVerificationEmail } from '@/lib/gmail';
+import { verifyTurnstile } from '@/lib/turnstile';
 
 function parseUserAgent(ua: string): string {
   const lowercase = ua.toLowerCase();
@@ -149,7 +150,23 @@ Aturan kriteria:
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { email, password, code, userId } = body;
+    const { email, password, code, userId, turnstileToken } = body;
+
+    if (!code && !userId) {
+      if (!turnstileToken) {
+        return NextResponse.json(
+          { error: 'Silakan selesaikan verifikasi Captcha.' },
+          { status: 400 }
+        );
+      }
+      const isHuman = await verifyTurnstile(turnstileToken);
+      if (!isHuman) {
+        return NextResponse.json(
+          { error: 'Verifikasi Captcha gagal. Silakan coba lagi.' },
+          { status: 400 }
+        );
+      }
+    }
 
     if (code && userId) {
       const [rows]: any = await pool.execute(

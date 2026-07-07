@@ -5,6 +5,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Shield, Eye, EyeOff, Lock, Mail, User, ArrowLeft, Loader2, Check } from 'lucide-react';
+import TurnstileWidget from '@/components/TurnstileWidget';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -16,6 +17,7 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -52,7 +54,7 @@ export default function RegisterPage() {
       const response = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fullname, email, password }),
+        body: JSON.stringify({ fullname, email, password, turnstileToken }),
       });
 
       const data = await response.json();
@@ -176,9 +178,11 @@ export default function RegisterPage() {
             </label>
           </div>
 
+          <TurnstileWidget onVerify={setTurnstileToken} />
+
           <button
             type="submit"
-            disabled={isLoading || success}
+            disabled={isLoading || success || !agreeTerms || !turnstileToken}
             className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold rounded-lg text-xs shadow-sm flex items-center justify-center gap-1.5 transition-colors mt-1 cursor-pointer"
           >
             {isLoading ? (

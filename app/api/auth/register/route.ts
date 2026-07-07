@@ -2,10 +2,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import crypto from 'crypto';
+import { verifyTurnstile } from '@/lib/turnstile';
 
 export async function POST(req: NextRequest) {
   try {
-    const { fullname, email, password } = await req.json();
+    const { fullname, email, password, turnstileToken } = await req.json();
+
+    if (!turnstileToken) {
+      return NextResponse.json(
+        { error: 'Silakan selesaikan verifikasi Captcha.' },
+        { status: 400 }
+      );
+    }
+
+    const isHuman = await verifyTurnstile(turnstileToken);
+    if (!isHuman) {
+      return NextResponse.json(
+        { error: 'Verifikasi Captcha gagal. Silakan coba lagi.' },
+        { status: 400 }
+      );
+    }
 
     if (!fullname || !email || !password) {
       return NextResponse.json(
