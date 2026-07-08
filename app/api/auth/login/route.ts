@@ -5,7 +5,7 @@ import crypto from 'crypto';
 import { cookies } from 'next/headers';
 import { sendLoginVerificationEmail } from '@/lib/gmail';
 import { verifyTurnstile } from '@/lib/turnstile';
-import { encryptCookie } from '@/lib/cookie-crypto';
+import { encryptCookie, decryptCookie } from '@/lib/cookie-crypto';
 import { hashPassword, verifyPassword } from '@/lib/password';
 import { initDb } from '@/lib/db-init';
 import { logSecurityEvent } from '@/lib/security-logger';
@@ -182,6 +182,34 @@ export async function POST(req: NextRequest) {
     }
 
     if (code && userId) {
+      const cookieStore = await cookies();
+      const preAuthCookie = cookieStore.get('pre_auth_user')?.value;
+      if (!preAuthCookie) {
+        await logSecurityEvent(null, 'LOGIN_2FA_BYPASS_ATTEMPT', ip, ua, 'danger', `2FA verification attempt without first factor session for user ID: ${userId}`);
+        return NextResponse.json(
+          { error: 'Sesi masuk tidak valid atau telah kedaluwarsa. Silakan lakukan masuk ulang.' },
+          { status: 400 }
+        );
+      }
+
+      const decrypted = decryptCookie(preAuthCookie);
+      if (!decrypted) {
+        await logSecurityEvent(null, 'LOGIN_2FA_BYPASS_ATTEMPT', ip, ua, 'danger', `2FA verification attempt with corrupted pre-auth cookie for user ID: ${userId}`);
+        return NextResponse.json(
+          { error: 'Sesi masuk tidak valid atau telah kedaluwarsa. Silakan lakukan masuk ulang.' },
+          { status: 400 }
+        );
+      }
+
+      const preAuth = JSON.parse(decrypted);
+      if (!preAuth || preAuth.userId !== Number(userId) || !preAuth.first_factor_passed || Date.now() > preAuth.expires) {
+        await logSecurityEvent(null, 'LOGIN_2FA_BYPASS_ATTEMPT', ip, ua, 'danger', `2FA verification attempt failed validation for user ID: ${userId}`);
+        return NextResponse.json(
+          { error: 'Sesi masuk tidak valid atau telah kedaluwarsa. Silakan lakukan masuk ulang.' },
+          { status: 400 }
+        );
+      }
+
       const [rows]: any = await pool.execute(
         'SELECT id, username, email, fullname, role, verified, verification_code, verification_code_expires, otp_attempts, otp_lockout_until FROM users WHERE id = ?',
         [userId]
@@ -244,6 +272,10 @@ export async function POST(req: NextRequest) {
         'UPDATE users SET verification_code = NULL, verification_code_expires = NULL, otp_attempts = 0, otp_lockout_until = NULL WHERE id = ?',
         [userId]
       );
+
+      try {
+        cookieStore.delete('pre_auth_user');
+      } catch (cookieErr) {}
 
       const loggedUser = await createSession(user, req);
       return NextResponse.json({ success: true, user: loggedUser });
@@ -343,6 +375,22 @@ export async function POST(req: NextRequest) {
 
       const emailResult = await sendLoginVerificationEmail(user.email, generatedCode, user.fullname);
       await logSecurityEvent(user.id, 'LOGIN_2FA_SENT', ip, ua, 'info', '2FA code sent to user email successfully');
+
+      const cookieStore = await cookies();
+      const preAuthPayload = JSON.stringify({
+        userId: user.id,
+        email: user.email,
+        first_factor_passed: true,
+        expires: Date.now() + 10 * 60 * 1000
+      });
+      const encryptedPreAuth = encryptCookie(preAuthPayload);
+      cookieStore.set('pre_auth_user', encryptedPreAuth, {
+        path: '/',
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 600,
+        sameSite: 'lax'
+      });
 
       return NextResponse.json({
         requires2FA: true,

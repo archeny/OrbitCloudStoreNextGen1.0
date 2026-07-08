@@ -24,6 +24,9 @@ export async function GET(req: NextRequest) {
   }
 
   cookieStore.delete('session_user');
+  try {
+    cookieStore.delete('pre_auth_user');
+  } catch (err) {}
   
   const url = req.nextUrl.clone();
   url.pathname = '/login';
