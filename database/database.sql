@@ -80,3 +80,15 @@ CREATE TABLE IF NOT EXISTS user_sessions (
 );
 
 CREATE INDEX idx_sessions_token ON user_sessions(session_token);
+
+CREATE TABLE IF NOT EXISTS security_logs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NULL,
+  event_type VARCHAR(100) NOT NULL,
+  ip_address VARCHAR(100) NOT NULL,
+  user_agent TEXT NOT NULL,
+  severity VARCHAR(50) DEFAULT 'info',
+  details TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);

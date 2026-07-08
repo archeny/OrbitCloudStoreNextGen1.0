@@ -8,6 +8,7 @@ import { verifyTurnstile } from '@/lib/turnstile';
 import { encryptCookie } from '@/lib/cookie-crypto';
 import { hashPassword, verifyPassword } from '@/lib/password';
 import { initDb } from '@/lib/db-init';
+import { logSecurityEvent } from '@/lib/security-logger';
 
 function parseUserAgent(ua: string): string {
   const lowercase = ua.toLowerCase();
@@ -63,8 +64,7 @@ async function createSession(user: any, req: NextRequest) {
     : ['Koneksi Non-VPN Lulus', 'Sistem Operasi Konsisten', 'Geolokasi Domestik Lulus', 'ISP Residensial Terpercaya'];
 
   try {
-    const prompt = `Anda adalah "Sistem Audit Keamanan Sesi AI", asisten analisis keamanan sesi internal untuk platform "Orbit Cloud".
-Analisis keamanan sesi masuk berikut secara objektif dan cepat:
+    const prompt = `Anda adalah "Sistem Audit Keamanan Sesi AI", asisten analisis keamanan sesi masuk berikut secara objektif dan cepat:
 - Alamat IP: ${ip}
 - Lokasi: ${locationStr}
 - ISP: ${ispName}
@@ -129,6 +129,8 @@ Aturan kriteria:
     console.error(notifErr);
   }
 
+  await logSecurityEvent(user.id, 'LOGIN_SUCCESS', ip, userAgent, riskStatus === 'bahaya' ? 'danger' : riskStatus === 'waspada' ? 'warning' : 'info', `Login successful. Device: ${deviceName}, Location: ${locationStr}, Risk Score: ${riskScore}`);
+
   const cookieStore = await cookies();
   const sessionPayload = JSON.stringify({
     id: user.id,
@@ -158,8 +160,12 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { email, password, code, userId, turnstileToken } = body;
 
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip')?.trim() || '127.0.0.1';
+    const ua = req.headers.get('user-agent') || 'Unknown';
+
     if (!code && !userId) {
       if (!turnstileToken) {
+        await logSecurityEvent(null, 'LOGIN_CAPTCHA_FAILED', ip, ua, 'warning', 'Login attempt blocked: Turnstile token missing');
         return NextResponse.json(
           { error: 'Silakan selesaikan verifikasi Captcha.' },
           { status: 400 }
@@ -167,6 +173,7 @@ export async function POST(req: NextRequest) {
       }
       const isHuman = await verifyTurnstile(turnstileToken);
       if (!isHuman) {
+        await logSecurityEvent(null, 'LOGIN_CAPTCHA_FAILED', ip, ua, 'warning', 'Login attempt blocked: Turnstile verification failed');
         return NextResponse.json(
           { error: 'Verifikasi Captcha gagal. Silakan coba lagi.' },
           { status: 400 }
@@ -181,6 +188,7 @@ export async function POST(req: NextRequest) {
       );
 
       if (!rows || rows.length === 0) {
+        await logSecurityEvent(null, 'LOGIN_USER_NOT_FOUND', ip, ua, 'warning', `Login attempt for invalid user ID: ${userId}`);
         return NextResponse.json(
           { error: 'Pengguna tidak ditemukan.' },
           { status: 404 }
@@ -191,6 +199,7 @@ export async function POST(req: NextRequest) {
 
       if (user.otp_lockout_until && Date.now() < Number(user.otp_lockout_until)) {
         const secondsLeft = Math.ceil((Number(user.otp_lockout_until) - Date.now()) / 1000);
+        await logSecurityEvent(user.id, 'LOGIN_LOCKOUT', ip, ua, 'danger', 'Login attempt blocked: user is locked out');
         return NextResponse.json(
           { error: `Batas percobaan terlampaui. Silakan coba lagi dalam ${secondsLeft} detik.` },
           { status: 400 }
@@ -198,6 +207,7 @@ export async function POST(req: NextRequest) {
       }
 
       if (Date.now() > Number(user.verification_code_expires)) {
+        await logSecurityEvent(user.id, 'LOGIN_2FA_EXPIRED', ip, ua, 'warning', '2FA code verification expired');
         return NextResponse.json(
           { error: 'Kode verifikasi telah kedaluwarsa. Silakan lakukan masuk ulang.' },
           { status: 400 }
@@ -212,6 +222,7 @@ export async function POST(req: NextRequest) {
             'UPDATE users SET otp_attempts = ?, otp_lockout_until = ? WHERE id = ?',
             [nextAttempts, lockoutTime, userId]
           );
+          await logSecurityEvent(user.id, 'LOGIN_LOCKOUT_TRIGGERED', ip, ua, 'danger', 'Login 2FA failed 5 times, locking account for 5 minutes');
           return NextResponse.json(
             { error: 'Terlalu banyak percobaan salah. Akses verifikasi dikunci selama 5 menit.' },
             { status: 400 }
@@ -221,6 +232,7 @@ export async function POST(req: NextRequest) {
             'UPDATE users SET otp_attempts = ? WHERE id = ?',
             [nextAttempts, userId]
           );
+          await logSecurityEvent(user.id, 'LOGIN_2FA_INCORRECT', ip, ua, 'warning', `Login 2FA code incorrect: attempt ${nextAttempts}`);
           return NextResponse.json(
             { error: `Kode verifikasi salah. Sisa percobaan: ${5 - nextAttempts}.` },
             { status: 400 }
@@ -250,6 +262,7 @@ export async function POST(req: NextRequest) {
     );
 
     if (!rows || rows.length === 0) {
+      await logSecurityEvent(null, 'LOGIN_EMAIL_NOT_FOUND', ip, ua, 'warning', `Failed login attempt: email ${email} not found`);
       return NextResponse.json(
         { error: 'Email atau password salah.' },
         { status: 401 }
@@ -260,6 +273,7 @@ export async function POST(req: NextRequest) {
 
     if (user.otp_lockout_until && Date.now() < Number(user.otp_lockout_until)) {
       const secondsLeft = Math.ceil((Number(user.otp_lockout_until) - Date.now()) / 1000);
+      await logSecurityEvent(user.id, 'LOGIN_LOCKOUT', ip, ua, 'danger', 'Failed login attempt: account is locked out');
       return NextResponse.json(
         { error: `Terlalu banyak percobaan salah. Silakan coba lagi dalam ${secondsLeft} detik.` },
         { status: 400 }
@@ -275,6 +289,7 @@ export async function POST(req: NextRequest) {
           'UPDATE users SET otp_attempts = ?, otp_lockout_until = ? WHERE id = ?',
           [nextAttempts, lockoutTime, user.id]
         );
+        await logSecurityEvent(user.id, 'LOGIN_LOCKOUT_TRIGGERED', ip, ua, 'danger', 'Login failed 5 times, locking account for 5 minutes');
         return NextResponse.json(
           { error: 'Terlalu banyak percobaan salah. Akun Anda dikunci sementara selama 5 menit.' },
           { status: 400 }
@@ -284,6 +299,7 @@ export async function POST(req: NextRequest) {
           'UPDATE users SET otp_attempts = ? WHERE id = ?',
           [nextAttempts, user.id]
         );
+        await logSecurityEvent(user.id, 'LOGIN_PASSWORD_INCORRECT', ip, ua, 'warning', `Login password incorrect (attempt ${nextAttempts})`);
         return NextResponse.json(
           { error: `Email atau password salah. Sisa percobaan: ${5 - nextAttempts}.` },
           { status: 401 }
@@ -326,6 +342,7 @@ export async function POST(req: NextRequest) {
       );
 
       const emailResult = await sendLoginVerificationEmail(user.email, generatedCode, user.fullname);
+      await logSecurityEvent(user.id, 'LOGIN_2FA_SENT', ip, ua, 'info', '2FA code sent to user email successfully');
 
       return NextResponse.json({
         requires2FA: true,

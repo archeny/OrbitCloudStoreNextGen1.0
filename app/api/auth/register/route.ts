@@ -1,17 +1,22 @@
-/* Created by Stenly */
+/* by Stenly */
 import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import crypto from 'crypto';
 import { verifyTurnstile } from '@/lib/turnstile';
 import { hashPassword } from '@/lib/password';
 import { initDb } from '@/lib/db-init';
+import { logSecurityEvent } from '@/lib/security-logger';
 
 export async function POST(req: NextRequest) {
   try {
     await initDb();
     const { fullname, email, password, turnstileToken } = await req.json();
 
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip')?.trim() || '127.0.0.1';
+    const ua = req.headers.get('user-agent') || 'Unknown';
+
     if (!turnstileToken) {
+      await logSecurityEvent(null, 'REGISTER_CAPTCHA_FAILED', ip, ua, 'warning', 'Registration attempt blocked: Turnstile token missing');
       return NextResponse.json(
         { error: 'Silakan selesaikan verifikasi Captcha.' },
         { status: 400 }
@@ -20,6 +25,7 @@ export async function POST(req: NextRequest) {
 
     const isHuman = await verifyTurnstile(turnstileToken);
     if (!isHuman) {
+      await logSecurityEvent(null, 'REGISTER_CAPTCHA_FAILED', ip, ua, 'warning', 'Registration attempt blocked: Turnstile verification failed');
       return NextResponse.json(
         { error: 'Verifikasi Captcha gagal. Silakan coba lagi.' },
         { status: 400 }
@@ -39,6 +45,7 @@ export async function POST(req: NextRequest) {
     );
 
     if (existing && existing.length > 0) {
+      await logSecurityEvent(null, 'REGISTER_DUPLICATE_EMAIL', ip, ua, 'warning', `Registration attempt failed: email ${email} already registered`);
       return NextResponse.json(
         { error: 'Email sudah terdaftar.' },
         { status: 400 }
@@ -69,8 +76,10 @@ export async function POST(req: NextRequest) {
         ]
       );
     } catch (notifErr) {
-      console.error('Failed to log registration notification:', notifErr);
+      console.error(notifErr);
     }
+
+    await logSecurityEvent(userId, 'REGISTER_SUCCESS', ip, ua, 'info', `Registration successful for user: ${email}`);
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

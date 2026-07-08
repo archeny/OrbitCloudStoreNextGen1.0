@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { initDb } from '@/lib/db-init';
 import { getAuthenticatedUser } from '@/lib/auth';
+import { logSecurityEvent } from '@/lib/security-logger';
 
 export async function GET(req: NextRequest) {
   try {
@@ -27,9 +28,19 @@ export async function GET(req: NextRequest) {
       [userId]
     );
 
+    const [logRows]: any = await pool.execute(
+      `SELECT id, event_type, ip_address, user_agent, severity, details, created_at 
+       FROM security_logs 
+       WHERE user_id = ? 
+       ORDER BY created_at DESC 
+       LIMIT 10`,
+      [userId]
+    );
+
     return NextResponse.json({ 
       success: true, 
       sessions: rows,
+      securityLogs: logRows || [],
       currentToken: sessionUser.session_token 
     });
   } catch (err: any) {
@@ -49,6 +60,9 @@ export async function POST(req: NextRequest) {
     if (!sessionUser) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip')?.trim() || '127.0.0.1';
+    const ua = req.headers.get('user-agent') || 'Unknown';
 
     if (action === 'revoke') {
       if (!sessionId) {
@@ -86,6 +100,8 @@ export async function POST(req: NextRequest) {
         );
       } catch (e) {}
 
+      await logSecurityEvent(sessionUser.id, 'SESSION_REVOKE', ip, ua, 'warning', `Manually revoked active session ${sessionId} for device: ${s.device_name}`);
+
       return NextResponse.json({ success: true, message: 'Sesi berhasil dinonaktifkan.' });
     }
 
@@ -112,6 +128,8 @@ export async function POST(req: NextRequest) {
           'warning'
         ]
       );
+
+      await logSecurityEvent(sessionUser.id, 'SESSION_REVOKE_ALL', ip, ua, 'warning', 'Manually revoked all other active sessions of this user');
 
       return NextResponse.json({ success: true, message: 'Seluruh sesi lain berhasil dinonaktifkan.' });
     }

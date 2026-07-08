@@ -27,6 +27,7 @@ export default function SecurityPage() {
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
   const [sessions, setSessions] = useState<any[]>([]);
+  const [securityLogs, setSecurityLogs] = useState<any[]>([]);
   const [currentToken, setCurrentToken] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isActionLoading, setIsActionLoading] = useState(false);
@@ -57,6 +58,7 @@ export default function SecurityPage() {
       const sessionsData = await sessionsRes.json();
       if (sessionsData.success) {
         setSessions(sessionsData.sessions || []);
+        setSecurityLogs(sessionsData.securityLogs || []);
         setCurrentToken(sessionsData.currentToken || '');
       }
     } catch (err: any) {
@@ -452,6 +454,46 @@ export default function SecurityPage() {
                       )}
                       <span>Keluarkan Perangkat Ini</span>
                     </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-2.5 mt-6 mb-8">
+          <div className="flex justify-between items-center">
+            <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider">Log Audit Keamanan Real-Time</span>
+          </div>
+
+          {securityLogs.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded-xl p-4 text-center text-[10px] text-slate-400 font-bold">
+              Belum ada log aktivitas keamanan terekam.
+            </div>
+          ) : (
+            <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden shadow-xs">
+              {securityLogs.map((log) => (
+                <div key={log.id} className="p-3 flex items-start gap-3 text-[10.5px]">
+                  <div className={`p-1.5 rounded-lg shrink-0 ${
+                    log.severity === 'danger' ? 'bg-red-50 text-red-600' :
+                    log.severity === 'warning' ? 'bg-amber-50 text-amber-600' :
+                    'bg-slate-50 text-slate-600'
+                  }`}>
+                    <Activity className="w-3.5 h-3.5" />
+                  </div>
+                  <div className="flex-grow min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-extrabold text-slate-950 uppercase tracking-wider text-[8.5px]">
+                        {log.event_type.replace(/_/g, ' ')}
+                      </span>
+                      <span className="text-[7.5px] font-bold text-slate-400 uppercase tracking-widest font-mono shrink-0">
+                        {new Date(log.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                      </span>
+                    </div>
+                    <p className="text-[9.5px] text-slate-600 font-semibold mt-0.5 leading-snug">{log.details}</p>
+                    <div className="flex items-center gap-1.5 mt-1 text-[8px] font-bold text-slate-400 uppercase tracking-wider font-mono">
+                      <span>IP: {log.ip_address}</span>
+                    </div>
                   </div>
                 </div>
               ))}
