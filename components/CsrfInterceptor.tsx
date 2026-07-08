@@ -21,16 +21,16 @@ export default function CsrfInterceptor() {
       Object.defineProperty(window, 'fetch', {
         value: async function (input: RequestInfo | URL, init?: RequestInit) {
           const method = (init?.method || 'GET').toUpperCase();
-          if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
-            let urlStr = '';
-            if (typeof input === 'string') {
-              urlStr = input;
-            } else if (input instanceof URL) {
-              urlStr = input.toString();
-            } else if (input && typeof input === 'object' && 'url' in input) {
-              urlStr = (input as any).url;
-            }
+          let urlStr = '';
+          if (typeof input === 'string') {
+            urlStr = input;
+          } else if (input instanceof URL) {
+            urlStr = input.toString();
+          } else if (input && typeof input === 'object' && 'url' in input) {
+            urlStr = (input as any).url;
+          }
 
+          if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
             const isSameOrigin = !urlStr.startsWith('http://') && !urlStr.startsWith('https://') || urlStr.startsWith(window.location.origin);
             if (isSameOrigin) {
               const csrfToken = getCookie('csrf_token');
@@ -44,7 +44,15 @@ export default function CsrfInterceptor() {
               }
             }
           }
-          return originalFetch.call(window, input, init);
+
+          const response = await originalFetch.call(window, input, init);
+          if (response.status === 401 && !urlStr.includes('/api/auth/login')) {
+            if (typeof window !== 'undefined') {
+              localStorage.removeItem('session_user');
+              window.location.href = '/login?unauthorized=1';
+            }
+          }
+          return response;
         },
         configurable: true,
         writable: true,

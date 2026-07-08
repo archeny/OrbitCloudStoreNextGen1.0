@@ -32,13 +32,23 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const storedUser = localStorage.getItem('session_user');
-      if (storedUser) {
-        try {
-          JSON.parse(storedUser);
-          router.push('/dashboard');
-        } catch (e) {
-          localStorage.removeItem('session_user');
+      const params = new URLSearchParams(window.location.search);
+      const isUnauthorized = params.get('unauthorized') === '1';
+
+      if (isUnauthorized) {
+        localStorage.removeItem('session_user');
+        setTimeout(() => {
+          setError('Sesi Anda telah kedaluwarsa atau tidak valid. Silakan masuk kembali.');
+        }, 0);
+      } else {
+        const storedUser = localStorage.getItem('session_user');
+        if (storedUser) {
+          try {
+            JSON.parse(storedUser);
+            router.push('/dashboard');
+          } catch (e) {
+            localStorage.removeItem('session_user');
+          }
         }
       }
     }
