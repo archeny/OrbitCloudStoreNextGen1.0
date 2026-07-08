@@ -4,6 +4,9 @@ import { pool } from '@/lib/db';
 import { initDb } from '@/lib/db-init';
 import { getAuthenticatedUser } from '@/lib/auth';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export async function POST(req: NextRequest) {
   try {
     await initDb();

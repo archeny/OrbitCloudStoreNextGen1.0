@@ -5,6 +5,9 @@ import { initDb } from '@/lib/db-init';
 import { getAuthenticatedUser } from '@/lib/auth';
 import { sendVerificationResultEmail } from '@/lib/gmail';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 function maskName(name: string): string {
   if (!name) return '';
   return name.split(' ').map(part => {
@@ -118,13 +121,18 @@ User Data to Evaluate:
 - Alasan Penggunaan: ${user.purpose || ''}
 - Email Aktif: ${maskedEmailValue}`;
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+
       const aiResponse = await fetch('https://stenly.org/api/overchat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           messages: [{ role: 'user', content: prompt }]
-        })
+        }),
+        signal: controller.signal
       });
+      clearTimeout(timeoutId);
 
       if (!aiResponse.ok) {
         throw new Error(`AI API returned status ${aiResponse.status}`);
