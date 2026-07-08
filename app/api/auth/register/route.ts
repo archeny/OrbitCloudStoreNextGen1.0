@@ -6,6 +6,7 @@ import { verifyTurnstile } from '@/lib/turnstile';
 import { hashPassword } from '@/lib/password';
 import { initDb } from '@/lib/db-init';
 import { logSecurityEvent } from '@/lib/security-logger';
+import { sanitizeXss } from '@/lib/utils';
 
 export async function POST(req: NextRequest) {
   try {
@@ -39,6 +40,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const sanitizedFullname = sanitizeXss(fullname).trim();
+    if (!sanitizedFullname) {
+      return NextResponse.json(
+        { error: 'Nama Lengkap tidak valid atau mengandung karakter berbahaya.' },
+        { status: 400 }
+      );
+    }
+
     const [existing]: any = await pool.execute(
       'SELECT id FROM users WHERE email = ?',
       [email]
@@ -60,7 +69,7 @@ export async function POST(req: NextRequest) {
 
     const [result]: any = await pool.execute(
       'INSERT INTO users (username, email, password_hash, fullname) VALUES (?, ?, ?, ?)',
-      [username, email, passwordHash, fullname]
+      [username, email, passwordHash, sanitizedFullname]
     );
 
     const userId = result.insertId;

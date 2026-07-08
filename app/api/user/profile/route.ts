@@ -5,6 +5,7 @@ import { initDb } from '@/lib/db-init';
 import { getAuthenticatedUser } from '@/lib/auth';
 import crypto from 'crypto';
 import { hashPassword, verifyPassword } from '@/lib/password';
+import { sanitizeXss } from '@/lib/utils';
 
 export async function GET(req: NextRequest) {
   try {
@@ -131,6 +132,15 @@ export async function POST(req: NextRequest) {
 
     const user = users[0];
 
+    const sanitizedFullname = fullname ? sanitizeXss(fullname).trim() : null;
+    const sanitizedPhone = phone ? sanitizeXss(phone).trim() : null;
+    const sanitizedCity = city ? sanitizeXss(city).trim() : null;
+    const sanitizedAddress = address ? sanitizeXss(address).trim() : null;
+
+    if (fullname && !sanitizedFullname) {
+      return NextResponse.json({ error: 'Nama Lengkap mengandung karakter atau script berbahaya yang tidak diperbolehkan.' }, { status: 400 });
+    }
+
     let passwordHash = user.password_hash;
     if (newPassword) {
       if (!currentPassword) {
@@ -149,7 +159,7 @@ export async function POST(req: NextRequest) {
       `UPDATE users 
        SET fullname = ?, phone = ?, city = ?, address = ?, password_hash = ? 
        WHERE id = ?`,
-      [fullname || null, phone || null, city || null, address || null, passwordHash, userId]
+      [sanitizedFullname, sanitizedPhone, sanitizedCity, sanitizedAddress, passwordHash, userId]
     );
 
     try {
