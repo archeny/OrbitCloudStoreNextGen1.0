@@ -52,6 +52,18 @@ export async function initDb() {
     } catch (e: any) {}
 
     try {
+      await pool.query('ALTER TABLE users ADD COLUMN otp_attempts INT DEFAULT 0');
+    } catch (e: any) {}
+
+    try {
+      await pool.query('ALTER TABLE users ADD COLUMN otp_lockout_until BIGINT NULL');
+    } catch (e: any) {}
+
+    try {
+      await pool.query('ALTER TABLE users ADD COLUMN otp_last_sent_at BIGINT NULL');
+    } catch (e: any) {}
+
+    try {
       await pool.query('ALTER TABLE users ADD COLUMN reset_token VARCHAR(255) NULL');
     } catch (e: any) {}
 

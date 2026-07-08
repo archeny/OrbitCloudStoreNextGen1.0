@@ -1,7 +1,9 @@
+/* by Stenly */
 import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { initDb } from '@/lib/db-init';
 import crypto from 'crypto';
+import { hashPassword } from '@/lib/password';
 
 export async function POST(req: NextRequest) {
   try {
@@ -31,10 +33,8 @@ export async function POST(req: NextRequest) {
 
     const user = userRows[0];
 
-    // Hash the new password with SHA-256
-    const passwordHash = crypto.createHash('sha256').update(newPassword).digest('hex');
+    const passwordHash = hashPassword(newPassword);
 
-    // Update the password and invalidate the token
     await pool.execute(
       `UPDATE users 
        SET password_hash = ?, reset_token = NULL, reset_token_expires = NULL 

@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
     }
 
     const [userRows]: any = await pool.execute(
-      'SELECT id, verification_code, verification_code_expires FROM users WHERE id = ?',
+      'SELECT id, verification_code, verification_code_expires, otp_attempts, otp_lockout_until FROM users WHERE id = ?',
       [userId]
     );
 
@@ -29,12 +29,37 @@ export async function POST(req: NextRequest) {
 
     const user = userRows[0];
 
-    if (!user.verification_code || user.verification_code !== code) {
-      return NextResponse.json({ error: 'Kode verifikasi salah atau tidak valid.' }, { status: 400 });
+    if (user.otp_lockout_until && Date.now() < Number(user.otp_lockout_until)) {
+      const secondsLeft = Math.ceil((Number(user.otp_lockout_until) - Date.now()) / 1000);
+      return NextResponse.json({
+        error: `Batas percobaan terlampaui. Silakan coba lagi dalam ${secondsLeft} detik.`
+      }, { status: 400 });
     }
 
     if (Date.now() > Number(user.verification_code_expires)) {
       return NextResponse.json({ error: 'Kode verifikasi telah kedaluwarsa. Silakan kirim ulang kode baru.' }, { status: 400 });
+    }
+
+    if (!user.verification_code || user.verification_code !== code) {
+      const nextAttempts = (user.otp_attempts || 0) + 1;
+      if (nextAttempts >= 5) {
+        const lockoutTime = Date.now() + 5 * 60 * 1000;
+        await pool.execute(
+          'UPDATE users SET otp_attempts = ?, otp_lockout_until = ? WHERE id = ?',
+          [nextAttempts, lockoutTime, userId]
+        );
+        return NextResponse.json({
+          error: 'Terlalu banyak percobaan salah. Verifikasi dikunci sementara selama 5 menit.'
+        }, { status: 400 });
+      } else {
+        await pool.execute(
+          'UPDATE users SET otp_attempts = ? WHERE id = ?',
+          [nextAttempts, userId]
+        );
+        return NextResponse.json({
+          error: `Kode verifikasi salah atau tidak valid. Sisa percobaan: ${5 - nextAttempts}.`
+        }, { status: 400 });
+      }
     }
 
     const submittedAt = Date.now();
@@ -44,7 +69,9 @@ export async function POST(req: NextRequest) {
          verification_status = 'pending', 
          verification_submitted_at = ?, 
          verification_code = NULL, 
-         verification_code_expires = NULL
+         verification_code_expires = NULL,
+         otp_attempts = 0,
+         otp_lockout_until = NULL
         WHERE id = ?`,
       [submittedAt, userId]
     );

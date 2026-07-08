@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import crypto from 'crypto';
 import { verifyTurnstile } from '@/lib/turnstile';
+import { hashPassword } from '@/lib/password';
 
 export async function POST(req: NextRequest) {
   try {
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
     const username = `${emailPrefix}_${randomSuffix}`;
 
-    const passwordHash = crypto.createHash('sha256').update(password).digest('hex');
+    const passwordHash = hashPassword(password);
 
     const [result]: any = await pool.execute(
       'INSERT INTO users (username, email, password_hash, fullname) VALUES (?, ?, ?, ?)',

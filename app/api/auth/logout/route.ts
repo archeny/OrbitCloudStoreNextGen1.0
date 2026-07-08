@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { pool } from '@/lib/db';
+import { decryptCookie } from '@/lib/cookie-crypto';
 
 export async function GET(req: NextRequest) {
   const cookieStore = await cookies();
@@ -9,12 +10,15 @@ export async function GET(req: NextRequest) {
 
   if (sessionCookie) {
     try {
-      const parsed = JSON.parse(sessionCookie);
-      if (parsed.session_token) {
-        await pool.execute(
-          'UPDATE user_sessions SET is_active = 0 WHERE session_token = ?',
-          [parsed.session_token]
-        );
+      const decrypted = decryptCookie(sessionCookie);
+      if (decrypted) {
+        const parsed = JSON.parse(decrypted);
+        if (parsed.session_token) {
+          await pool.execute(
+            'UPDATE user_sessions SET is_active = 0 WHERE session_token = ?',
+            [parsed.session_token]
+          );
+        }
       }
     } catch (e) {}
   }

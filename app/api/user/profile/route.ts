@@ -4,6 +4,7 @@ import { pool } from '@/lib/db';
 import { initDb } from '@/lib/db-init';
 import { getAuthenticatedUser } from '@/lib/auth';
 import crypto from 'crypto';
+import { hashPassword, verifyPassword } from '@/lib/password';
 
 export async function GET(req: NextRequest) {
   try {
@@ -45,14 +46,10 @@ export async function GET(req: NextRequest) {
 
         if (analysis.toUpperCase().includes('STATUS: REJECTED')) {
           isApproved = false;
-          const marker = 'STATUS: REJECTED';
-          rejectReason = analysis.substring(analysis.toUpperCase().indexOf(marker) + marker.length).trim();
-          if (!rejectReason) {
-            rejectReason = 'Data profil Anda ditolak oleh sistem audit AI.';
-          }
+          rejectReason = 'Data profil tidak memenuhi kriteria kelayakan dan standar kepatuhan sistem audit keamanan kami. Pastikan data yang dimasukkan akurat, lengkap, dan sah.';
         } else if (analysis.toUpperCase().includes('REJECTED') || analysis.toUpperCase().includes('TIDAK VALID') || analysis.toUpperCase().includes('PALSU')) {
           isApproved = false;
-          rejectReason = 'Data Anda terdeteksi tidak valid oleh sistem audit AI.';
+          rejectReason = 'Data profil tidak memenuhi kriteria kelayakan dan standar kepatuhan sistem audit keamanan kami. Pastikan data yang dimasukkan akurat, lengkap, dan sah.';
         }
 
         const newStatus = isApproved ? 'approved' : 'rejected';
@@ -70,7 +67,7 @@ export async function GET(req: NextRequest) {
           const notifTitle = isApproved ? 'Verifikasi Akun Berhasil!' : 'Verifikasi Akun Ditolak';
           const notifMessage = isApproved 
             ? 'Selamat! Akun Anda telah berhasil diverifikasi secara penuh oleh Sistem Audit AI Haiku. Seluruh akses transaksi, top-up, dan penyewaan server kini aktif.'
-            : `Verifikasi akun Anda ditolak dengan alasan: ${rejectReason}. Silakan ajukan ulang dengan data yang benar di halaman Status Account.`;
+            : `Verifikasi akun Anda ditolak karena data profil tidak memenuhi kriteria kelayakan dan standar kepatuhan sistem audit keamanan kami. Silakan ajukan ulang dengan data yang benar di halaman Status Account.`;
           
           await connection.execute(
             'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
@@ -139,11 +136,11 @@ export async function POST(req: NextRequest) {
       if (!currentPassword) {
         return NextResponse.json({ error: 'Password saat ini diperlukan untuk mengubah password baru.' }, { status: 400 });
       }
-      const hashedCurrent = crypto.createHash('sha256').update(currentPassword).digest('hex');
-      if (hashedCurrent !== user.password_hash) {
+      const isMatch = verifyPassword(currentPassword, user.password_hash);
+      if (!isMatch) {
         return NextResponse.json({ error: 'Password saat ini salah.' }, { status: 400 });
       }
-      passwordHash = crypto.createHash('sha256').update(newPassword).digest('hex');
+      passwordHash = hashPassword(newPassword);
     }
 
     const isPasswordChanged = !!newPassword;

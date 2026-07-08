@@ -5,6 +5,47 @@ import { initDb } from '@/lib/db-init';
 import { getAuthenticatedUser } from '@/lib/auth';
 import { sendVerificationEmail } from '@/lib/gmail';
 
+function maskName(name: string): string {
+  if (!name) return '';
+  return name.split(' ').map(part => {
+    if (part.length <= 2) return part[0] + '*';
+    return part[0] + '*'.repeat(part.length - 2) + part[part.length - 1];
+  }).join(' ');
+}
+
+function maskNik(nikStr: string): string {
+  if (!nikStr) return '';
+  const trimmed = nikStr.trim();
+  if (trimmed.length !== 16) return 'Invalid';
+  return trimmed.substring(0, 6) + '*'.repeat(10);
+}
+
+function maskPhone(phoneStr: string): string {
+  if (!phoneStr) return '';
+  const cleaned = phoneStr.trim().replace(/[^0-9+]/g, '');
+  if (cleaned.length < 4) return 'Invalid';
+  return cleaned.substring(0, 4) + '*'.repeat(cleaned.length - 4);
+}
+
+function maskEmail(emailStr: string): string {
+  if (!emailStr) return '';
+  const parts = emailStr.split('@');
+  if (parts.length !== 2) return 'Invalid';
+  const local = parts[0];
+  const domain = parts[1];
+  if (local.length <= 2) return local[0] + '*@' + domain;
+  return local[0] + '*'.repeat(local.length - 2) + local[local.length - 1] + '@' + domain;
+}
+
+function maskAddress(addressStr: string): string {
+  if (!addressStr) return '';
+  return addressStr.split(' ').map(word => {
+    if (word.length <= 2) return word;
+    if (/^\d+$/.test(word)) return '*'.repeat(word.length);
+    return word[0] + '*'.repeat(word.length - 2) + word[word.length - 1];
+  }).join(' ');
+}
+
 export async function POST(req: NextRequest) {
   try {
     await initDb();
@@ -44,7 +85,7 @@ export async function POST(req: NextRequest) {
     }
 
     const [userRows]: any = await pool.execute(
-      'SELECT id, email FROM users WHERE id = ?',
+      'SELECT id, email, otp_last_sent_at FROM users WHERE id = ?',
       [userId]
     );
 
@@ -53,6 +94,13 @@ export async function POST(req: NextRequest) {
     }
 
     const user = userRows[0];
+
+    if (user.otp_last_sent_at && Date.now() - Number(user.otp_last_sent_at) < 60000) {
+      const secondsLeft = Math.ceil((60000 - (Date.now() - Number(user.otp_last_sent_at))) / 1000);
+      return NextResponse.json({
+        error: `Silakan tunggu ${secondsLeft} detik sebelum mengirimkan kembali kode verifikasi.`
+      }, { status: 429 });
+    }
 
     if (email.toLowerCase() !== user.email.toLowerCase()) {
       const [emailCheck]: any = await pool.execute(
@@ -64,7 +112,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const prompt = `You must evaluate if the following Indonesian user registration/verification data is valid and legitimate.You act as "Sistem Audit AI Haiku", a highly professional and strict identity verification assistant for Orbit Cloud. Your report must be written in formal Indonesian with high-class professional business tone.Audit Criteria:1. Nama Lengkap (Full Name) "${fullname}" must look like a real human name. No gibberish, dummy words (like 'asdf', 'test', 'qwerty', 'coba', 'user', 'unknown', etc.), or random letters.2. NIK (Nomor Induk Kependudukan) "${nik}" must be exactly 16 numeric digits and cannot be obvious fake/dummy sequences (like 1234567890123456, 1111111111111111, 9999999999999999, etc.).3. Alamat (Address) "${address}" must be a plausible real Indonesian address. It cannot be random characters, placeholder words, or single short words like 'jalan' or 'rumah'.4. Kota "${city}" and Provinsi "${province}" must be valid Indonesian administrative regions.5. Pekerjaan (Occupation) "${occupation}" and Alasan Penggunaan (Purpose) "${purpose}" must be rational, formal, and matching. No lazy keywords, gibberish, or placeholders.6. Nomor HP/WhatsApp "${phone}" must be a valid Indonesian mobile number format.Your Output Requirements:1. If any criteria fail or seem suspicious, you MUST start your response with 'STATUS: REJECTED'. On the next lines, provide an extremely professional, formal, and comprehensive Audit Report in Indonesian. You must list exactly what checks were conducted, what specific error or anomaly was found, why it violates Orbit Cloud's verification policy, and what the user needs to correct. Avoid casual language.2. If all criteria pass, start your response with 'STATUS: APPROVED'. On the next lines, write a professional validation statement acknowledging that all identity checks have been successfully cleared and the account is ready for production deployment.Do NOT mention any external AI models (like "Claude-3.5-Haiku" or "Anthropic"). Always refer to yourself as "Sistem Audit AI Haiku".User Data to Evaluate:- Nama Lengkap: ${fullname}- NIK: ${nik}- Provinsi: ${province}- Kota/Kabupaten: ${city}- Alamat Lengkap: ${address}- Nomor HP/WhatsApp: ${phone}- Pekerjaan: ${occupation}- Alasan Penggunaan: ${purpose}- Email Aktif: ${email}`;
+    const maskedFullname = maskName(fullname);
+    const maskedNikValue = maskNik(nik);
+    const maskedAddressValue = maskAddress(address);
+    const maskedPhoneValue = maskPhone(phone);
+    const maskedEmailValue = maskEmail(email);
+
+    const prompt = `You must evaluate if the following Indonesian user registration/verification data is valid and legitimate.You act as "Sistem Audit AI Haiku", a highly professional and strict identity verification assistant for Orbit Cloud. Your report must be written in formal Indonesian with high-class professional business tone.Audit Criteria:1. Nama Lengkap (Full Name) "${maskedFullname}" must look like a real human name structure. No raw gibberish or completely random characters.2. NIK (Nomor Induk Kependudukan) "${maskedNikValue}" must be exactly 16 characters in structured format, and cannot be obvious fake/dummy sequences (like 1234567890123456, 1111111111111111, etc.).3. Alamat (Address) "${maskedAddressValue}" must show a plausible Indonesian address structure. It cannot be random characters, generic placeholders, or single short words like 'jalan' or 'rumah'.4. Kota "${city}" and Provinsi "${province}" must be valid Indonesian administrative regions.5. Pekerjaan (Occupation) "${occupation}" and Alasan Penggunaan (Purpose) "${purpose}" must be rational, formal, and matching. No lazy keywords, gibberish, or placeholders.6. Nomor HP/WhatsApp "${maskedPhoneValue}" must show a valid Indonesian mobile number format structure.Your Output Requirements:1. If any criteria fail or seem suspicious, you MUST start your response with 'STATUS: REJECTED'. On the next lines, provide an extremely professional, formal, and comprehensive Audit Report in Indonesian. You must list exactly what checks were conducted, what specific error or anomaly was found, why it violates Orbit Cloud's verification policy, and what the user needs to correct. Avoid casual language.2. If all criteria pass, start your response with 'STATUS: APPROVED'. On the next lines, write a professional validation statement acknowledging that all identity checks have been successfully cleared and the account is ready for production deployment.Do NOT mention any external AI models (like "Claude-3.5-Haiku" or "Anthropic"). Always refer to yourself as "Sistem Audit AI Haiku".User Data to Evaluate:- Nama Lengkap: ${maskedFullname}- NIK: ${maskedNikValue}- Provinsi: ${province}- Kota/Kabupaten: ${city}- Alamat Lengkap: ${maskedAddressValue}- Nomor HP/WhatsApp: ${maskedPhoneValue}- Pekerjaan: ${occupation}- Alasan Penggunaan: ${purpose}- Email Aktif: ${maskedEmailValue}`;
 
     let aiText = '';
     try {
@@ -114,7 +168,7 @@ export async function POST(req: NextRequest) {
 
     if (isRejected) {
       return NextResponse.json({ 
-         error: `Verifikasi AI Ditolak: ${rejectReason}`
+         error: `Verifikasi Ditolak: Data profil tidak memenuhi kriteria kelayakan dan standar kepatuhan sistem audit keamanan kami. Pastikan data yang dimasukkan akurat, lengkap, dan sah.`
       }, { status: 400 });
     }
 
@@ -134,9 +188,10 @@ export async function POST(req: NextRequest) {
          verification_analysis = ?,
          email = ?, 
          verification_code = ?, 
-         verification_code_expires = ?
+         verification_code_expires = ?,
+         otp_last_sent_at = ?
         WHERE id = ?`,
-      [fullname, nik, province, city, address, phone, occupation, purpose, cleanText, email, code, expiresAt, userId]
+      [fullname, nik, province, city, address, phone, occupation, purpose, cleanText, email, code, expiresAt, Date.now(), userId]
     );
 
     const emailResult = await sendVerificationEmail(email, code, fullname);

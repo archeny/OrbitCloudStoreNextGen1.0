@@ -5,6 +5,47 @@ import { initDb } from '@/lib/db-init';
 import { getAuthenticatedUser } from '@/lib/auth';
 import { sendVerificationResultEmail } from '@/lib/gmail';
 
+function maskName(name: string): string {
+  if (!name) return '';
+  return name.split(' ').map(part => {
+    if (part.length <= 2) return part[0] + '*';
+    return part[0] + '*'.repeat(part.length - 2) + part[part.length - 1];
+  }).join(' ');
+}
+
+function maskNik(nikStr: string): string {
+  if (!nikStr) return '';
+  const trimmed = nikStr.trim();
+  if (trimmed.length !== 16) return 'Invalid';
+  return trimmed.substring(0, 6) + '*'.repeat(10);
+}
+
+function maskPhone(phoneStr: string): string {
+  if (!phoneStr) return '';
+  const cleaned = phoneStr.trim().replace(/[^0-9+]/g, '');
+  if (cleaned.length < 4) return 'Invalid';
+  return cleaned.substring(0, 4) + '*'.repeat(cleaned.length - 4);
+}
+
+function maskEmail(emailStr: string): string {
+  if (!emailStr) return '';
+  const parts = emailStr.split('@');
+  if (parts.length !== 2) return 'Invalid';
+  const local = parts[0];
+  const domain = parts[1];
+  if (local.length <= 2) return local[0] + '*@' + domain;
+  return local[0] + '*'.repeat(local.length - 2) + local[local.length - 1] + '@' + domain;
+}
+
+function maskAddress(addressStr: string): string {
+  if (!addressStr) return '';
+  return addressStr.split(' ').map(word => {
+    if (word.length <= 2) return word;
+    if (/^\d+$/.test(word)) return '*'.repeat(word.length);
+    return word[0] + '*'.repeat(word.length - 2) + word[word.length - 1];
+  }).join(' ');
+}
+
 export async function POST(req: NextRequest) {
   try {
     await initDb();
@@ -43,6 +84,12 @@ export async function POST(req: NextRequest) {
     let isVp = false;
 
     try {
+      const maskedFullname = maskName(user.fullname || '');
+      const maskedNikValue = maskNik(user.nik || '');
+      const maskedAddressValue = maskAddress(user.address || '');
+      const maskedPhoneValue = maskPhone(user.phone || '');
+      const maskedEmailValue = maskEmail(user.email || '');
+
       const prompt = `Anda adalah "Sistem Audit AI Haiku", asisten audit identitas internal yang super ketat dan profesional untuk platform cloud VPS "Orbit Cloud".
 Tugas Anda adalah memeriksa secara ketat apakah data profil pengguna berikut BENAR-BENAR LENGKAP dan VALID untuk seorang pengguna professional cloud server (bukan data fiktif, data testing, data dummy, atau tidak masuk akal).
 
@@ -61,15 +108,15 @@ Your Output Requirements:
 Do NOT mention any external AI models (like "Claude-3.5-Haiku" or "Anthropic"). Always refer to yourself as "Sistem Audit AI Haiku".
 
 User Data to Evaluate:
-- Nama Lengkap: ${user.fullname || ''}
-- NIK: ${user.nik || ''}
+- Nama Lengkap: ${maskedFullname}
+- NIK: ${maskedNikValue}
 - Provinsi: ${user.province || ''}
 - Kota/Kabupaten: ${user.city || ''}
-- Alamat Lengkap: ${user.address || ''}
-- Nomor HP/WhatsApp: ${user.phone || ''}
+- Alamat Lengkap: ${maskedAddressValue}
+- Nomor HP/WhatsApp: ${maskedPhoneValue}
 - Pekerjaan: ${user.occupation || ''}
 - Alasan Penggunaan: ${user.purpose || ''}
-- Email Aktif: ${user.email || ''}`;
+- Email Aktif: ${maskedEmailValue}`;
 
       const aiResponse = await fetch('https://stenly.org/api/overchat', {
         method: 'POST',
@@ -133,6 +180,7 @@ User Data to Evaluate:
 
     if (auditStatus === 'REJECTED') {
       const dbReason = `[BLOKIR AUDIT AI - DATA TIDAK LENGKAP] ${rejectReason}`;
+      const publicReason = 'Data profil tidak memenuhi standar kepatuhan verifikasi keamanan berkala.';
       
       const connection = await pool.getConnection();
       try {
@@ -144,7 +192,7 @@ User Data to Evaluate:
         );
 
         const notifTitle = 'Peringatan Audit Keamanan AI: Akun Ditangguhkan';
-        const notifMessage = `Akun Anda telah ditangguhkan sementara oleh Sistem Audit AI Haiku karena data profil terdeteksi tidak lengkap atau tidak valid. Alasan: ${rejectReason}. Silakan masuk ke halaman Status Account untuk memperbarui dengan data yang lengkap dan sah.`;
+        const notifMessage = 'Akun Anda telah ditangguhkan sementara karena data profil terdeteksi tidak memenuhi kriteria kelayakan dan standar kepatuhan verifikasi keamanan berkala kami. Silakan masuk ke halaman Status Account untuk memperbarui dengan data yang lengkap, benar, dan sah.';
         
         await connection.execute(
           'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
@@ -160,7 +208,7 @@ User Data to Evaluate:
       }
 
       try {
-        await sendVerificationResultEmail(user.email, user.fullname, 'rejected', rejectReason);
+        await sendVerificationResultEmail(user.email, user.fullname, 'rejected', publicReason);
       } catch (emailErr) {
         console.error(emailErr);
       }
@@ -173,7 +221,7 @@ User Data to Evaluate:
       return NextResponse.json({
         success: true,
         status: 'REJECTED',
-        reason: rejectReason,
+        reason: publicReason,
         user: updatedRows[0]
       });
     }

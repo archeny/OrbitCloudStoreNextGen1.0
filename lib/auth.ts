@@ -1,6 +1,7 @@
 /* by Stenly */
 import { cookies } from 'next/headers';
 import { pool } from './db';
+import { decryptCookie } from './cookie-crypto';
 
 export async function getAuthenticatedUser() {
   try {
@@ -9,7 +10,11 @@ export async function getAuthenticatedUser() {
     if (!sessionCookie) {
       return null;
     }
-    const parsed = JSON.parse(sessionCookie);
+    const decrypted = decryptCookie(sessionCookie);
+    if (!decrypted) {
+      return null;
+    }
+    const parsed = JSON.parse(decrypted);
     if (!parsed.id || !parsed.session_token) {
       return null;
     }

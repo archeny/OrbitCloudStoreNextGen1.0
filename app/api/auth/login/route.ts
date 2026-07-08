@@ -5,6 +5,8 @@ import crypto from 'crypto';
 import { cookies } from 'next/headers';
 import { sendLoginVerificationEmail } from '@/lib/gmail';
 import { verifyTurnstile } from '@/lib/turnstile';
+import { encryptCookie } from '@/lib/cookie-crypto';
+import { hashPassword, verifyPassword } from '@/lib/password';
 
 function parseUserAgent(ua: string): string {
   const lowercase = ua.toLowerCase();
@@ -127,14 +129,16 @@ Aturan kriteria:
   }
 
   const cookieStore = await cookies();
-  cookieStore.set('session_user', JSON.stringify({
+  const sessionPayload = JSON.stringify({
     id: user.id,
     username: user.username,
     email: user.email,
     fullname: user.fullname,
     role: user.role,
     session_token: sessionToken
-  }), {
+  });
+  const encryptedPayload = encryptCookie(sessionPayload);
+  cookieStore.set('session_user', encryptedPayload, {
     path: '/',
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
@@ -170,7 +174,7 @@ export async function POST(req: NextRequest) {
 
     if (code && userId) {
       const [rows]: any = await pool.execute(
-        'SELECT id, username, email, fullname, role, verified, verification_code, verification_code_expires FROM users WHERE id = ?',
+        'SELECT id, username, email, fullname, role, verified, verification_code, verification_code_expires, otp_attempts, otp_lockout_until FROM users WHERE id = ?',
         [userId]
       );
 
@@ -183,9 +187,10 @@ export async function POST(req: NextRequest) {
 
       const user = rows[0];
 
-      if (!user.verification_code || user.verification_code !== code) {
+      if (user.otp_lockout_until && Date.now() < Number(user.otp_lockout_until)) {
+        const secondsLeft = Math.ceil((Number(user.otp_lockout_until) - Date.now()) / 1000);
         return NextResponse.json(
-          { error: 'Kode verifikasi salah atau tidak valid.' },
+          { error: `Batas percobaan terlampaui. Silakan coba lagi dalam ${secondsLeft} detik.` },
           { status: 400 }
         );
       }
@@ -197,8 +202,32 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      if (!user.verification_code || user.verification_code !== code) {
+        const nextAttempts = (user.otp_attempts || 0) + 1;
+        if (nextAttempts >= 5) {
+          const lockoutTime = Date.now() + 5 * 60 * 1000;
+          await pool.execute(
+            'UPDATE users SET otp_attempts = ?, otp_lockout_until = ? WHERE id = ?',
+            [nextAttempts, lockoutTime, userId]
+          );
+          return NextResponse.json(
+            { error: 'Terlalu banyak percobaan salah. Akses verifikasi dikunci selama 5 menit.' },
+            { status: 400 }
+          );
+        } else {
+          await pool.execute(
+            'UPDATE users SET otp_attempts = ? WHERE id = ?',
+            [nextAttempts, userId]
+          );
+          return NextResponse.json(
+            { error: `Kode verifikasi salah. Sisa percobaan: ${5 - nextAttempts}.` },
+            { status: 400 }
+          );
+        }
+      }
+
       await pool.execute(
-        'UPDATE users SET verification_code = NULL, verification_code_expires = NULL WHERE id = ?',
+        'UPDATE users SET verification_code = NULL, verification_code_expires = NULL, otp_attempts = 0, otp_lockout_until = NULL WHERE id = ?',
         [userId]
       );
 
@@ -213,11 +242,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const passwordHash = crypto.createHash('sha256').update(password).digest('hex');
-
     const [rows]: any = await pool.execute(
-      'SELECT id, username, email, fullname, role, verified FROM users WHERE email = ? AND password_hash = ?',
-      [email, passwordHash]
+      'SELECT id, username, email, fullname, role, verified, password_hash, otp_last_sent_at FROM users WHERE email = ?',
+      [email]
     );
 
     if (!rows || rows.length === 0) {
@@ -229,13 +256,39 @@ export async function POST(req: NextRequest) {
 
     const user = rows[0];
 
+    const isMatch = verifyPassword(password, user.password_hash);
+    if (!isMatch) {
+      return NextResponse.json(
+        { error: 'Email atau password salah.' },
+        { status: 401 }
+      );
+    }
+
+    if (!user.password_hash.startsWith('pbkdf2:')) {
+      const secureHash = hashPassword(password);
+      await pool.execute(
+        'UPDATE users SET password_hash = ? WHERE id = ?',
+        [secureHash, user.id]
+      );
+    }
+
     if (user.verified === 1) {
+      const isCooldownActive = user.otp_last_sent_at && (Date.now() - Number(user.otp_last_sent_at) < 60000);
+      
+      if (isCooldownActive) {
+        const secondsLeft = Math.ceil((60000 - (Date.now() - Number(user.otp_last_sent_at))) / 1000);
+        return NextResponse.json(
+          { error: `Silakan tunggu ${secondsLeft} detik sebelum meminta kode baru.` },
+          { status: 429 }
+        );
+      }
+
       const generatedCode = Math.floor(100000 + Math.random() * 900000).toString();
       const expiresAt = Date.now() + 10 * 60 * 1000;
 
       await pool.execute(
-        'UPDATE users SET verification_code = ?, verification_code_expires = ? WHERE id = ?',
-        [generatedCode, expiresAt, user.id]
+        'UPDATE users SET verification_code = ?, verification_code_expires = ?, otp_last_sent_at = ? WHERE id = ?',
+        [generatedCode, expiresAt, Date.now(), user.id]
       );
 
       const emailResult = await sendLoginVerificationEmail(user.email, generatedCode, user.fullname);
