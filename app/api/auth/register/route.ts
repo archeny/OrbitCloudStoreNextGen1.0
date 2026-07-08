@@ -4,9 +4,11 @@ import { pool } from '@/lib/db';
 import crypto from 'crypto';
 import { verifyTurnstile } from '@/lib/turnstile';
 import { hashPassword } from '@/lib/password';
+import { initDb } from '@/lib/db-init';
 
 export async function POST(req: NextRequest) {
   try {
+    await initDb();
     const { fullname, email, password, turnstileToken } = await req.json();
 
     if (!turnstileToken) {

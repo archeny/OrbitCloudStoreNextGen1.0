@@ -7,6 +7,7 @@ import { sendLoginVerificationEmail } from '@/lib/gmail';
 import { verifyTurnstile } from '@/lib/turnstile';
 import { encryptCookie } from '@/lib/cookie-crypto';
 import { hashPassword, verifyPassword } from '@/lib/password';
+import { initDb } from '@/lib/db-init';
 
 function parseUserAgent(ua: string): string {
   const lowercase = ua.toLowerCase();
@@ -153,6 +154,7 @@ Aturan kriteria:
 
 export async function POST(req: NextRequest) {
   try {
+    await initDb();
     const body = await req.json();
     const { email, password, code, userId, turnstileToken } = body;
 
@@ -243,7 +245,7 @@ export async function POST(req: NextRequest) {
     }
 
     const [rows]: any = await pool.execute(
-      'SELECT id, username, email, fullname, role, verified, password_hash, otp_last_sent_at FROM users WHERE email = ?',
+      'SELECT id, username, email, fullname, role, verified, password_hash, otp_last_sent_at, otp_attempts, otp_lockout_until FROM users WHERE email = ?',
       [email]
     );
 
@@ -256,11 +258,43 @@ export async function POST(req: NextRequest) {
 
     const user = rows[0];
 
+    if (user.otp_lockout_until && Date.now() < Number(user.otp_lockout_until)) {
+      const secondsLeft = Math.ceil((Number(user.otp_lockout_until) - Date.now()) / 1000);
+      return NextResponse.json(
+        { error: `Terlalu banyak percobaan salah. Silakan coba lagi dalam ${secondsLeft} detik.` },
+        { status: 400 }
+      );
+    }
+
     const isMatch = verifyPassword(password, user.password_hash);
     if (!isMatch) {
-      return NextResponse.json(
-        { error: 'Email atau password salah.' },
-        { status: 401 }
+      const nextAttempts = (user.otp_attempts || 0) + 1;
+      if (nextAttempts >= 5) {
+        const lockoutTime = Date.now() + 5 * 60 * 1000;
+        await pool.execute(
+          'UPDATE users SET otp_attempts = ?, otp_lockout_until = ? WHERE id = ?',
+          [nextAttempts, lockoutTime, user.id]
+        );
+        return NextResponse.json(
+          { error: 'Terlalu banyak percobaan salah. Akun Anda dikunci sementara selama 5 menit.' },
+          { status: 400 }
+        );
+      } else {
+        await pool.execute(
+          'UPDATE users SET otp_attempts = ? WHERE id = ?',
+          [nextAttempts, user.id]
+        );
+        return NextResponse.json(
+          { error: `Email atau password salah. Sisa percobaan: ${5 - nextAttempts}.` },
+          { status: 401 }
+        );
+      }
+    }
+
+    if ((user.otp_attempts || 0) > 0 || user.otp_lockout_until !== null) {
+      await pool.execute(
+        'UPDATE users SET otp_attempts = 0, otp_lockout_until = NULL WHERE id = ?',
+        [user.id]
       );
     }
 
