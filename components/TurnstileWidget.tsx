@@ -8,7 +8,15 @@ interface TurnstileWidgetProps {
 
 export default function TurnstileWidget({ onVerify }: TurnstileWidgetProps) {
   const [siteKey, setSiteKey] = useState<string>('');
+  const [mounted, setMounted] = useState(false);
   const turnstileContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      setMounted(true);
+    }, 0);
+    return () => clearTimeout(handle);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -86,6 +94,14 @@ export default function TurnstileWidget({ onVerify }: TurnstileWidgetProps) {
       }
     };
   }, [siteKey, onVerify]);
+
+  if (!mounted) {
+    return (
+      <div className="w-full flex justify-center py-1 select-none">
+        <div className="cf-turnstile"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full flex justify-center py-1 select-none">
