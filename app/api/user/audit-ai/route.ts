@@ -84,11 +84,11 @@ export async function POST(req: NextRequest) {
     let isVp = false;
 
     try {
-      const maskedFullname = maskName(user.fullname || '');
-      const maskedNikValue = maskNik(user.nik || '');
-      const maskedAddressValue = maskAddress(user.address || '');
-      const maskedPhoneValue = maskPhone(user.phone || '');
-      const maskedEmailValue = maskEmail(user.email || '');
+      const maskedFullname = user.fullname || '';
+      const maskedNikValue = user.nik || '';
+      const maskedAddressValue = user.address || '';
+      const maskedPhoneValue = user.phone || '';
+      const maskedEmailValue = user.email || '';
 
       const prompt = `Anda adalah "Sistem Audit AI Haiku", asisten audit identitas internal yang super ketat dan profesional untuk platform cloud VPS "Orbit Cloud".
 Tugas Anda adalah memeriksa secara ketat apakah data profil pengguna berikut BENAR-BENAR LENGKAP dan VALID untuk seorang pengguna professional cloud server (bukan data fiktif, data testing, data dummy, atau tidak masuk akal).
