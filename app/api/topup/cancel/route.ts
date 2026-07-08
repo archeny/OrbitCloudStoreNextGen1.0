@@ -1,6 +1,8 @@
+/* by Stenly */
 import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { initDb } from '@/lib/db-init';
+import { getAuthenticatedUser } from '@/lib/auth';
 import fs from 'fs/promises';
 import path from 'path';
 
@@ -16,7 +18,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Find the local transaction
+    const sessionUser = await getAuthenticatedUser();
+    if (!sessionUser || sessionUser.id !== Number(userId)) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const [rows]: any = await pool.execute(
       'SELECT id, user_id, amount, status, created_at FROM topups WHERE order_id = ? AND user_id = ?',
       [orderId, userId]
@@ -31,10 +37,9 @@ export async function POST(req: NextRequest) {
 
     const tx = rows[0];
 
-    // Prevent immediate cancellation (must wait at least 60 seconds / 1 minute)
     const createdAt = new Date(tx.created_at).getTime();
     const elapsedMs = Date.now() - createdAt;
-    const cooldownMs = 60000; // 60 seconds
+    const cooldownMs = 60000;
     if (elapsedMs < cooldownMs) {
       const remainingSeconds = Math.ceil((cooldownMs - elapsedMs) / 1000);
       return NextResponse.json(
@@ -43,7 +48,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // If already cancelled or completed, error out
     if (tx.status === 'completed') {
       return NextResponse.json(
         { error: 'Transaksi sudah sukses dan tidak dapat dibatalkan.' },
@@ -51,7 +55,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Read config-pakasir.json
     let config;
     try {
       const configPath = path.resolve(process.cwd(), 'config-pakasir.json');
@@ -66,7 +69,6 @@ export async function POST(req: NextRequest) {
 
     const { api_key, project_slug } = config;
 
-    // Call Pakasir Cancel API
     try {
       await fetch('https://app.pakasir.com/api/transactioncancel', {
         method: 'POST',
@@ -81,11 +83,9 @@ export async function POST(req: NextRequest) {
         }),
       });
     } catch (apiErr) {
-      console.error('Error calling Pakasir cancel API:', apiErr);
-      // We still update local DB to unblock user even if Pakasir is unreachable or has already cancelled it
+      console.error(apiErr);
     }
 
-    // Update state to 'cancelled' locally
     await pool.execute(
       "UPDATE topups SET status = 'cancelled' WHERE order_id = ?",
       [orderId]
@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
         ]
       );
     } catch (notifErr) {
-      console.error('Failed to log topup cancel notification:', notifErr);
+      console.error(notifErr);
     }
 
     return NextResponse.json({

@@ -1,9 +1,14 @@
+/* by Stenly */
 import { NextRequest, NextResponse } from 'next/server';
+import { pool } from '@/lib/db';
+import { initDb } from '@/lib/db-init';
+import { getAuthenticatedUser } from '@/lib/auth';
 import fs from 'fs/promises';
 import path from 'path';
 
 export async function POST(req: NextRequest) {
   try {
+    await initDb();
     const { orderId, amount } = await req.json();
 
     if (!orderId || !amount) {
@@ -13,7 +18,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Read config-pakasir.json
+    const sessionUser = await getAuthenticatedUser();
+    if (!sessionUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const [rows]: any = await pool.execute(
+      'SELECT user_id FROM topups WHERE order_id = ?',
+      [orderId]
+    );
+    if (!rows || rows.length === 0 || rows[0].user_id !== sessionUser.id) {
+      return NextResponse.json({ error: 'Unauthorized or Transaction not found' }, { status: 401 });
+    }
+
     let config;
     try {
       const configPath = path.resolve(process.cwd(), 'config-pakasir.json');
@@ -28,7 +45,6 @@ export async function POST(req: NextRequest) {
 
     const { api_key, project_slug } = config;
 
-    // Send simulation request to Pakasir
     const response = await fetch('https://app.pakasir.com/api/paymentsimulation', {
       method: 'POST',
       headers: {

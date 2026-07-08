@@ -1,10 +1,11 @@
+/* by Stenly */
 import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { initDb } from '@/lib/db-init';
+import { getAuthenticatedUser } from '@/lib/auth';
 import fs from 'fs/promises';
 import path from 'path';
 
-// Global in-memory map to store last request times for basic spam prevention
 const lastRequestTimes = new Map<number, number>();
 
 export async function POST(req: NextRequest) {
@@ -19,12 +20,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const uId = Number(userId);
+    const sessionUser = await getAuthenticatedUser();
+    if (!sessionUser || sessionUser.id !== Number(userId)) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
 
-    // 1. Rate Limiting Check (Spam Prevention)
+    const uId = Number(userId);
     const now = Date.now();
     const lastRequest = lastRequestTimes.get(uId);
-    if (lastRequest && now - lastRequest < 5000) { // 5 seconds cooldown
+    if (lastRequest && now - lastRequest < 5000) {
       return NextResponse.json(
         { error: 'Mohon tunggu beberapa detik sebelum mengajukan top-up baru.' },
         { status: 429 }
@@ -32,8 +36,6 @@ export async function POST(req: NextRequest) {
     }
     lastRequestTimes.set(uId, now);
 
-    // 2. Active Pending Transaction Check
-    // We check if this user has any active pending transactions
     const [pendingTxs]: any = await pool.execute(
       "SELECT order_id, amount, fee, total_payment, qr_string, created_at FROM topups WHERE user_id = ? AND status = 'pending' LIMIT 1",
       [uId]
@@ -41,11 +43,10 @@ export async function POST(req: NextRequest) {
 
     if (pendingTxs && pendingTxs.length > 0) {
       const tx = pendingTxs[0];
-      const expiryMs = 15 * 60 * 1000; // 15 mins expiry
+      const expiryMs = 15 * 60 * 1000;
       const expiredAtTime = new Date(tx.created_at).getTime() + expiryMs;
       
       if (Date.now() > expiredAtTime) {
-        // Mark as expired in DB
         await pool.execute(
           "UPDATE topups SET status = 'expired' WHERE order_id = ?",
           [tx.order_id]
@@ -68,7 +69,6 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Read config-pakasir.json
     let config;
     try {
       const configPath = path.resolve(process.cwd(), 'config-pakasir.json');
@@ -89,10 +89,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Generate unique order_id
     const orderId = `INV-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
-    // Call Pakasir API to create QRIS transaction
     const response = await fetch('https://app.pakasir.com/api/transactioncreate/qris', {
       method: 'POST',
       headers: {
@@ -107,7 +105,6 @@ export async function POST(req: NextRequest) {
     });
 
     const data = await response.json();
-
     if (!response.ok || !data.payment) {
       return NextResponse.json(
         { error: data.message || 'Gagal menghubungi payment gateway Pakasir.' },
@@ -117,10 +114,9 @@ export async function POST(req: NextRequest) {
 
     const payment = data.payment;
 
-    // Save transaction to local DB
     await pool.execute(
-      `INSERT INTO topups (user_id, order_id, amount, fee, total_payment, status, payment_method, qr_string) 
-       VALUES (?, ?, ?, ?, ?, 'pending', 'qris', ?)`,
+      `INSERT INTO topups (user_id, order_id, amount, fee, total_payment, status, payment_method, qr_string)
+        VALUES (?, ?, ?, ?, ?, 'pending', 'qris', ?)`,
       [
         userId,
         orderId,
@@ -142,7 +138,7 @@ export async function POST(req: NextRequest) {
         ]
       );
     } catch (notifErr) {
-      console.error('Failed to log topup create notification:', notifErr);
+      console.error(notifErr);
     }
 
     return NextResponse.json({
@@ -158,7 +154,6 @@ export async function POST(req: NextRequest) {
         sandboxMode: config.sandbox_mode || false,
       }
     });
-
   } catch (err: any) {
     return NextResponse.json(
       { error: err.message || 'Terjadi kesalahan internal server.' },
@@ -177,9 +172,13 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'User ID required' }, { status: 400 });
     }
 
+    const sessionUser = await getAuthenticatedUser();
+    if (!sessionUser || sessionUser.id !== Number(userId)) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const uId = Number(userId);
 
-    // Read config-pakasir.json to see if sandbox mode is on
     let config;
     try {
       const configPath = path.resolve(process.cwd(), 'config-pakasir.json');
@@ -196,11 +195,9 @@ export async function GET(req: NextRequest) {
 
     if (pendingTxs && pendingTxs.length > 0) {
       const tx = pendingTxs[0];
-      const expiryMs = 15 * 60 * 1000; // 15 mins
+      const expiryMs = 15 * 60 * 1000;
       const expiredAtTime = new Date(tx.created_at).getTime() + expiryMs;
-
       if (Date.now() > expiredAtTime) {
-        // Mark as expired in DB
         await pool.execute(
           "UPDATE topups SET status = 'expired' WHERE order_id = ?",
           [tx.order_id]
@@ -231,4 +228,3 @@ export async function GET(req: NextRequest) {
     );
   }
 }
-

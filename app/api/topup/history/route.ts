@@ -1,6 +1,8 @@
+/* by Stenly */
 import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { initDb } from '@/lib/db-init';
+import { getAuthenticatedUser } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
   try {
@@ -11,6 +13,11 @@ export async function GET(req: NextRequest) {
 
     if (!userId) {
       return NextResponse.json({ error: 'User ID required' }, { status: 400 });
+    }
+
+    const sessionUser = await getAuthenticatedUser();
+    if (!sessionUser || sessionUser.id !== Number(userId)) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const [rows]: any = await pool.execute(

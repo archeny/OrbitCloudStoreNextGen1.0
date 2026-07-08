@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { initDb } from '@/lib/db-init';
-import { cookies } from 'next/headers';
+import { getAuthenticatedUser } from '@/lib/auth';
 import crypto from 'crypto';
 
 export async function GET(req: NextRequest) {
@@ -16,21 +16,9 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'User ID required' }, { status: 400 });
     }
 
-    const cookieStore = await cookies();
-    const sessionCookie = cookieStore.get('session_user')?.value;
-    if (sessionCookie) {
-      try {
-        const parsed = JSON.parse(sessionCookie);
-        if (parsed.id === Number(userId) && parsed.session_token) {
-          const [sessionRows]: any = await pool.execute(
-            'SELECT is_active FROM user_sessions WHERE session_token = ? AND user_id = ?',
-            [parsed.session_token, parsed.id]
-          );
-          if (sessionRows && sessionRows.length > 0 && sessionRows[0].is_active === 0) {
-            return NextResponse.json({ error: 'Sesi telah dinonaktifkan.', revoked: true }, { status: 401 });
-          }
-        }
-      } catch (e) {}
+    const sessionUser = await getAuthenticatedUser();
+    if (!sessionUser || sessionUser.id !== Number(userId)) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const [rows]: any = await pool.execute(
@@ -46,10 +34,8 @@ export async function GET(req: NextRequest) {
 
     if (user.verification_status === 'pending' && user.verification_submitted_at) {
       const elapsed = Date.now() - Number(user.verification_submitted_at);
-      
       const submittedTime = Number(user.verification_submitted_at);
       const seed = (submittedTime % 1000) + (user.id * 17);
-      // Random duration between 180,000 ms (3 mins) and 300,000 ms (5 mins)
       const requiredDuration = 180000 + (seed % 121) * 1000;
 
       if (elapsed >= requiredDuration) {
@@ -101,7 +87,7 @@ export async function GET(req: NextRequest) {
 
         const { sendVerificationResultEmail } = await import('@/lib/gmail');
         sendVerificationResultEmail(user.email, user.fullname, isApproved ? 'approved' : 'rejected', rejectReason).catch(err => {
-          console.error('Error sending result email:', err);
+          console.error(err);
         });
 
         const [updatedRows]: any = await pool.execute(
@@ -130,6 +116,11 @@ export async function POST(req: NextRequest) {
 
     if (!userId) {
       return NextResponse.json({ error: 'User ID tidak ditemukan.' }, { status: 400 });
+    }
+
+    const sessionUser = await getAuthenticatedUser();
+    if (!sessionUser || sessionUser.id !== Number(userId)) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const [users]: any = await pool.execute(
@@ -187,7 +178,7 @@ export async function POST(req: NextRequest) {
         );
       }
     } catch (notifErr) {
-      console.error('Failed to log profile change notification:', notifErr);
+      console.error(notifErr);
     }
 
     const [updatedUsers]: any = await pool.execute(
@@ -207,4 +198,3 @@ export async function POST(req: NextRequest) {
     );
   }
 }
-

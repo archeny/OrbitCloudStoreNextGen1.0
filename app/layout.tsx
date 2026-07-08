@@ -4,6 +4,7 @@ import { Josefin_Sans, JetBrains_Mono } from 'next/font/google';
 import Script from 'next/script';
 import './globals.css';
 import VpnDetector from '@/components/VpnDetector';
+import CsrfInterceptor from '@/components/CsrfInterceptor';
 
 const josefinSans = Josefin_Sans({
   subsets: ['latin'],
@@ -29,6 +30,7 @@ export default function RootLayout({
   return (
     <html lang="id" className={`${josefinSans.variable} ${jetbrainsMono.variable}`}>
       <body suppressHydrationWarning className="bg-slate-50 text-slate-900 antialiased">
+        <CsrfInterceptor />
         <Script
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6437201730430842"

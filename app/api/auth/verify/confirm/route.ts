@@ -1,7 +1,8 @@
-/* Created by Stenly */
+/* by Stenly */
 import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { initDb } from '@/lib/db-init';
+import { getAuthenticatedUser } from '@/lib/auth';
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,6 +11,11 @@ export async function POST(req: NextRequest) {
 
     if (!userId || !code) {
       return NextResponse.json({ error: 'Data tidak lengkap.' }, { status: 400 });
+    }
+
+    const sessionUser = await getAuthenticatedUser();
+    if (!sessionUser || sessionUser.id !== Number(userId)) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const [userRows]: any = await pool.execute(
@@ -34,12 +40,12 @@ export async function POST(req: NextRequest) {
     const submittedAt = Date.now();
     await pool.execute(
       `UPDATE users SET 
-        verified = 0, 
-        verification_status = 'pending', 
-        verification_submitted_at = ?, 
-        verification_code = NULL, 
-        verification_code_expires = NULL 
-       WHERE id = ?`,
+         verified = 0, 
+         verification_status = 'pending', 
+         verification_submitted_at = ?, 
+         verification_code = NULL, 
+         verification_code_expires = NULL
+        WHERE id = ?`,
       [submittedAt, userId]
     );
 
@@ -54,14 +60,13 @@ export async function POST(req: NextRequest) {
         ]
       );
     } catch (notifErr) {
-      console.error('Failed to log verification confirm notification:', notifErr);
+      console.error(notifErr);
     }
 
     return NextResponse.json({
       success: true,
       message: 'Email berhasil diverifikasi! Akun Anda sedang dalam proses audit AI selama 3-5 menit.'
     });
-
   } catch (err: any) {
     return NextResponse.json(
       { error: err.message || 'Gagal memverifikasi kode.' },
@@ -69,4 +74,3 @@ export async function POST(req: NextRequest) {
     );
   }
 }
-

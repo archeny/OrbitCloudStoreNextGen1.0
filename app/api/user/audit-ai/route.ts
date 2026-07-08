@@ -1,6 +1,8 @@
+/* by Stenly */
 import { NextRequest, NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { initDb } from '@/lib/db-init';
+import { getAuthenticatedUser } from '@/lib/auth';
 import { sendVerificationResultEmail } from '@/lib/gmail';
 
 export async function POST(req: NextRequest) {
@@ -12,7 +14,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'User ID required' }, { status: 400 });
     }
 
-    // Retrieve the user's latest details from the database
+    const sessionUser = await getAuthenticatedUser();
+    if (!sessionUser || sessionUser.id !== Number(userId)) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const [rows]: any = await pool.execute(
       'SELECT id, username, email, fullname, verified, city, address, phone, nik, province, occupation, purpose, verification_status FROM users WHERE id = ?',
       [userId]
@@ -24,7 +30,6 @@ export async function POST(req: NextRequest) {
 
     const user = rows[0];
 
-    // We only audit if the user is currently verified or approved
     if (user.verified !== 1 && user.verification_status !== 'approved') {
       return NextResponse.json({ 
         success: true, 
@@ -37,7 +42,6 @@ export async function POST(req: NextRequest) {
     let rejectReason = '';
     let isVp = false;
 
-    // 1. Call the stenly.org overchat API for the strict AI Audit
     try {
       const prompt = `Anda adalah "Sistem Audit AI Haiku", asisten audit identitas internal yang super ketat dan profesional untuk platform cloud VPS "Orbit Cloud".
 Tugas Anda adalah memeriksa secara ketat apakah data profil pengguna berikut BENAR-BENAR LENGKAP dan VALID untuk seorang pengguna professional cloud server (bukan data fiktif, data testing, data dummy, atau tidak masuk akal).
@@ -88,11 +92,10 @@ User Data to Evaluate:
         rejectReason = parsed || 'Data profil Anda terdeteksi tidak lengkap atau tidak valid oleh Sistem Audit AI Haiku.';
       }
     } catch (aiErr) {
-      console.error('Stenly AI connection error during session audit, falling back to local heuristic checks:', aiErr);
-      isVp = true; // Set flag to run local validation
+      console.error(aiErr);
+      isVp = true;
     }
 
-    // 2. Fallback heuristic checks if the AI API is unavailable
     if (isVp) {
       const fName = (user.fullname || '').toLowerCase();
       const addr = (user.address || '').toLowerCase();
@@ -128,7 +131,6 @@ User Data to Evaluate:
       }
     }
 
-    // 3. Handle REJECTED status (Block account, notify, send email)
     if (auditStatus === 'REJECTED') {
       const dbReason = `[BLOKIR AUDIT AI - DATA TIDAK LENGKAP] ${rejectReason}`;
       
@@ -136,13 +138,11 @@ User Data to Evaluate:
       try {
         await connection.beginTransaction();
 
-        // Demote verification status and update analysis report
         await connection.execute(
           "UPDATE users SET verified = 0, verification_status = 'rejected', verification_analysis = ? WHERE id = ?",
           [dbReason, user.id]
         );
 
-        // Insert in-app warning notification
         const notifTitle = 'Peringatan Audit Keamanan AI: Akun Ditangguhkan';
         const notifMessage = `Akun Anda telah ditangguhkan sementara oleh Sistem Audit AI Haiku karena data profil terdeteksi tidak lengkap atau tidak valid. Alasan: ${rejectReason}. Silakan masuk ke halaman Status Account untuk memperbarui dengan data yang lengkap dan sah.`;
         
@@ -159,14 +159,12 @@ User Data to Evaluate:
         connection.release();
       }
 
-      // Send rejection notification email to user
       try {
         await sendVerificationResultEmail(user.email, user.fullname, 'rejected', rejectReason);
       } catch (emailErr) {
-        console.error('Failed to send AI audit rejection email:', emailErr);
+        console.error(emailErr);
       }
 
-      // Get the updated user details to return
       const [updatedRows]: any = await pool.execute(
         'SELECT id, username, email, fullname, verified, verification_status, verification_analysis FROM users WHERE id = ?',
         [userId]
@@ -187,7 +185,7 @@ User Data to Evaluate:
     });
 
   } catch (err: any) {
-    console.error('Error in AI audit route:', err);
+    console.error(err);
     return NextResponse.json(
       { error: err.message || 'Internal server error' },
       { status: 500 }
