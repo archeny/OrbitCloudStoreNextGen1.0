@@ -18,12 +18,11 @@ export function middleware(req: NextRequest) {
   if (isApi && !isWebhook && ['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
     const originHeader = req.headers.get('origin');
     const refererHeader = req.headers.get('referer');
-    const hostHeader = req.headers.get('host') || '';
 
     if (originHeader) {
       try {
         const originUrl = new URL(originHeader);
-        if (originUrl.host !== hostHeader) {
+        if (originUrl.host !== req.nextUrl.host) {
           return NextResponse.json(
             { error: 'Security violation: Cross-Origin request blocked.' },
             { status: 403 }
@@ -39,7 +38,7 @@ export function middleware(req: NextRequest) {
     else if (refererHeader) {
       try {
         const refererUrl = new URL(refererHeader);
-        if (refererUrl.host !== hostHeader) {
+        if (refererUrl.host !== req.nextUrl.host) {
           return NextResponse.json(
             { error: 'Security violation: Cross-Origin referer blocked.' },
             { status: 403 }
@@ -53,14 +52,17 @@ export function middleware(req: NextRequest) {
       }
     }
 
-    const csrfSecret = req.cookies.get('_csrf_secret')?.value;
-    const csrfHeader = req.headers.get('x-csrf-token');
+    const sessionCookie = req.cookies.get('session_user')?.value;
+    if (sessionCookie) {
+      const csrfSecret = req.cookies.get('_csrf_secret')?.value;
+      const csrfHeader = req.headers.get('x-csrf-token');
 
-    if (!csrfSecret || !csrfHeader || csrfSecret !== csrfHeader) {
-      return NextResponse.json(
-        { error: 'Security violation: Invalid or missing CSRF token' },
-        { status: 403 }
-      );
+      if (!csrfSecret || !csrfHeader || csrfSecret !== csrfHeader) {
+        return NextResponse.json(
+          { error: 'Security violation: Invalid or missing CSRF token' },
+          { status: 403 }
+        );
+      }
     }
   }
 
