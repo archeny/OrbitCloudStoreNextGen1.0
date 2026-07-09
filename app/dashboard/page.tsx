@@ -4,6 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import { 
   Server, 
   MessageSquare, 
@@ -29,14 +30,21 @@ import {
   Home
 } from 'lucide-react';
 
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-jakarta',
+});
+
 const isWhitelistedIsp = (ispName: string): boolean => {
   if (!ispName) return false;
   const name = ispName.toLowerCase();
   
+  // List of major Indonesian residential and mobile carriers, and standard legitimate ISPs
   const trustedKeywords = [
-    'telekomunikasi selular',
+    'telekomunikasi selular', // Telkomsel
     'telkomsel',
-    'telekomunikasi indonesia',
+    'telekomunikasi indonesia', // Telkom / IndiHome / Speedy
     'indihome',
     'indosat',
     'ooredoo',
@@ -50,7 +58,7 @@ const isWhitelistedIsp = (ispName: string): boolean => {
     'tri indonesia',
     'axis',
     'myrepublic',
-    'cyberindo aditama',
+    'cyberindo aditama', // CBN
     'cbn',
     'republic',
     'xl axiata pt',
@@ -114,6 +122,8 @@ export default function DashboardPage() {
         setUser(profileData.user);
         localStorage.setItem('session_user', JSON.stringify(profileData.user));
 
+        // --- Automatic AI Session Audit Trigger ---
+        // If the user is currently verified, run the strict background session completeness check
         if (profileData.user.verified === 1) {
           fetch('/api/user/audit-ai', {
             method: 'POST',
@@ -197,9 +207,11 @@ export default function DashboardPage() {
               loading: false,
             });
 
+            // --- 100% Detected VPN Check Layer ---
             let vpnDetected = false;
             let detectedType = 'VPN / Proxy Connection';
 
+            // 1. IPWho.is security check
             const sec = data.security;
             if (sec && (sec.vpn || sec.proxy || sec.tor || sec.anonymous)) {
               vpnDetected = true;
@@ -208,6 +220,7 @@ export default function DashboardPage() {
               else if (sec.tor) detectedType = 'Tor Exit Node';
               else if (sec.anonymous) detectedType = 'Anonymous Routing Profile';
             } else if (sec && sec.hosting) {
+              // Only block hosting if the ISP actually matches known commercial hosting / cloud VM providers
               const ispLower = isp.toLowerCase();
               const cloudKeywords = [
                 'amazon', 'aws', 'google cloud', 'gcp', 'microsoft', 'azure', 'digitalocean', 
@@ -223,6 +236,7 @@ export default function DashboardPage() {
               }
             }
 
+            // 2. Timezone discrepancy check
             if (!vpnDetected) {
               try {
                 const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -232,6 +246,7 @@ export default function DashboardPage() {
                   const ipOffsetSec = data.timezone?.offset;
                   if (typeof ipOffsetSec === 'number') {
                     const diffMin = Math.abs(localOffsetSec - ipOffsetSec) / 60;
+                    // If difference is more than 5 hours (300 min), it's 100% a VPN or location spoofer
                     if (diffMin > 300) {
                       vpnDetected = true;
                       detectedType = 'Timezone Mismatch (Lokasi Enkripsi VPN)';
@@ -243,6 +258,7 @@ export default function DashboardPage() {
               }
             }
 
+            // 3. Blacklisted hosting/cloud ISP keyword search
             if (!vpnDetected && isp) {
               const ispLower = isp.toLowerCase();
               const blacklistedKeywords = [
@@ -260,6 +276,7 @@ export default function DashboardPage() {
               }
             }
 
+            // --- Residential/Mobile ISP Whitelist Overwrite ---
             if (vpnDetected && isWhitelistedIsp(isp)) {
               console.log(`VPN detection bypassed for trusted consumer ISP: ${isp}`);
               vpnDetected = false;
@@ -269,6 +286,7 @@ export default function DashboardPage() {
               setIsVpnDetected(true);
               setDetectionReason(detectedType);
 
+              // Set blocked status persistently to trigger global block instantly
               localStorage.setItem('vpn_blocked', 'true');
               sessionStorage.setItem('vpn_blocked', 'true');
               sessionStorage.setItem('vpn_checked_ip', ip);
@@ -277,6 +295,7 @@ export default function DashboardPage() {
               sessionStorage.setItem('vpn_checked_asn', asn);
               sessionStorage.setItem('vpn_checked_type', detectedType);
 
+              // Redirect to blocked screen immediately!
               router.replace('/vpn-blocked');
             } else {
               setIsVpnDetected(false);
@@ -357,51 +376,42 @@ export default function DashboardPage() {
 
   if (isLoading || !user) {
     return (
-      <div className="min-h-screen bg-white flex flex-col justify-center items-center p-4" style={{ fontFamily: 'Plus Jakarta Sans, -apple-system, BlinkMacSystemFont, sans-serif' }}>
-        <style>{`
-          @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-          * { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
-        `}</style>
-        <div className="flex flex-col items-center gap-2">
-          <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
-          <span className="text-xs font-semibold text-slate-600 tracking-wide">Memuat konsol…</span>
+      <div className={`${jakarta.className} min-h-screen bg-[#F4F4F8] flex flex-col justify-center items-center p-4`}>
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+          <span className="text-[10px] font-semibold text-slate-500 tracking-wide">Memuat konsol…</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 flex flex-col selection:bg-blue-100 selection:text-blue-900" style={{ fontFamily: 'Plus Jakarta Sans, -apple-system, BlinkMacSystemFont, sans-serif' }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-        * { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
-      `}</style>
-
-      <header className="sticky top-0 z-40 bg-white border-b border-slate-200">
-        <div className="max-w-5xl mx-auto px-5">
-          <div className="flex items-center justify-between h-14">
-            <div className="flex items-center gap-3">
+    <div className={`${jakarta.className} min-h-screen bg-[#F4F4F8] text-slate-900 flex flex-col selection:bg-indigo-100 selection:text-indigo-900`}>
+      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-slate-200">
+        <div className="max-w-2xl mx-auto px-3.5">
+          <div className="flex items-center justify-between h-12">
+            <div className="flex items-center gap-2">
               <button
                 onClick={() => setIsSidebarOpen(true)}
                 className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 hover:text-slate-900 transition-colors cursor-pointer flex items-center justify-center shrink-0"
                 id="hamburger-menu-btn"
               >
-                <Menu className="w-4 h-4" />
+                <Menu className="w-3.5 h-3.5" />
               </button>
 
-              <Link href="/dashboard" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
+              <Link href="/dashboard" className="flex items-center gap-1.5 hover:opacity-80 transition-opacity">
                 <img 
                   src="https://files.catbox.moe/n1c0wv.jpg" 
-                  className="w-6 h-6 rounded-lg object-cover border border-slate-200 shrink-0" 
+                  className="w-6 h-6 rounded-md object-cover border border-slate-200 shrink-0" 
                   alt="Orbit Cloud Logo"
                   referrerPolicy="no-referrer"
                 />
                 <div className="flex flex-col leading-none">
-                  <span className="text-xs font-bold tracking-tight text-slate-900">
+                  <span className="text-[11px] font-bold tracking-tight text-slate-900">
                     Orbit Cloud
                   </span>
                   <span className="text-[8px] font-semibold text-slate-500 mt-0.5">
-                    Client
+                    Client Portal
                   </span>
                 </div>
               </Link>
@@ -415,30 +425,30 @@ export default function DashboardPage() {
                     handleMarkNotificationsRead();
                   }
                 }}
-                className="relative p-2 hover:bg-slate-100 rounded-lg text-slate-600 hover:text-slate-900 transition-colors cursor-pointer flex items-center justify-center shrink-0"
+                className="relative p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 hover:text-slate-900 transition-colors cursor-pointer flex items-center justify-center shrink-0"
                 id="bell-notification-btn"
               >
-                <Bell className="w-4 h-4" />
+                <Bell className="w-3.5 h-3.5" />
                 {unreadNotifCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-red-500 rounded-full" />
+                  <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-indigo-600 rounded-full ring-2 ring-white" />
                 )}
               </button>
 
-              <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg">
-                <div className="w-4 h-4 rounded-full bg-blue-100 flex items-center justify-center">
-                  <User className="w-2 h-2 text-blue-600" />
+              <div className="hidden sm:flex items-center gap-1.5 pl-2 pr-2.5 py-1 bg-slate-50 border border-slate-200 rounded-full">
+                <div className="w-4.5 h-4.5 rounded-full bg-indigo-600 flex items-center justify-center">
+                  <User className="w-2.5 h-2.5 text-white" />
                 </div>
                 <div className="flex flex-col leading-none">
-                  <span className="text-xs font-semibold text-slate-900">{user.fullname}</span>
-                  <span className="text-[7.5px] font-medium text-slate-500 mt-0.5">{user.email}</span>
+                  <span className="text-[9.5px] font-bold text-slate-800">{user.fullname}</span>
+                  <span className="text-[8px] font-medium text-slate-500 mt-0.5">{user.email}</span>
                 </div>
               </div>
 
               <button 
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2 py-1.5 text-[9.5px] font-bold text-slate-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
               >
-                <LogOut className="w-3.5 h-3.5" />
+                <LogOut className="w-3 h-3" />
                 <span className="hidden sm:inline">Keluar</span>
               </button>
             </div>
@@ -447,42 +457,42 @@ export default function DashboardPage() {
       </header>
 
       {isNotificationOpen && (
-        <div className="max-w-5xl mx-auto w-full px-5 relative z-50">
-          <div className="absolute right-4 top-2 w-80 bg-white border border-slate-200 rounded-xl shadow-lg p-4 flex flex-col gap-2">
+        <div className="max-w-2xl mx-auto w-full px-3.5 relative">
+          <div className="absolute right-3.5 top-2 z-50 w-72 bg-white border border-slate-200 rounded-xl shadow-lg shadow-slate-900/10 p-3.5 flex flex-col gap-2.5">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                <Bell className="w-3.5 h-3.5 text-blue-600" />
-                Notifikasi
+              <span className="text-[10px] font-bold text-slate-900 flex items-center gap-1.5">
+                <Bell className="w-3 h-3 text-indigo-600" />
+                Aktivitas & Notifikasi
               </span>
               <button 
                 onClick={() => setIsNotificationOpen(false)}
-                className="p-1 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-600 transition-colors"
+                className="p-1 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-slate-700 transition-colors"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-3 h-3" />
               </button>
             </div>
             <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
               {notifications.length === 0 ? (
-                <div className="text-center py-6 text-xs font-medium text-slate-400">
-                  Tidak ada notifikasi
+                <div className="text-center py-7 text-[9.5px] font-semibold text-slate-500">
+                  Belum ada aktivitas terekam.
                 </div>
               ) : (
                 notifications.map((notif) => (
                   <div 
                     key={notif.id} 
-                    className="p-2.5 rounded-lg border border-slate-100 bg-slate-50 text-xs leading-relaxed"
+                    className="p-2.5 rounded-lg border border-slate-100 bg-slate-50 text-[9.5px] leading-relaxed"
                   >
                     <div className="flex justify-between items-start mb-1 gap-2">
-                      <span className={`font-semibold text-[8px] ${
-                        notif.type === 'success' ? 'text-green-600' : notif.type === 'error' ? 'text-red-600' : 'text-blue-600'
+                      <span className={`font-bold text-[8.5px] ${
+                        notif.type === 'success' ? 'text-emerald-600' : notif.type === 'error' ? 'text-red-600' : 'text-indigo-600'
                       }`}>
                         {notif.title}
                       </span>
-                      <span className="text-[7px] text-slate-400 shrink-0">
+                      <span className="text-[8px] text-slate-500 shrink-0">
                         {new Date(notif.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
-                    <p className="font-normal text-slate-600">{notif.message}</p>
+                    <p className="font-medium text-slate-600">{notif.message}</p>
                   </div>
                 ))
               )}
@@ -491,19 +501,19 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <main className="max-w-5xl mx-auto px-5 py-5 flex-grow w-full flex flex-col gap-3.5">
-        {/* Profile Card */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600 shrink-0">
-              <User className="w-5 h-5" />
+      <main className="max-w-2xl mx-auto px-3.5 py-5 flex-grow w-full flex flex-col gap-3">
+        {/* Profile / balance card */}
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-sm shadow-slate-900/[0.02]">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center text-white shrink-0">
+              <User className="w-4 h-4" />
             </div>
             <div className="flex flex-col">
-              <span className="text-[8px] font-bold text-slate-500 uppercase tracking-wide">Profil</span>
-              <h2 className="text-sm font-bold text-slate-900 leading-tight mt-0.5">{user.fullname}</h2>
-              <div className="flex items-center gap-2 text-xs text-slate-600 font-medium mt-1">
+              <span className="text-[8.5px] font-bold text-slate-500 uppercase tracking-wide">Data Pengguna</span>
+              <h2 className="text-[13px] font-bold text-slate-900 leading-tight mt-0.5">{user.fullname}</h2>
+              <div className="flex items-center gap-1.5 text-[9.5px] text-slate-500 font-semibold mt-1">
                 <span className="flex items-center gap-1">
-                  <Mail className="w-3 h-3" />
+                  <Mail className="w-2.5 h-2.5" />
                   <span>{user.email}</span>
                 </span>
                 <span className="w-0.5 h-0.5 bg-slate-300 rounded-full"></span>
@@ -512,95 +522,95 @@ export default function DashboardPage() {
             </div>
           </div>
           
-          <div className="flex flex-col sm:items-end gap-2 self-start sm:self-center">
+          <div className="flex flex-col sm:items-end gap-1.5 self-start sm:self-center">
             {user.verified ? (
-              <span className="px-2.5 py-1 rounded-lg bg-green-100 text-xs font-bold text-green-700 flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Terverifikasi</span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-[8.5px] font-bold text-emerald-700 flex items-center gap-1 border border-emerald-100">
+                <ShieldCheck className="w-2.5 h-2.5" />
+                <span>Akun Terverifikasi</span>
               </span>
             ) : user.verification_status === 'pending' ? (
-              <span className="px-2.5 py-1 rounded-lg bg-blue-100 text-xs font-bold text-blue-700 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5" />
-                <span>Audit Berlangsung</span>
+              <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-[8.5px] font-bold text-indigo-700 flex items-center gap-1 border border-indigo-100">
+                <Clock className="w-2.5 h-2.5" />
+                <span>Audit AI Berlangsung</span>
               </span>
             ) : (
-              <span className="px-2.5 py-1 rounded-lg bg-red-100 text-xs font-bold text-red-700 flex items-center gap-1.5">
-                <ShieldAlert className="w-3.5 h-3.5" />
-                <span>Belum Verifikasi</span>
+              <span className="px-2 py-0.5 rounded-full bg-red-50 text-[8.5px] font-bold text-red-700 flex items-center gap-1 border border-red-100">
+                <ShieldAlert className="w-2.5 h-2.5" />
+                <span>Belum Terverifikasi</span>
               </span>
             )}
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
-                <Wallet className="w-3.5 h-3.5 text-blue-600" />
+            <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+                <Wallet className="w-3.5 h-3.5 text-indigo-600" />
                 <div className="flex flex-col leading-none">
-                  <span className="text-[7px] font-bold text-slate-500 uppercase tracking-wide">Saldo</span>
-                  <span className="text-xs font-bold text-slate-900 mt-0.5">
+                  <span className="text-[8px] font-bold text-slate-500 uppercase tracking-wide">Saldo</span>
+                  <span className="text-[11px] font-bold text-slate-900 mt-0.5">
                     Rp {(user.balance ?? 0).toLocaleString('id-ID')}
                   </span>
                 </div>
               </div>
               <button
                 onClick={() => router.push('/dashboard/history')}
-                className="px-2.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 transition-colors cursor-pointer flex items-center gap-1"
+                className="px-2 py-2 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg text-[9.5px] font-bold text-slate-700 hover:text-slate-900 transition-colors cursor-pointer flex items-center gap-1.5"
                 id="quick-history-btn"
               >
-                <History className="w-3.5 h-3.5" />
+                <History className="w-3 h-3" />
                 <span>Riwayat</span>
               </button>
             </div>
           </div>
         </div>
 
-        {/* IP Diagnostics Card */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3" id="ip-diagnostics-card">
-          <div className="flex items-start gap-3 min-w-0 flex-1">
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 relative ${isVpnDetected ? 'bg-red-100 text-red-600' : 'bg-slate-100 text-slate-600'}`}>
-              <Globe className="w-5 h-5" />
-              <span className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${isVpnDetected ? 'bg-red-500' : 'bg-green-500'}`} />
+        {/* Real-time IP Diagnostics Card */}
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3.5 shadow-sm shadow-slate-900/[0.02]" id="ip-diagnostics-card">
+          <div className="flex items-start gap-2.5 min-w-0 flex-1">
+            <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 relative ${isVpnDetected ? 'bg-red-600 text-white' : 'bg-slate-800 text-white'}`}>
+              <Globe className="w-4 h-4" />
+              <span className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${isVpnDetected ? 'bg-red-500' : 'bg-emerald-500'}`} />
             </div>
             <div className="flex flex-col min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <span className="text-[8px] font-bold text-slate-500 uppercase tracking-wide">Koneksi</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[8.5px] font-bold text-slate-500 uppercase tracking-wide">Metrik Koneksi</span>
                 {isVpnDetected ? (
-                  <span className="px-1.5 py-0.5 bg-red-100 text-[7px] font-bold text-red-700 rounded-full">
-                    VPN AKTIF
+                  <span className="px-1.5 py-0.5 bg-red-50 text-[7.5px] font-bold text-red-700 rounded-full border border-red-100">
+                    VPN Aktif
                   </span>
                 ) : (
-                  <span className="px-1.5 py-0.5 bg-green-100 text-[7px] font-bold text-green-700 rounded-full">
-                    AMAN
+                  <span className="px-1.5 py-0.5 bg-emerald-50 text-[7.5px] font-bold text-emerald-700 rounded-full border border-emerald-100">
+                    Online
                   </span>
                 )}
               </div>
               
               {ipInfo.loading ? (
                 <div className="flex items-center gap-2 mt-1.5">
-                  <Loader2 className="w-3 h-3 animate-spin text-slate-300" />
-                  <span className="text-xs font-medium text-slate-500">Menganalisis IP…</span>
+                  <Loader2 className="w-3 h-3 animate-spin text-slate-400" />
+                  <span className="text-[10px] font-semibold text-slate-500">Menganalisis alamat IP…</span>
                 </div>
               ) : (
-                <div className="mt-1.5 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className={`text-sm font-bold font-mono tracking-tight ${isVpnDetected ? 'text-red-600' : 'text-slate-900'}`}>
+                <div className="mt-1 space-y-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className={`text-[13px] font-bold font-mono tracking-tight ${isVpnDetected ? 'text-red-600' : 'text-slate-900'}`}>
                       {ipInfo.ip}
                     </span>
                     {ipInfo.flag && (
                       <img 
                         src={ipInfo.flag} 
                         alt={ipInfo.country_code} 
-                        className="w-4 h-3 rounded-sm object-cover border border-slate-200" 
+                        className="w-3.5 h-2.5 rounded-sm object-cover border border-slate-200" 
                         referrerPolicy="no-referrer"
                       />
                     )}
                   </div>
                   
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-600 font-medium">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[9.5px] text-slate-500 font-semibold">
                     <span className="flex items-center gap-1">
-                      <MapPin className="w-3 h-3" />
+                      <MapPin className="w-2.5 h-2.5" />
                       <span>{ipInfo.city ? `${ipInfo.city}, ` : ''}{ipInfo.region ? `${ipInfo.region}, ` : ''}{ipInfo.country}</span>
                     </span>
                     <span className="w-0.5 h-0.5 bg-slate-300 rounded-full hidden sm:inline" />
                     <span>
-                      {ipInfo.isp} {ipInfo.asn ? `(${ipInfo.asn})` : ''}
+                      ISP: {ipInfo.isp} {ipInfo.asn ? `(${ipInfo.asn})` : ''}
                     </span>
                   </div>
                 </div>
@@ -609,177 +619,177 @@ export default function DashboardPage() {
           </div>
 
           <div className="shrink-0 flex sm:flex-col items-center sm:items-end gap-1.5 justify-between sm:justify-center border-t sm:border-t-0 border-slate-100 pt-2.5 sm:pt-0">
-            <span className="text-[8px] font-bold text-slate-500 uppercase tracking-wide hidden sm:block">Status</span>
+            <span className="text-[8px] font-bold text-slate-500 uppercase tracking-wide hidden sm:block">Status Firewall</span>
             {isVpnDetected ? (
-              <span className="px-3 py-1.5 bg-red-100 text-red-700 rounded-lg text-xs font-bold flex items-center gap-1">
-                <ShieldAlert className="w-3.5 h-3.5" />
-                <span>Tidak Aman</span>
+              <span className="px-2.5 py-1.5 bg-red-50 text-red-700 rounded-lg text-[9px] font-bold flex items-center gap-1.5 border border-red-100">
+                <ShieldAlert className="w-3 h-3" />
+                <span>Sistem Tidak Aman</span>
               </span>
             ) : (
-              <span className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-bold flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-green-400" />
-                <span>Aman</span>
+              <span className="px-2.5 py-1.5 bg-slate-900 text-white rounded-lg text-[9px] font-bold flex items-center gap-1.5">
+                <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                <span>Sistem Aman</span>
               </span>
             )}
           </div>
         </div>
 
-        <div className="flex flex-col gap-1.5 pt-1">
-          <h3 className="text-xs font-bold text-slate-900">Komputasi & Hosting</h3>
-          <p className="text-xs text-slate-600 font-medium leading-relaxed">
-            Deploy infrastruktur cloud dalam hitungan detik. Server SSD NVMe dengan jaminan stabilitas penuh.
+        <div className="flex flex-col gap-1 pt-1">
+          <h3 className="text-[10.5px] font-bold text-slate-900">Layanan Komputasi & Hosting</h3>
+          <p className="text-[9.5px] text-slate-500 font-medium leading-relaxed">
+            Pilih dan aktifkan infrastruktur Anda dalam hitungan detik. Semua server kami berjalan di atas platform SSD NVMe murni dengan jaminan kestabilan penuh.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div className="p-3.5 bg-white border border-slate-200 rounded-xl hover:border-blue-300 hover:shadow-sm transition-all flex flex-col gap-2.5" id="vps-hosting-card">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-2xl mx-auto w-full">
+          <div className="p-3.5 bg-white border border-slate-200 rounded-xl hover:border-indigo-300 hover:shadow-sm transition-all flex flex-col gap-2.5 shadow-sm shadow-slate-900/[0.02]" id="vps-hosting-card">
             <div className="flex justify-between items-start">
-              <div className="w-9 h-9 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
-                <Server className="w-4.5 h-4.5" />
+              <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
+                <Server className="w-4 h-4" />
               </div>
-              <span className="px-2 py-1 bg-slate-50 text-[8px] font-bold text-slate-600 rounded-full">
-                Rp 35k
+              <span className="px-1.5 py-0.5 bg-slate-100 text-[8.5px] font-bold text-slate-600 rounded-full">
+                Mulai Rp 35k
               </span>
             </div>
             <div>
-              <h4 className="text-xs font-bold text-slate-900">Virtual Private Server</h4>
-              <p className="text-xs text-slate-600 mt-1.5 leading-relaxed font-medium">
-                Root access penuh, KVM virtualisasi, dedicated IP publik.
+              <h4 className="text-[11px] font-bold text-slate-900">Virtual Private Server</h4>
+              <p className="text-[9.5px] text-slate-500 mt-1 leading-relaxed font-medium">
+                Akses root penuh, virtualisasi KVM murni, dan dedicated IP publik untuk web app Anda.
               </p>
             </div>
             <button 
               onClick={() => {
                 if (!user.verified) {
-                  showToast('Selesaikan verifikasi akun terlebih dahulu');
+                  showToast('Akses ditolak: Silakan selesaikan verifikasi akun di halaman Status Account.');
                   router.push('/dashboard/status');
                   return;
                 }
                 showToast('Inisialisasi pemesanan VPS...');
               }}
-              className="mt-auto w-full py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              className="mt-1 w-full py-2 bg-slate-900 hover:bg-indigo-600 text-white text-[9.5px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Beli VPS</span>
+              <Plus className="w-3 h-3" />
+              <span>Beli VPS Baru</span>
             </button>
           </div>
 
-          <div className="p-3.5 bg-white border border-slate-200 rounded-xl hover:border-blue-300 hover:shadow-sm transition-all flex flex-col gap-2.5" id="bot-hosting-card">
+          <div className="p-3.5 bg-white border border-slate-200 rounded-xl hover:border-teal-300 hover:shadow-sm transition-all flex flex-col gap-2.5 shadow-sm shadow-slate-900/[0.02]" id="bot-hosting-card">
             <div className="flex justify-between items-start">
-              <div className="w-9 h-9 rounded-lg bg-cyan-100 flex items-center justify-center text-cyan-600">
-                <MessageSquare className="w-4.5 h-4.5" />
+              <div className="w-8 h-8 rounded-lg bg-teal-600 flex items-center justify-center text-white">
+                <MessageSquare className="w-4 h-4" />
               </div>
-              <span className="px-2 py-1 bg-slate-50 text-[8px] font-bold text-slate-600 rounded-full">
-                Rp 25k
+              <span className="px-1.5 py-0.5 bg-slate-100 text-[8.5px] font-bold text-slate-600 rounded-full">
+                Mulai Rp 25k
               </span>
             </div>
             <div>
-              <h4 className="text-xs font-bold text-slate-900">Bot Hosting Runtime</h4>
-              <p className="text-xs text-slate-600 mt-1.5 leading-relaxed font-medium">
-                Node.js & Python runtime untuk WhatsApp, Discord, Telegram.
+              <h4 className="text-[11px] font-bold text-slate-900">Bot Hosting Runtime</h4>
+              <p className="text-[9.5px] text-slate-500 mt-1 leading-relaxed font-medium">
+                Runtime khusus Node.js & Python terisolasi untuk bot WhatsApp, Discord, & Telegram Anda.
               </p>
             </div>
             <button 
               onClick={() => {
                 if (!user.verified) {
-                  showToast('Selesaikan verifikasi akun terlebih dahulu');
+                  showToast('Akses ditolak: Silakan selesaikan verifikasi akun di halaman Status Account.');
                   router.push('/dashboard/status');
                   return;
                 }
                 showToast('Inisialisasi deployment bot...');
               }}
-              className="mt-auto w-full py-2 bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              className="mt-1 w-full py-2 bg-slate-900 hover:bg-teal-600 text-white text-[9.5px] font-bold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Deploy Bot</span>
+              <Plus className="w-3 h-3" />
+              <span>Deploy Bot Baru</span>
             </button>
           </div>
         </div>
 
         <div className="flex flex-col gap-2 pt-1" id="active-services-section">
-          <h3 className="text-xs font-bold text-slate-900">Layanan Aktif</h3>
+          <h3 className="text-[10.5px] font-bold text-slate-900">Layanan Aktif Anda</h3>
           
-          <div className="bg-white border border-dashed border-slate-200 rounded-xl p-5 flex flex-col items-center text-center gap-2.5">
-            <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center text-slate-400">
-              <HardDrive className="w-5 h-5" />
+          <div className="bg-white border border-dashed border-slate-300 rounded-xl p-5 flex flex-col items-center text-center gap-2">
+            <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+              <HardDrive className="w-4 h-4" />
             </div>
             <div className="space-y-1">
-              <h4 className="text-xs font-bold text-slate-900">Belum Ada Layanan</h4>
-              <p className="text-xs text-slate-600 leading-relaxed max-w-sm font-medium">
-                Mulai dengan membuat VPS baru atau deploy bot runtime.
+              <h4 className="text-[11px] font-bold text-slate-900">Belum Ada Layanan Aktif</h4>
+              <p className="text-[9.5px] text-slate-500 leading-relaxed max-w-sm font-medium">
+                Anda belum berlangganan layanan komputasi apa pun saat ini. Mulailah dengan membuat VPS baru atau mendeploy bot runtime baru Anda.
               </p>
             </div>
             <button 
               onClick={() => {
                 if (!user.verified) {
-                  showToast('Selesaikan verifikasi akun terlebih dahulu');
+                  showToast('Akses ditolak: Silakan selesaikan verifikasi akun di halaman Status Account.');
                   router.push('/dashboard/status');
                   return;
                 }
                 showToast('Membuka katalog paket...');
               }}
-              className="mt-1 px-3 py-1.5 text-xs font-bold text-blue-600 hover:text-white border border-blue-300 hover:bg-blue-600 hover:border-blue-600 rounded-lg transition-colors inline-flex items-center gap-1 cursor-pointer"
+              className="mt-1 px-3 py-1.5 text-[9.5px] font-bold text-indigo-600 hover:text-white border border-indigo-200 hover:bg-indigo-600 hover:border-indigo-600 rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <span>Jelajahi Paket</span>
-              <ArrowRight className="w-3 h-3" />
+              <span>Jelajahi Katalog Paket</span>
+              <ArrowRight className="w-2.5 h-2.5" />
             </button>
           </div>
         </div>
 
-        {/* Verification Alert */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
-          <div className="flex items-start gap-3">
-            <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+        {/* Verification Alert Notice Card */}
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col gap-3.5 shadow-sm shadow-slate-900/[0.02]">
+          <div className="flex items-start gap-2.5">
+            <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white ${
               user.verified 
-                ? 'bg-green-100 text-green-600' 
+                ? 'bg-emerald-600' 
                 : user.verification_status === 'pending'
-                ? 'bg-blue-100 text-blue-600'
-                : 'bg-red-100 text-red-600'
+                ? 'bg-indigo-600'
+                : 'bg-red-600'
             }`}>
               {user.verified ? (
-                <ShieldCheck className="w-4.5 h-4.5" />
+                <ShieldCheck className="w-4 h-4" />
               ) : user.verification_status === 'pending' ? (
-                <Clock className="w-4.5 h-4.5" />
+                <Clock className="w-4 h-4" />
               ) : (
-                <ShieldAlert className="w-4.5 h-4.5" />
+                <ShieldAlert className="w-4 h-4" />
               )}
             </div>
             <div className="flex flex-col gap-1 min-w-0">
-              <h4 className="text-xs font-bold text-slate-900">
+              <h4 className="text-[10.5px] font-bold text-slate-900">
                 {user.verified 
-                  ? 'Akun Aktif & Terverifikasi' 
+                  ? 'Akun Anda Aktif & Terverifikasi' 
                   : user.verification_status === 'pending'
-                  ? 'Audit Berkas Sedang Berjalan'
+                  ? 'Proses Audit Berkas Sedang Berjalan (3-5 Menit)'
                   : user.verification_status === 'rejected'
-                  ? 'Verifikasi Ditolak'
-                  : 'Verifikasi Diperlukan'}
+                  ? 'Verifikasi Akun Anda Ditolak'
+                  : 'Verifikasi Akun Diperlukan'}
               </h4>
-              <p className="text-xs text-slate-600 leading-relaxed font-medium">
+              <p className="text-[9.5px] text-slate-500 leading-relaxed font-medium">
                 {user.verified 
-                  ? 'Terima kasih! Identitas Anda telah divalidasi. Akses penuh tersedia.'
+                  ? 'Terima kasih! Identitas Anda telah divalidasi penuh oleh sistem AI. Anda memiliki akses tanpa batas untuk menggunakan layanan kami.'
                   : user.verification_status === 'pending'
-                  ? 'Dokumen sedang diproses oleh sistem AI. Mohon tunggu (3-5 menit).'
+                  ? 'Dokumen dan nomor identitas Anda sedang diproses secara otomatis oleh Sistem Audit AI Haiku secara real-time. Mohon tunggu proses ini hingga selesai.'
                   : user.verification_status === 'rejected'
-                  ? 'Pengajuan ditolak karena ketidaksesuaian data. Silakan cek dan kirim ulang.'
-                  : 'Lengkapi verifikasi profil untuk menggunakan layanan ini.'}
+                  ? 'Pengajuan verifikasi Anda ditolak oleh sistem AI kami karena ketidaksesuaian data. Silakan periksa alasan penolakan dan kirim ulang.'
+                  : 'Untuk menggunakan layanan top-up saldo dan penyewaan server, silakan lengkapi formulir verifikasi profil Anda terlebih dahulu.'}
               </p>
             </div>
           </div>
-          <div className="border-t border-slate-100 pt-2.5 flex justify-end">
+          <div className="border-t border-slate-100 pt-3 flex justify-end">
             <button
               onClick={() => router.push('/dashboard/status')}
-              className="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-900 hover:bg-blue-600 text-white transition-colors cursor-pointer flex items-center gap-1"
+              className="px-3 py-1.5 text-[9.5px] font-bold rounded-lg bg-slate-900 hover:bg-indigo-600 text-white transition-colors cursor-pointer flex items-center gap-1.5"
             >
-              <span>Status Account</span>
+              <span>Buka Halaman Status Account</span>
               <ArrowRight className="w-3 h-3" />
             </button>
           </div>
         </div>
       </main>
 
-      <footer className="border-t border-slate-200 py-3.5 text-center mt-auto">
-        <div className="max-w-5xl mx-auto px-5">
-          <p className="text-[8px] font-semibold text-slate-500">
-            &copy; {new Date().getFullYear()} Orbit Cloud. All rights reserved.
+      <footer className="border-t border-slate-200 py-4 text-center mt-auto">
+        <div className="max-w-2xl mx-auto px-3.5">
+          <p className="text-[8.5px] font-semibold text-slate-500">
+            &copy; {new Date().getFullYear()} Orbit Cloud. Seluruh hak cipta dilindungi.
           </p>
         </div>
       </footer>
@@ -969,8 +979,8 @@ export default function DashboardPage() {
       )}
 
       {toastMessage && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 bg-slate-900 text-white text-xs font-bold rounded-lg shadow-lg flex items-center gap-2" id="toast-message-container">
-          <div className="w-1.5 h-1.5 bg-blue-400 rounded-full" />
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 bg-slate-900 text-white text-[10px] font-bold rounded-lg shadow-lg shadow-slate-900/20 flex items-center gap-2" id="toast-message-container">
+          <div className="w-1.5 h-1.5 bg-indigo-400 rounded-full" />
           <span>{toastMessage}</span>
         </div>
       )}
