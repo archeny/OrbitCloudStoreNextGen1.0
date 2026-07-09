@@ -4,7 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Shield, Eye, EyeOff, Lock, Mail, ArrowLeft, Loader2, Check } from 'lucide-react';
+import { Shield, Eye, EyeOff, Lock, Mail, ArrowLeft, Loader2, Check, RefreshCw } from 'lucide-react';
 import TurnstileWidget from '@/components/TurnstileWidget';
 
 export default function LoginPage() {
@@ -29,6 +29,10 @@ export default function LoginPage() {
   const [isTwoFaLoading, setIsTwoFaLoading] = useState(false);
   const [twoFaError, setTwoFaError] = useState('');
   const [simulated2FaCode, setSimulated2FaCode] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [isResending, setIsResending] = useState(false);
+  const [resendSuccess, setResendSuccess] = useState('');
+  const [resendError, setResendError] = useState('');
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -53,6 +57,14 @@ export default function LoginPage() {
       }
     }
   }, [router]);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const interval = setInterval(() => {
+      setResendCooldown((prev) => prev - 1);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [resendCooldown]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -182,6 +194,34 @@ export default function LoginPage() {
       setTwoFaError(err.message || 'Terjadi kesalahan.');
     } finally {
       setIsTwoFaLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (resendCooldown > 0 || isResending) return;
+    setIsResending(true);
+    setResendError('');
+    setResendSuccess('');
+    try {
+      const response = await fetch('/api/auth/login/resend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || 'Gagal mengirim ulang kode OTP.');
+      }
+      setResendSuccess(data.message || 'Kode verifikasi baru telah dikirim!');
+      if (data.simulation && data.simulatedCode) {
+        setSimulated2FaCode(data.simulatedCode);
+      } else {
+        setSimulated2FaCode('');
+      }
+      setResendCooldown(60);
+    } catch (err: any) {
+      setResendError(err.message || 'Terjadi kesalahan saat mengirim ulang OTP.');
+    } finally {
+      setIsResending(false);
     }
   };
 
@@ -420,19 +460,40 @@ export default function LoginPage() {
               </button>
             </div>
 
-            <div className="flex flex-col items-center text-center gap-1 mt-1">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
-                <Shield className="w-5 h-5" />
+            <div className="flex flex-col items-center text-center gap-1.5 mt-1">
+              <div className="relative">
+                <img 
+                  src="https://files.catbox.moe/n1c0wv.jpg" 
+                  className="w-12 h-12 rounded-xl object-cover border border-slate-200 shadow-md shrink-0 animate-pulse" 
+                  alt="Orbit Cloud Logo"
+                  referrerPolicy="no-referrer"
+                />
+                <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-blue-600 rounded-full border-2 border-white flex items-center justify-center text-white">
+                  <Shield className="w-2.5 h-2.5" />
+                </div>
               </div>
               <h2 className="text-base font-bold tracking-tight text-slate-900 mt-1">Verifikasi Dua Langkah (2FA)</h2>
               <p className="text-[10px] text-slate-500 leading-normal max-w-[280px]">
-                Akun Anda telah terverifikasi. Masukkan 6 digit kode keamanan yang telah dikirimkan ke alamat email terdaftar Anda.
+                Keamanan tingkat lanjut aktif. Masukkan 6 digit kode keamanan yang telah dikirimkan ke email terdaftar Anda untuk melanjutkan.
               </p>
             </div>
 
             {twoFaError && (
               <div className="p-2.5 bg-red-50 border border-red-100 rounded-lg text-[10px] text-red-600 font-medium animate-fade-in">
                 {twoFaError}
+              </div>
+            )}
+
+            {resendError && (
+              <div className="p-2.5 bg-red-50 border border-red-100 rounded-lg text-[10px] text-red-600 font-medium animate-fade-in">
+                {resendError}
+              </div>
+            )}
+
+            {resendSuccess && (
+              <div className="p-2.5 bg-emerald-50 border border-emerald-100 rounded-lg text-[10px] text-emerald-700 font-medium flex items-center gap-1.5 animate-fade-in">
+                <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>{resendSuccess}</span>
               </div>
             )}
 
@@ -450,7 +511,7 @@ export default function LoginPage() {
 
             <form onSubmit={handle2FaSubmit} className="flex flex-col gap-3">
               <div className="flex flex-col gap-1">
-                <label className="text-[9px] font-extrabold text-slate-500 uppercase tracking-wider">Kode Keamanan</label>
+                <label className="text-[9px] font-extrabold text-slate-500 uppercase tracking-wider text-center">Kode Keamanan</label>
                 <input
                   type="text"
                   required
@@ -459,7 +520,7 @@ export default function LoginPage() {
                   value={twoFaCode}
                   onChange={(e) => setTwoFaCode(e.target.value.replace(/\D/g, ''))}
                   disabled={isTwoFaLoading}
-                  className="w-full text-center py-2.5 text-lg font-mono font-bold tracking-widest bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 outline-none transition-colors placeholder:text-slate-300 text-slate-900"
+                  className="w-full text-center py-2.5 text-lg font-mono font-bold tracking-widest bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition-all placeholder:text-slate-300 text-slate-900"
                 />
               </div>
 
@@ -471,13 +532,40 @@ export default function LoginPage() {
                 {isTwoFaLoading ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Memverifikasi Kode...</span>
+                    <span>Memverifikasi...</span>
                   </>
                 ) : (
                   <span>Verifikasi & Masuk</span>
                 )}
               </button>
             </form>
+
+            <div className="flex flex-col items-center justify-center gap-2 mt-1 pt-3 border-t border-slate-100">
+              <p className="text-[10px] text-slate-400">Tidak menerima kode OTP?</p>
+              <button
+                type="button"
+                disabled={resendCooldown > 0 || isResending}
+                onClick={handleResendOtp}
+                className="text-[11px] font-bold text-blue-600 hover:text-blue-700 disabled:text-slate-400 hover:underline flex items-center gap-1 cursor-pointer transition-colors"
+              >
+                {isResending ? (
+                  <>
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <span>Mengirim...</span>
+                  </>
+                ) : resendCooldown > 0 ? (
+                  <>
+                    <RefreshCw className="w-3 h-3 animate-spin text-slate-400" />
+                    <span>Kirim Ulang ({resendCooldown}s)</span>
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw className="w-3 h-3" />
+                    <span>Kirim Ulang OTP</span>
+                  </>
+                )}
+              </button>
+            </div>
 
             <div className="text-center pt-2 border-t border-slate-100">
               <button 
