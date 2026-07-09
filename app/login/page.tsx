@@ -50,10 +50,28 @@ export default function LoginPage() {
           try {
             JSON.parse(storedUser);
             router.push('/dashboard');
+            return;
           } catch (e) {
             localStorage.removeItem('session_user');
           }
         }
+
+        // Cek apakah ada sesi 2FA/pre-auth yang aktif di server
+        fetch('/api/auth/login/check-preauth')
+          .then((res) => res.json())
+          .then((data) => {
+            if (data && data.active) {
+              setTwoFaUserId(data.userId);
+              if (data.simulatedCode) {
+                setSimulated2FaCode(data.simulatedCode);
+              }
+              if (data.resendCooldown) {
+                setResendCooldown(data.resendCooldown);
+              }
+              setView('2fa');
+            }
+          })
+          .catch((err) => console.error('Gagal memuat sesi pre-auth:', err));
       }
     }
   }, [router]);
