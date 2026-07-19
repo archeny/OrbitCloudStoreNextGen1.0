@@ -27,7 +27,8 @@ import {
   Clock,
   Globe,
   MapPin,
-  Home
+  Home,
+  Gamepad2
 } from 'lucide-react';
 
 const isWhitelistedIsp = (ispName: string): boolean => {
@@ -668,66 +669,103 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto w-full">
-          <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-xs hover:border-blue-300 transition-all hover:shadow-xs flex flex-col gap-3" id="vps-hosting-card">
-            <div className="flex justify-between items-start">
-              <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
-                <Server className="w-4 h-4" />
-              </div>
-              <span className="px-1.5 py-0.5 bg-blue-50 border border-blue-100 text-[7px] font-bold text-blue-700 rounded-full">
-                MULAI Rp 35k
-              </span>
-            </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto w-full">
+          <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-xs hover:border-blue-300 transition-all hover:shadow-xs flex flex-col justify-between gap-3" id="vps-hosting-card">
             <div>
-              <h4 className="text-[11px] font-extrabold text-slate-950">Virtual Private Server</h4>
-              <p className="text-[9px] text-slate-500 mt-0.5 leading-relaxed font-medium">
-                Akses root penuh, virtualisasi KVM murni, dan dedicated IP publik untuk web app Anda.
-              </p>
+              <div className="flex justify-between items-start">
+                <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
+                  <Server className="w-4 h-4" />
+                </div>
+                <span className="px-1.5 py-0.5 bg-blue-50 border border-blue-100 text-[7px] font-bold text-blue-700 rounded-full">
+                  MULAI Rp 35k
+                </span>
+              </div>
+              <div className="mt-2.5">
+                <h4 className="text-[11px] font-extrabold text-slate-950">Virtual Private Server</h4>
+                <p className="text-[9px] text-slate-500 mt-0.5 leading-relaxed font-medium">
+                  Akses root penuh, virtualisasi KVM murni, dan dedicated IP publik untuk web app Anda.
+                </p>
+              </div>
             </div>
             <button 
               onClick={() => {
-                if (!user.verified) {
+                if (user.verification_status !== 'approved' && user.verified !== 1) {
                   showToast('Akses ditolak: Silakan selesaikan verifikasi akun di halaman Status Account.');
                   router.push('/dashboard/status');
                   return;
                 }
                 showToast('Inisialisasi pemesanan VPS...');
               }}
-              className="mt-2 w-full py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[9px] font-extrabold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-1 cursor-pointer"
+              className="w-full py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[9px] font-extrabold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-1 cursor-pointer"
             >
               <Plus className="w-3 h-3" />
               <span>Beli VPS Baru</span>
             </button>
           </div>
 
-          <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-xs hover:border-teal-300 transition-all hover:shadow-xs flex flex-col gap-3" id="bot-hosting-card">
-            <div className="flex justify-between items-start">
-              <div className="w-8 h-8 rounded-lg bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-600">
-                <MessageSquare className="w-4 h-4" />
-              </div>
-              <span className="px-1.5 py-0.5 bg-teal-50 border border-teal-100 text-[7px] font-bold text-teal-700 rounded-full">
-                MULAI Rp 3k
-              </span>
-            </div>
+          <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-xs hover:border-teal-300 transition-all hover:shadow-xs flex flex-col justify-between gap-3" id="bot-hosting-card">
             <div>
-              <h4 className="text-[11px] font-extrabold text-slate-950">Bot Hosting Runtime</h4>
-              <p className="text-[9px] text-slate-500 mt-0.5 leading-relaxed font-medium">
-                Runtime khusus Node.js & Python terisolasi untuk bot WhatsApp, Discord, & Telegram Anda.
-              </p>
+              <div className="flex justify-between items-start">
+                <div className="w-8 h-8 rounded-lg bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-600">
+                  <MessageSquare className="w-4 h-4" />
+                </div>
+                <span className="px-1.5 py-0.5 bg-teal-50 border border-teal-100 text-[7px] font-bold text-teal-700 rounded-full">
+                  MULAI Rp 3k
+                </span>
+              </div>
+              <div className="mt-2.5">
+                <h4 className="text-[11px] font-extrabold text-slate-950">Bot Hosting Runtime</h4>
+                <p className="text-[9px] text-slate-500 mt-0.5 leading-relaxed font-medium">
+                  Runtime khusus Node.js & Python terisolasi untuk bot WhatsApp, Discord, & Telegram Anda.
+                </p>
+              </div>
             </div>
             <button 
               onClick={() => {
-                if (user.verification_status !== 'approved') {
+                if (user.verification_status !== 'approved' && user.verified !== 1) {
                   showToast('Akses ditolak: Silakan selesaikan verifikasi akun di halaman Status Account.');
                   router.push('/dashboard/status');
                   return;
                 }
                 router.push('/product/bot-nodejs');
               }}
-              className="mt-2 w-full py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-[9px] font-extrabold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-1 cursor-pointer"
+              className="w-full py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-[9px] font-extrabold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-1 cursor-pointer"
             >
               <Plus className="w-3 h-3" />
               <span>Deploy Bot Baru</span>
+            </button>
+          </div>
+
+          <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-xs hover:border-indigo-300 transition-all hover:shadow-xs flex flex-col justify-between gap-3" id="samp-hosting-card">
+            <div>
+              <div className="flex justify-between items-start">
+                <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
+                  <Gamepad2 className="w-4 h-4" />
+                </div>
+                <span className="px-1.5 py-0.5 bg-indigo-50 border border-indigo-100 text-[7px] font-bold text-indigo-700 rounded-full">
+                  MULAI Rp 25k
+                </span>
+              </div>
+              <div className="mt-2.5">
+                <h4 className="text-[11px] font-extrabold text-slate-950">SA-MP Linux Server</h4>
+                <p className="text-[9px] text-slate-500 mt-0.5 leading-relaxed font-medium">
+                  Sewa server SA-MP Linux instant deploy, panel Pterodactyl premium, ping rendah 24/7.
+                </p>
+              </div>
+            </div>
+            <button 
+              onClick={() => {
+                if (user.verification_status !== 'approved' && user.verified !== 1) {
+                  showToast('Akses ditolak: Silakan selesaikan verifikasi akun di halaman Status Account.');
+                  router.push('/dashboard/status');
+                  return;
+                }
+                router.push('/product/samp-linux');
+              }}
+              className="w-full py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[9px] font-extrabold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <Plus className="w-3 h-3" />
+              <span>Sewa Server SA-MP</span>
             </button>
           </div>
         </div>
