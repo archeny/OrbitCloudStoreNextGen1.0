@@ -34,11 +34,14 @@ const PACKAGES_MAP: Record<string, {
   'ent-3': { name: 'Paket Infinite Power', price: 120000, ram: 65536, cpu: 800, disk: 122880, databases: 99, ramStr: '64 GB', cpuStr: '800%', diskStr: '120 GB NVMe SSD' },
   
   // SA-MP Linux Packages
+  'samp-micro': { name: 'SAMP Micro Starter', price: 15000, ram: 1024, cpu: 100, disk: 3072, databases: 1, ramStr: '1 GB', cpuStr: '100%', diskStr: '3 GB NVMe SSD', isSamp: true, maxPlayers: 50 },
   'samp-bronze': { name: 'SAMP Bronze Core', price: 25000, ram: 2048, cpu: 150, disk: 5120, databases: 2, ramStr: '2 GB', cpuStr: '150%', diskStr: '5 GB NVMe SSD', isSamp: true, maxPlayers: 100 },
   'samp-silver': { name: 'SAMP Silver Core', price: 45000, ram: 4096, cpu: 250, disk: 10240, databases: 3, ramStr: '4 GB', cpuStr: '250%', diskStr: '10 GB NVMe SSD', isSamp: true, maxPlayers: 200 },
   'samp-gold': { name: 'SAMP Gold High', price: 80000, ram: 8192, cpu: 350, disk: 20480, databases: 5, ramStr: '8 GB', cpuStr: '350%', diskStr: '20 GB NVMe SSD', isSamp: true, maxPlayers: 500 },
   'samp-platinum': { name: 'SAMP Platinum Ultimate', price: 150000, ram: 16384, cpu: 500, disk: 40960, databases: 5, ramStr: '16 GB', cpuStr: '500%', diskStr: '40 GB NVMe SSD', isSamp: true, maxPlayers: 1000 },
+  'samp-titan': { name: 'SAMP Titan Dedicated', price: 210000, ram: 24576, cpu: 650, disk: 61440, databases: 7, ramStr: '24 GB', cpuStr: '650%', diskStr: '60 GB NVMe SSD', isSamp: true, maxPlayers: 1000 },
   'samp-extreme': { name: 'SAMP Extreme Host', price: 280000, ram: 32768, cpu: 800, disk: 81920, databases: 10, ramStr: '32 GB', cpuStr: '800%', diskStr: '80 GB NVMe SSD', isSamp: true, maxPlayers: 1000 },
+  'samp-infinity': { name: 'SAMP Infinity Supreme', price: 390000, ram: 65536, cpu: 1000, disk: 153600, databases: 20, ramStr: '64 GB', cpuStr: '1000%', diskStr: '150 GB NVMe SSD', isSamp: true, maxPlayers: 1000 },
 };
 
 const DOCKER_IMAGES: Record<string, string> = {
@@ -161,6 +164,27 @@ export async function POST(req: NextRequest) {
     // 3. Create Server on Pterodactyl
     let pteroServerId: number | null = null;
     let pteroServerUuid: string | null = null;
+
+    if (selectedPkg.isSamp) {
+      try {
+        const scriptPayload = {
+          container: "ubuntu:16.04",
+          entrypoint: "bash",
+          script: "#!/bin/bash\nif grep -q '16.04' /etc/os-release; then\nsed -i -re 's/([a-z]{2}\\.)?archive.ubuntu.com|security.ubuntu.com/old-releases.ubuntu.com/g' /etc/apt/sources.list\nfi\napt -y update\napt -y --no-install-recommends install curl unzip ca-certificates lib32gcc1 lib32gcc-s1 lib32stdc++6 libc6-i386 g++-multilib || true\ncd /tmp\nDOWNLOAD_SUCCESS=false\nif curl -sSL -f -L -o samp.tar.gz https://files.catbox.moe/pfnnm3.gz; then\nDOWNLOAD_SUCCESS=true\nelif curl -sSL -f -L -o samp.tar.gz http://sa-mp.co.id/files/samp037svr_R2-2-1.tar.gz; then\nDOWNLOAD_SUCCESS=true\nfi\nif [ \"$DOWNLOAD_SUCCESS\" = false ]; then\nexit 1\nfi\nmkdir -p /mnt/server\ntar -xzvf samp.tar.gz -C /mnt/server/\ncp -r /mnt/server/samp03/* /mnt/server/ || true\nrm -rf /mnt/server/samp03/\ncd /mnt/server\nif [ -f \"server.cfg\" ]; then\nsed -i '3d' server.cfg || true\nif ! grep -q \"rcon_password\" server.cfg; then\necho \"rcon_password changemeplease\" >> server.cfg\nfi\nelse\ncat <<EOT > server.cfg\necho Server buatan OrbitCloud\nlanmode 0\nrcon_password changemeplease\nmaxplayers 20\nport 7777\nhostname SA-MP Server\ngamemode0 grandlarc 1\nfilterscripts base gl_actions gl_property gl_realtime\nannounce 0\nchatlogging 0\nweburl www.sa-mp.com\nonfoot_rate 40\nincar_rate 40\nweapon_rate 40\nstream_distance 300.0\nstream_rate 1000\nmaxnpc 0\nlogtimeformat [%H:%M:%S]\nlanguage English\nEOT\nfi\nchown -R root:root /mnt\nchmod +x /mnt/server/samp03svr || true\nexport HOME=/mnt/server"
+        };
+        await fetch(`${PTERODACTYL_DOMAIN}/api/application/nests/6/eggs/16/script`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${PTERODACTYL_API_KEY}`,
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(scriptPayload)
+        });
+      } catch (scriptErr) {
+        console.error('Failed to pre-update SA-MP egg script:', scriptErr);
+      }
+    }
 
     try {
       const serverPayload = selectedPkg.isSamp ? {

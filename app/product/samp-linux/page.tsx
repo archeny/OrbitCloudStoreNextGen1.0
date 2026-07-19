@@ -50,6 +50,17 @@ interface SampPackage {
 
 const SAMP_PACKAGES: SampPackage[] = [
   {
+    id: 'samp-micro',
+    name: 'SAMP Micro Starter',
+    price: 15000,
+    ram: '1 GB DDR4',
+    cpu: '100% CPU Core',
+    disk: '3 GB NVMe SSD',
+    dbCount: '1 DB MySQL',
+    maxPlayers: 50,
+    category: 'starter',
+  },
+  {
     id: 'samp-bronze',
     name: 'SAMP Bronze Core',
     price: 25000,
@@ -96,6 +107,17 @@ const SAMP_PACKAGES: SampPackage[] = [
     category: 'premium',
   },
   {
+    id: 'samp-titan',
+    name: 'SAMP Titan Dedicated',
+    price: 210000,
+    ram: '24 GB DDR4',
+    cpu: '650% Dedicated',
+    disk: '60 GB NVMe SSD',
+    dbCount: '7 DB MySQL',
+    maxPlayers: 1000,
+    category: 'extreme',
+  },
+  {
     id: 'samp-extreme',
     name: 'SAMP Extreme Host',
     price: 280000,
@@ -104,6 +126,18 @@ const SAMP_PACKAGES: SampPackage[] = [
     disk: '80 GB NVMe SSD',
     dbCount: '10 DB MySQL',
     maxPlayers: 1000,
+    category: 'extreme',
+  },
+  {
+    id: 'samp-infinity',
+    name: 'SAMP Infinity Supreme',
+    price: 390000,
+    ram: '64 GB DDR4',
+    cpu: '1000% Dedicated',
+    disk: '150 GB NVMe SSD',
+    dbCount: '20 DB MySQL',
+    maxPlayers: 1000,
+    isPopular: true,
     category: 'extreme',
   },
 ];
@@ -577,16 +611,6 @@ export default function SampLinuxProductPage() {
                           className="w-full pl-3 pr-8 py-1.5 bg-white border border-slate-200 rounded-xl text-[10px] font-mono focus:outline-none focus:border-blue-500 transition-colors"
                         />
                         <Lock className="w-3 h-3 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
-                      </div>
-                    </div>
-
-                    <div className="p-3 bg-slate-50 border border-slate-150 rounded-xl">
-                      <span className="text-[9px] font-extrabold text-slate-600 uppercase tracking-wider">Metadata Deploy</span>
-                      <div className="mt-1 space-y-1 font-mono text-[8px] text-slate-500">
-                        <div>NEST ID: 6 (samp)</div>
-                        <div>EGG ID: 16 (samp Linux)</div>
-                        <div>DOCKER IMAGE: ghcr.io/parkervcp/games:samp</div>
-                        <div>SLOTS: Configured automatically via panel environment variables.</div>
                       </div>
                     </div>
                   </div>
