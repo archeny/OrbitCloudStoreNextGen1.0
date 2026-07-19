@@ -19,6 +19,7 @@ const PACKAGES_MAP: Record<string, {
   cpuStr: string;
   diskStr: string;
   isSamp?: boolean;
+  isSampWindows?: boolean;
   maxPlayers?: number;
 }> = {
   'lite-1': { name: 'Paket Hemat Lite', price: 3000, ram: 1024, cpu: 60, disk: 3072, databases: 1, ramStr: '1 GB', cpuStr: '60%', diskStr: '3 GB NVMe SSD' },
@@ -42,6 +43,16 @@ const PACKAGES_MAP: Record<string, {
   'samp-titan': { name: 'SAMP Titan Dedicated', price: 210000, ram: 24576, cpu: 650, disk: 61440, databases: 7, ramStr: '24 GB', cpuStr: '650%', diskStr: '60 GB NVMe SSD', isSamp: true, maxPlayers: 1000 },
   'samp-extreme': { name: 'SAMP Extreme Host', price: 280000, ram: 32768, cpu: 800, disk: 81920, databases: 10, ramStr: '32 GB', cpuStr: '800%', diskStr: '80 GB NVMe SSD', isSamp: true, maxPlayers: 1000 },
   'samp-infinity': { name: 'SAMP Infinity Supreme', price: 390000, ram: 65536, cpu: 1000, disk: 153600, databases: 20, ramStr: '64 GB', cpuStr: '1000%', diskStr: '150 GB NVMe SSD', isSamp: true, maxPlayers: 1000 },
+
+  // SA-MP Windows Packages
+  'samp-win-micro': { name: 'SAMP Win Micro Starter', price: 15000, ram: 1024, cpu: 100, disk: 3072, databases: 1, ramStr: '1 GB', cpuStr: '100%', diskStr: '3 GB NVMe SSD', isSampWindows: true, maxPlayers: 50 },
+  'samp-win-bronze': { name: 'SAMP Win Bronze Core', price: 25000, ram: 2048, cpu: 150, disk: 5120, databases: 2, ramStr: '2 GB', cpuStr: '150%', diskStr: '5 GB NVMe SSD', isSampWindows: true, maxPlayers: 100 },
+  'samp-win-silver': { name: 'SAMP Win Silver Core', price: 45000, ram: 4096, cpu: 250, disk: 10240, databases: 3, ramStr: '4 GB', cpuStr: '250%', diskStr: '10 GB NVMe SSD', isSampWindows: true, maxPlayers: 200 },
+  'samp-win-gold': { name: 'SAMP Win Gold High', price: 80000, ram: 8192, cpu: 350, disk: 20480, databases: 5, ramStr: '8 GB', cpuStr: '350%', diskStr: '20 GB NVMe SSD', isSampWindows: true, maxPlayers: 500 },
+  'samp-win-platinum': { name: 'SAMP Win Platinum Ultimate', price: 150000, ram: 16384, cpu: 500, disk: 40960, databases: 5, ramStr: '16 GB', cpuStr: '500%', diskStr: '40 GB NVMe SSD', isSampWindows: true, maxPlayers: 1000 },
+  'samp-win-titan': { name: 'SAMP Win Titan Dedicated', price: 210000, ram: 24576, cpu: 650, disk: 61440, databases: 7, ramStr: '24 GB', cpuStr: '650%', diskStr: '60 GB NVMe SSD', isSampWindows: true, maxPlayers: 1000 },
+  'samp-win-extreme': { name: 'SAMP Win Extreme Host', price: 280000, ram: 32768, cpu: 800, disk: 81920, databases: 10, ramStr: '32 GB', cpuStr: '800%', diskStr: '80 GB NVMe SSD', isSampWindows: true, maxPlayers: 1000 },
+  'samp-win-infinity': { name: 'SAMP Win Infinity Supreme', price: 390000, ram: 65536, cpu: 1000, disk: 153600, databases: 20, ramStr: '64 GB', cpuStr: '1000%', diskStr: '150 GB NVMe SSD', isSampWindows: true, maxPlayers: 1000 },
 };
 
 const DOCKER_IMAGES: Record<string, string> = {
@@ -184,68 +195,121 @@ export async function POST(req: NextRequest) {
       } catch (scriptErr) {
         console.error('Failed to pre-update SA-MP egg script:', scriptErr);
       }
+    } else if (selectedPkg.isSampWindows) {
+      try {
+        const scriptPayload = {
+          container: "ubuntu:16.04",
+          entrypoint: "bash",
+          script: "#!/bin/bash\napt -y update\napt -y --no-install-recommends install curl unzip lib32gcc1 ca-certificates\n\ncd /tmp\ncurl -fL -o samp.zip https://files.catbox.moe/xdjocq.zip\n\nmkdir -p /mnt/server\nunzip -o -d /mnt/server/ samp.zip\n\ncd /mnt/server\nchown -R root:root /mnt\nexport HOME=/mnt/server"
+        };
+        await fetch(`${PTERODACTYL_DOMAIN}/api/application/nests/6/eggs/19/script`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${PTERODACTYL_API_KEY}`,
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(scriptPayload)
+        });
+      } catch (scriptErr) {
+        console.error('Failed to pre-update SA-MP Windows egg script:', scriptErr);
+      }
     }
 
     try {
-      const serverPayload = selectedPkg.isSamp ? {
-        name: serverName,
-        user: pterodactylUserId,
-        egg: 18, // SA-MP Linux egg
-        nest: 6, // SA-MP Nest ID
-        docker_image: "ghcr.io/parkervcp/games:samp",
-        startup: "./samp03svr",
-        limits: {
-          memory: selectedPkg.ram,
-          swap: 0,
-          disk: selectedPkg.disk,
-          io: 500,
-          cpu: selectedPkg.cpu
-        },
-        feature_limits: {
-          databases: selectedPkg.databases,
-          allocations: 1,
-          backups: 1
-        },
-        environment: {
-          MAX_PLAYERS: String(selectedPkg.maxPlayers || "100")
-        },
-        deploy: {
-          locations: [1],
-          dedicated_ip: false,
-          port_range: []
-        }
-      } : {
-        name: serverName,
-        user: pterodactylUserId,
-        egg: 15, // Bot Whatsapp egg
-        nest: 5, // Nest ID
-        docker_image: dockerImage,
-        startup: "if [[ -d .git ]] && [[ {{AUTO_UPDATE}} == \"1\" ]]; then git pull; fi; if [[ ! -z ${NODE_PACKAGES} ]]; then /usr/local/bin/npm install ${NODE_PACKAGES}; fi; if [[ ! -z ${UNNODE_PACKAGES} ]]; then /usr/local/bin/npm uninstall ${UNNODE_PACKAGES}; fi; if [ -f /home/container/package.json ]; then /usr/local/bin/npm install; fi;  if [[ ! -z ${CUSTOM_ENVIRONMENT_VARIABLES} ]]; then      vars=$(echo ${CUSTOM_ENVIRONMENT_VARIABLES} | tr \";\" \"\\n\");      for line in $vars;     do export $line;     done fi;  /usr/local/bin/${CMD_RUN};",
-        limits: {
-          memory: selectedPkg.ram,
-          swap: 0,
-          disk: selectedPkg.disk,
-          io: 500,
-          cpu: selectedPkg.cpu
-        },
-        feature_limits: {
-          databases: selectedPkg.databases,
-          allocations: 1,
-          backups: 1
-        },
-        environment: {
-          GIT_ADDRESS: "",
-          BRANCH: "",
-          USERNAME: "",
-          ACCESS_TOKEN: "",
-          CMD_RUN: "node index.js"
-        },
-        deploy: {
-          locations: [1],
-          dedicated_ip: false,
-          port_range: []
-        }
-      };
+      let serverPayload;
+      if (selectedPkg.isSamp) {
+        serverPayload = {
+          name: serverName,
+          user: pterodactylUserId,
+          egg: 18, // SA-MP Linux egg
+          nest: 6, // SA-MP Nest ID
+          docker_image: "ghcr.io/parkervcp/games:samp",
+          startup: "./samp03svr",
+          limits: {
+            memory: selectedPkg.ram,
+            swap: 0,
+            disk: selectedPkg.disk,
+            io: 500,
+            cpu: selectedPkg.cpu
+          },
+          feature_limits: {
+            databases: selectedPkg.databases,
+            allocations: 1,
+            backups: 1
+          },
+          environment: {
+            MAX_PLAYERS: String(selectedPkg.maxPlayers || "100")
+          },
+          deploy: {
+            locations: [1],
+            dedicated_ip: false,
+            port_range: []
+          }
+        };
+      } else if (selectedPkg.isSampWindows) {
+        serverPayload = {
+          name: serverName,
+          user: pterodactylUserId,
+          egg: 19, // SA-MP Windows egg
+          nest: 6, // SA-MP Nest ID
+          docker_image: "hcgcloud/pterodactyl-images:ubuntu-wine",
+          startup: "wine64 ./samp-server.exe",
+          limits: {
+            memory: selectedPkg.ram,
+            swap: 0,
+            disk: selectedPkg.disk,
+            io: 500,
+            cpu: selectedPkg.cpu
+          },
+          feature_limits: {
+            databases: selectedPkg.databases,
+            allocations: 1,
+            backups: 1
+          },
+          environment: {
+            MAX_PLAYERS: String(selectedPkg.maxPlayers || "100")
+          },
+          deploy: {
+            locations: [1],
+            dedicated_ip: false,
+            port_range: []
+          }
+        };
+      } else {
+        serverPayload = {
+          name: serverName,
+          user: pterodactylUserId,
+          egg: 15, // Bot Whatsapp egg
+          nest: 5, // Nest ID
+          docker_image: dockerImage,
+          startup: "if [[ -d .git ]] && [[ {{AUTO_UPDATE}} == \"1\" ]]; then git pull; fi; if [[ ! -z ${NODE_PACKAGES} ]]; then /usr/local/bin/npm install ${NODE_PACKAGES}; fi; if [[ ! -z ${UNNODE_PACKAGES} ]]; then /usr/local/bin/npm uninstall ${UNNODE_PACKAGES}; fi; if [ -f /home/container/package.json ]; then /usr/local/bin/npm install; fi;  if [[ ! -z ${CUSTOM_ENVIRONMENT_VARIABLES} ]]; then      vars=$(echo ${CUSTOM_ENVIRONMENT_VARIABLES} | tr \";\" \"\\n\");      for line in $vars;     do export $line;     done fi;  /usr/local/bin/${CMD_RUN};",
+          limits: {
+            memory: selectedPkg.ram,
+            swap: 0,
+            disk: selectedPkg.disk,
+            io: 500,
+            cpu: selectedPkg.cpu
+          },
+          feature_limits: {
+            databases: selectedPkg.databases,
+            allocations: 1,
+            backups: 1
+          },
+          environment: {
+            GIT_ADDRESS: "",
+            BRANCH: "",
+            USERNAME: "",
+            ACCESS_TOKEN: "",
+            CMD_RUN: "node index.js"
+          },
+          deploy: {
+            locations: [1],
+            dedicated_ip: false,
+            port_range: []
+          }
+        };
+      }
 
       const createServerRes = await fetch(`${PTERODACTYL_DOMAIN}/api/application/servers`, {
         method: 'POST',
@@ -298,7 +362,7 @@ export async function POST(req: NextRequest) {
         selectedPkg.ramStr,
         selectedPkg.cpuStr,
         selectedPkg.diskStr,
-        selectedPkg.isSamp ? 'samp' : chosenNode,
+        selectedPkg.isSamp ? 'samp' : (selectedPkg.isSampWindows ? 'samp-windows' : chosenNode),
         PTERODACTYL_DOMAIN,
         finalPanelUsername,
         finalPassword,
@@ -307,9 +371,11 @@ export async function POST(req: NextRequest) {
     );
 
     // 6. Push a user notification
-    const notificationTitle = selectedPkg.isSamp ? 'Server Game SA-MP Berhasil Diaktifkan' : 'Server Bot Berhasil Diaktifkan';
+    const notificationTitle = selectedPkg.isSamp ? 'Server Game SA-MP Berhasil Diaktifkan' : (selectedPkg.isSampWindows ? 'Server Game SA-MP Windows Berhasil Diaktifkan' : 'Server Bot Berhasil Diaktifkan');
     const notificationMsg = selectedPkg.isSamp 
       ? `Layanan game server SA-MP Linux Anda (${selectedPkg.name}) dengan server "${serverName}" telah berhasil diaktifkan. Kredensial panel dikirim ke email Anda.`
+      : selectedPkg.isSampWindows
+      ? `Layanan game server SA-MP Windows Anda (${selectedPkg.name}) dengan server "${serverName}" telah berhasil diaktifkan. Kredensial panel dikirim ke email Anda.`
       : `Layanan hosting bot Node.js Anda (${selectedPkg.name}) dengan server "${serverName}" telah berhasil diaktifkan. Kredensial panel dikirim ke email Anda.`;
     await pool.execute(
       'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
@@ -326,7 +392,7 @@ export async function POST(req: NextRequest) {
         selectedPkg.ramStr,
         selectedPkg.cpuStr,
         selectedPkg.diskStr,
-        selectedPkg.isSamp ? 'samp' : chosenNode,
+        selectedPkg.isSamp ? 'samp' : (selectedPkg.isSampWindows ? 'samp-windows' : chosenNode),
         PTERODACTYL_DOMAIN,
         finalPanelUsername,
         finalPassword

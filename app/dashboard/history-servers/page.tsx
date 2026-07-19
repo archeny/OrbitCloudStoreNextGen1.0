@@ -348,7 +348,7 @@ export default function HistoryServersPage() {
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <strong className="text-[11px] font-black text-slate-800 font-mono tracking-tight">{srv.server_name}</strong>
                           <span className="text-[7.5px] font-bold text-slate-400 px-1.5 py-0.5 bg-slate-100 rounded border border-slate-150 uppercase tracking-wide">
-                            {srv.node_version === 'samp' ? 'SA-MP Linux' : `Node.js v${srv.node_version}`}
+                            {srv.node_version === 'samp' ? 'SA-MP Linux' : srv.node_version === 'samp-windows' ? 'SA-MP Windows' : `Node.js v${srv.node_version}`}
                           </span>
                         </div>
                         <span className="text-[9px] font-extrabold text-indigo-600 uppercase tracking-wide">{srv.package_name}</span>
@@ -553,8 +553,12 @@ export default function HistoryServersPage() {
                   <span className="text-slate-800 font-bold text-right uppercase">{receiptSrv.disk}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400 uppercase">VERSI NODE.JS:</span>
-                  <span className="text-slate-800 font-bold text-right">v{receiptSrv.node_version}</span>
+                  <span className="text-slate-400 uppercase">
+                    {receiptSrv.node_version === 'samp' || receiptSrv.node_version === 'samp-windows' ? 'PLATFORM:' : 'VERSI NODE.JS:'}
+                  </span>
+                  <span className="text-slate-800 font-bold text-right">
+                    {receiptSrv.node_version === 'samp' ? 'Linux' : receiptSrv.node_version === 'samp-windows' ? 'Windows (Wine)' : `v${receiptSrv.node_version}`}
+                  </span>
                 </div>
               </div>
 

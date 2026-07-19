@@ -794,8 +794,12 @@ export default function DashboardPage() {
                       <strong className="text-slate-800 font-bold">{srv.disk || 'N/A'}</strong>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-400 font-medium">Versi Node:</span>
-                      <strong className="text-slate-800 font-extrabold">v{srv.node_version}</strong>
+                      <span className="text-slate-400 font-medium">
+                        {srv.node_version === 'samp' || srv.node_version === 'samp-windows' ? 'Platform:' : 'Versi Node:'}
+                      </span>
+                      <strong className="text-slate-800 font-extrabold">
+                        {srv.node_version === 'samp' ? 'Linux' : srv.node_version === 'samp-windows' ? 'Windows (Wine)' : `v${srv.node_version}`}
+                      </strong>
                     </div>
                   </div>
 

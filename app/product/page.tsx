@@ -171,7 +171,39 @@ export default function ProductListPage() {
               Layanan hosting game GTA San Andreas Multiplayer (SA-MP) Linux Server super cepat, ping rendah se-Indonesia, slot pemain melimpah, dan uptime terjamin 24/7.
             </p>
             <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[9px] font-bold text-slate-600">
-              <span className="text-slate-500">Mulai dari <strong className="text-[#171717] font-extrabold">Rp 25.000</strong> / bulan</span>
+              <span className="text-slate-500">Mulai dari <strong className="text-[#171717] font-extrabold">Rp 15.000</strong> / bulan</span>
+              <span className="text-blue-600 group-hover:underline">Buka Spek &amp; Paket &rarr;</span>
+            </div>
+          </div>
+
+          <div 
+            onClick={() => router.push('/product/samp-windows')}
+            className="p-3.5 bg-white border border-slate-200/70 rounded-xl cursor-pointer hover:border-slate-400 transition-all flex flex-col gap-2.5 group shadow-sm animate-fade-in"
+          >
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100">
+                  <Gamepad2 className="w-4 h-4 text-blue-500" />
+                </div>
+                <div>
+                  <h2 className="text-xs font-bold text-[#171717] group-hover:text-blue-600 transition-colors flex items-center gap-1">
+                    <span>GTA SA-MP Windows Hosting</span>
+                    <ArrowRight className="w-3 h-3 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />
+                  </h2>
+                  <span className="text-[7.5px] font-extrabold text-slate-400 uppercase tracking-wider">
+                    Pterodactyl Panel Premium (Wine)
+                  </span>
+                </div>
+              </div>
+              <span className="px-1.5 py-0.5 bg-blue-50 text-blue-700 text-[7px] font-extrabold rounded-md border border-blue-100 uppercase tracking-wider">
+                WINE SYSTEM
+              </span>
+            </div>
+            <p className="text-[10px] text-slate-500 leading-relaxed font-medium">
+              Layanan hosting game GTA San Andreas Multiplayer (SA-MP) Windows Server (.exe) yang stabil menggunakan optimalisasi Wine64 emulasi cloud, ping super rendah, dan performa mulus.
+            </p>
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[9px] font-bold text-slate-600">
+              <span className="text-slate-500">Mulai dari <strong className="text-[#171717] font-extrabold">Rp 15.000</strong> / bulan</span>
               <span className="text-blue-600 group-hover:underline">Buka Spek &amp; Paket &rarr;</span>
             </div>
           </div>
