@@ -718,12 +718,7 @@ export default function DashboardPage() {
             </div>
             <button 
               onClick={() => {
-                if (!user.verified) {
-                  showToast('Akses ditolak: Silakan selesaikan verifikasi akun di halaman Status Account.');
-                  router.push('/dashboard/status');
-                  return;
-                }
-                showToast('Membuka katalog paket...');
+                router.push('/product');
               }}
               className="mt-1 px-3 py-1 text-[9px] font-extrabold text-blue-600 hover:text-white border border-blue-200 hover:bg-blue-600 hover:border-blue-600 rounded-lg transition-all inline-flex items-center gap-1 cursor-pointer"
             >
@@ -859,11 +854,23 @@ export default function DashboardPage() {
                   router.push('/dashboard');
                   setIsSidebarOpen(false);
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-white bg-slate-900 transition-colors cursor-pointer text-left"
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
                 id="menu-item-main-dashboard"
               >
                 <Home className="w-4 h-4 text-blue-400" />
                 <span>Dashboard Utama</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  router.push('/product');
+                  setIsSidebarOpen(false);
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
+                id="menu-item-catalog"
+              >
+                <Server className="w-4 h-4 text-indigo-400" />
+                <span>Katalog Produk</span>
               </button>
 
               <button
