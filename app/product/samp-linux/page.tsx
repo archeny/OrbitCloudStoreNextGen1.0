@@ -355,7 +355,7 @@ export default function SampLinuxProductPage() {
             </span>
           </div>
           <h1 className="text-lg font-extrabold tracking-tight text-[#171717] leading-tight mt-1">
-            GTA SA-MP Linux Hosting (Nest 6 / Egg 16)
+            GTA SA-MP Linux Hosting
           </h1>
           <p className="text-[10px] text-slate-500 font-medium leading-relaxed">
             Dapatkan pengalaman hosting server GTA San Andreas Multiplayer (SA-MP) terbaik di Indonesia. Didukung oleh infrastruktur solid, latensi ping terendah, proteksi anti-DDoS murni, dan panel Pterodactyl premium untuk kontrol server penuh secara instan.

@@ -159,7 +159,7 @@ export default function ProductListPage() {
                     <ArrowRight className="w-3 h-3 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />
                   </h2>
                   <span className="text-[7.5px] font-extrabold text-slate-400 uppercase tracking-wider">
-                    Pterodactyl Panel (Nest 6 / Egg 16)
+                    Pterodactyl Panel Premium
                   </span>
                 </div>
               </div>
