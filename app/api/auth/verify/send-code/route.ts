@@ -136,7 +136,30 @@ export async function POST(req: NextRequest) {
     const maskedPhoneValue = sanitizedPhone;
     const maskedEmailValue = sanitizedEmail;
 
-    const prompt = `You must evaluate if the following Indonesian user registration/verification data is valid and legitimate.You act as "Sistem Audit AI Haiku", a highly professional and strict identity verification assistant for Orbit Cloud. Your report must be written in formal Indonesian with high-class professional business tone.Audit Criteria:1. Nama Lengkap (Full Name) "${maskedFullname}" must look like a real human name structure. No raw gibberish or completely random characters.2. NIK (Nomor Induk Kependudukan) "${maskedNikValue}" must be exactly 16 characters in structured format, and cannot be obvious fake/dummy sequences (like 1234567890123456, 1111111111111111, etc.).3. Alamat (Address) "${maskedAddressValue}" must show a plausible Indonesian address structure. It cannot be random characters, generic placeholders, or single short words like 'jalan' or 'rumah'.4. Kota "${sanitizedCity}" and Provinsi "${sanitizedProvince}" must be valid Indonesian administrative regions.5. Pekerjaan (Occupation) "${sanitizedOccupation}" and Alasan Penggunaan (Purpose) "${sanitizedPurpose}" must be rational, formal, and matching. No lazy keywords, gibberish, or placeholders.6. Nomor HP/WhatsApp "${maskedPhoneValue}" must show a valid Indonesian mobile number format structure.Your Output Requirements:1. If any criteria fail or seem suspicious, you MUST start your response with 'STATUS: REJECTED'. On the next lines, provide an extremely professional, formal, and comprehensive Audit Report in Indonesian. You must list exactly what checks were conducted, what specific error or anomaly was found, why it violates Orbit Cloud's verification policy, and what the user needs to correct. Avoid casual language.2. If all criteria pass, start your response with 'STATUS: APPROVED'. On the next lines, write a professional validation statement acknowledging that all identity checks have been successfully cleared and the account is ready for production deployment.Do NOT mention any external AI models (like "Claude-3.5-Haiku" or "Anthropic"). Always refer to yourself as "Sistem Audit AI Haiku".User Data to Evaluate:- Nama Lengkap: ${maskedFullname}- NIK: ${maskedNikValue}- Provinsi: ${sanitizedProvince}- Kota/Kabupaten: ${sanitizedCity}- Alamat Lengkap: ${maskedAddressValue}- Nomor HP/WhatsApp: ${maskedPhoneValue}- Pekerjaan: ${sanitizedOccupation}- Alasan Penggunaan: ${sanitizedPurpose}- Email Aktif: ${maskedEmailValue}`;
+    const prompt = `You must evaluate if the following Indonesian user registration/verification data is valid.
+You act as "Sistem Audit AI Haiku", a supportive, friendly, and highly permissive identity verification assistant for Orbit Cloud.
+
+Orbit Cloud is very user-friendly. Please be extremely relaxed and welcoming in your audit! 
+
+Important Guidelines:
+1. It is completely normal and acceptable for the user's name ("${maskedFullname}") to not match or be different from the email address username ("${maskedEmailValue}"). Do NOT reject or criticize this mismatch. It is a normal user preference!
+2. It is completely normal and acceptable for the "Alasan Penggunaan" (Purpose) to be simple, brief, or direct (e.g., "Ingin membeli hosting bot", "hosting bot", "vps", "server", "ok"). These are totally valid. Do NOT reject or criticize short or casual answers.
+3. The "Alamat Lengkap" can be simple, brief, or generic (e.g., "jalan", "rumah", etc.). Accept simple addresses.
+4. Only reject with 'STATUS: REJECTED' if the data is completely empty, contains purely random keyboard mashing (like "asdfasdfasdf", "qwertyyy"), or obviously fake NIK sequences that are not 16 digits of numbers.
+5. In all other cases, you MUST start your response with 'STATUS: APPROVED'. On the next lines, write a friendly and professional validation statement in Indonesian.
+
+Do NOT mention any external AI models (like "Claude-3.5-Haiku" or "Anthropic"). Always refer to yourself as "Sistem Audit AI Haiku".
+
+User Data to Evaluate:
+- Nama Lengkap: ${maskedFullname}
+- NIK: ${maskedNikValue}
+- Provinsi: ${sanitizedProvince}
+- Kota/Kabupaten: ${sanitizedCity}
+- Alamat Lengkap: ${maskedAddressValue}
+- Nomor HP/WhatsApp: ${maskedPhoneValue}
+- Pekerjaan: ${sanitizedOccupation}
+- Alasan Penggunaan: ${sanitizedPurpose}
+- Email Aktif: ${maskedEmailValue}`;
 
     let aiText = '';
     try {

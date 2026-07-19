@@ -93,20 +93,15 @@ export async function POST(req: NextRequest) {
       const maskedPhoneValue = user.phone || '';
       const maskedEmailValue = user.email || '';
 
-      const prompt = `Anda adalah "Sistem Audit AI Haiku", asisten audit identitas internal yang super ketat dan profesional untuk platform cloud VPS "Orbit Cloud".
-Tugas Anda adalah memeriksa secara ketat apakah data profil pengguna berikut BENAR-BENAR LENGKAP dan VALID untuk seorang pengguna professional cloud server (bukan data fiktif, data testing, data dummy, atau tidak masuk akal).
+      const prompt = `Anda adalah "Sistem Audit AI Haiku", asisten audit identitas internal yang ramah, suportif, dan sangat fleksibel (permissive) untuk platform cloud VPS "Orbit Cloud".
+Tugas Anda adalah memeriksa apakah data profil pengguna berikut wajar dan lengkap. Orbit Cloud sangat peduli dengan kenyamanan pengguna, jadi jangan kaku atau ketat!
 
-Kriteria Penolakan (REJECTED):
-1. Jika ada bidang wajib yang kosong, null, atau hanya berisi spasi / strip / titik / tanda tanya.
-2. Jika ada bidang yang berisi data dummy/testing/fiktif, seperti: 'asdf', 'test', 'dummy', 'coba', 'qwerty', '12345', 'anonim', 'nama saya', 'alamat rumah', dsb.
-3. Jika NIK tidak valid (tidak tepat 16 digit angka, atau berisi angka berulang fiktif seperti '1234567890123456', '1111111111111111', '9999999999999999', '0000000000000000', dsb).
-4. Jika Nomor HP/WhatsApp tidak valid atau dummy (kurang dari 9 digit, atau hanya rangkaian angka dummy).
-5. Jika Alasan Penggunaan tidak masuk akal, sangat pendek/malas (misal: hanya diisi satu kata seperti 'hosting', 'vps', 'server', 'deploy', 'tidak ada', 'ok'), atau tidak formal.
-6. Jika Alamat Lengkap tidak masuk akal (misal: hanya diisi 'jalan', 'rumah', 'jakarta', 'sukabumi', atau beberapa kata acak yang bukan alamat riil).
-
-Your Output Requirements:
-1. Jika ada kriteria yang tidak terpenuhi atau mencurigakan, Anda HARUS memulai respon Anda dengan 'STATUS: REJECTED'. Pada baris berikutnya, berikan Laporan Audit yang sangat profesional, formal, dan komprehensif dalam bahasa Indonesia. Sebutkan pemeriksaan apa yang dilakukan, kesalahan atau anomali spesifik apa yang ditemukan, mengapa hal tersebut melanggar kebijakan Orbit Cloud, dan apa yang perlu diperbaiki oleh pengguna.
-2. Jika semua kriteria lulus, mulailah respon Anda dengan 'STATUS: APPROVED'. Di baris berikutnya, tuliskan pernyataan validasi profesional yang menyatakan data profil lengkap dan valid.
+Panduan Penting untuk Persetujuan:
+1. Sangat normal dan wajar jika nama pengguna ("${maskedFullname}") berbeda dari nama pengguna dalam alamat email ("${maskedEmailValue}"). JANGAN pernah menolak atau mempermasalahkan perbedaan nama ini.
+2. Alasan penggunaan yang singkat, santai, atau sederhana seperti "Ingin membeli hosting bot", "hosting bot", "vps", "server", "ok" adalah sepenuhnya valid dan diperbolehkan. Berikan status APPROVED dengan hangat.
+3. Alamat lengkap yang sederhana, singkat, atau umum (seperti "jalan", "rumah", dsb.) adalah wajar dan harus diterima.
+4. Hanya tolak dengan 'STATUS: REJECTED' jika bidang data kosong, murni berisi ketikan acak/keyboard-mashing yang tidak bisa dibaca (seperti "asdfasdfasdf", "qwertyyy"), atau NIK yang jelas-jelas palsu yang bukan berupa 16 digit angka.
+5. Dalam kasus lainnya, Anda WAJIB menyetujuinya dengan memulai respon Anda dengan 'STATUS: APPROVED'. Di baris berikutnya, tuliskan pernyataan validasi dan dukungan yang hangat dan profesional dalam bahasa Indonesia.
 
 Do NOT mention any external AI models (like "Claude-3.5-Haiku" or "Anthropic"). Always refer to yourself as "Sistem Audit AI Haiku".
 
@@ -161,23 +156,23 @@ User Data to Evaluate:
 
       let reasons: string[] = [];
 
-      if (!user.fullname || fName.length < 3 || fName.includes('test') || fName.includes('asdf') || fName.includes('coba') || fName.includes('dummy')) {
-        reasons.push('Nama lengkap kosong, terlalu pendek, atau menggunakan nama fiktif/dummy.');
+      if (!user.fullname || fName.length < 2 || fName.includes('test') || fName.includes('asdf') || fName.includes('dummy')) {
+        reasons.push('Nama lengkap kosong, terlalu pendek, atau menggunakan nama dummy.');
       }
-      if (!uNik || uNik.length !== 16 || !/^\d+$/.test(uNik) || uNik === '1234567890123456' || uNik.startsWith('000000') || uNik.startsWith('111111')) {
-        reasons.push('NIK tidak valid. Harus 16 digit angka asli dan bukan kombinasi dummy.');
+      if (!uNik || uNik.length !== 16 || !/^\d+$/.test(uNik) || uNik === '1234567890123456') {
+        reasons.push('NIK tidak valid (harus 16 digit angka asli).');
       }
-      if (!user.address || addr.length < 8 || addr.includes('test') || addr.includes('asdf') || addr === 'alamat rumah' || addr === 'jalan') {
-        reasons.push('Alamat lengkap tidak valid atau terlalu pendek (kurang mendeskripsikan lokasi riil).');
+      if (!user.address || addr.length < 3 || addr.includes('test') || addr.includes('asdf')) {
+        reasons.push('Alamat lengkap tidak valid atau terlalu pendek.');
       }
-      if (!user.phone || pNum.length < 9 || pNum.length > 15 || pNum.startsWith('0000') || pNum.startsWith('1234')) {
-        reasons.push('Nomor HP/WhatsApp tidak valid atau dummy.');
+      if (!user.phone || pNum.length < 8 || pNum.length > 15) {
+        reasons.push('Nomor HP/WhatsApp tidak valid.');
       }
-      if (!user.occupation || occ.length < 3 || occ.includes('test') || occ.includes('asdf')) {
+      if (!user.occupation || occ.length < 2 || occ.includes('test') || occ.includes('asdf')) {
         reasons.push('Pekerjaan tidak valid.');
       }
-      if (!user.purpose || purp.length < 5 || purp.includes('test') || purp.includes('asdf') || purp === 'vps' || purp === 'server' || purp === 'ok') {
-        reasons.push('Alasan penggunaan Orbit Cloud tidak valid, terlalu pendek, atau malas.');
+      if (!user.purpose || purp.length < 2 || purp.includes('test') || purp.includes('asdf')) {
+        reasons.push('Alasan penggunaan Orbit Cloud tidak valid.');
       }
 
       if (reasons.length > 0) {
