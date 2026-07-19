@@ -348,7 +348,7 @@ export default function HistoryServersPage() {
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <strong className="text-[11px] font-black text-slate-800 font-mono tracking-tight">{srv.server_name}</strong>
                           <span className="text-[7.5px] font-bold text-slate-400 px-1.5 py-0.5 bg-slate-100 rounded border border-slate-150 uppercase tracking-wide">
-                            Node.js v{srv.node_version}
+                            {srv.node_version === 'samp' ? 'SA-MP Linux' : `Node.js v${srv.node_version}`}
                           </span>
                         </div>
                         <span className="text-[9px] font-extrabold text-indigo-600 uppercase tracking-wide">{srv.package_name}</span>

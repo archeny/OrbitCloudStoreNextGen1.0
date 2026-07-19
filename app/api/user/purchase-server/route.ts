@@ -18,6 +18,8 @@ const PACKAGES_MAP: Record<string, {
   ramStr: string;
   cpuStr: string;
   diskStr: string;
+  isSamp?: boolean;
+  maxPlayers?: number;
 }> = {
   'lite-1': { name: 'Paket Hemat Lite', price: 3000, ram: 1024, cpu: 60, disk: 3072, databases: 1, ramStr: '1 GB', cpuStr: '60%', diskStr: '3 GB NVMe SSD' },
   'lite-2': { name: 'Paket Hemat Pro', price: 5000, ram: 2048, cpu: 100, disk: 5120, databases: 1, ramStr: '2 GB', cpuStr: '100%', diskStr: '5 GB NVMe SSD' },
@@ -30,6 +32,13 @@ const PACKAGES_MAP: Record<string, {
   'ent-1': { name: 'Paket Extreme Core', price: 60000, ram: 24576, cpu: 500, disk: 51200, databases: 99, ramStr: '24 GB', cpuStr: '500%', diskStr: '50 GB NVMe SSD' },
   'ent-2': { name: 'Paket Enterprise VIP', price: 80000, ram: 32768, cpu: 600, disk: 81920, databases: 99, ramStr: '32 GB', cpuStr: '600%', diskStr: '80 GB NVMe SSD' },
   'ent-3': { name: 'Paket Infinite Power', price: 120000, ram: 65536, cpu: 800, disk: 122880, databases: 99, ramStr: '64 GB', cpuStr: '800%', diskStr: '120 GB NVMe SSD' },
+  
+  // SA-MP Linux Packages
+  'samp-bronze': { name: 'SAMP Bronze Core', price: 25000, ram: 2048, cpu: 150, disk: 5120, databases: 2, ramStr: '2 GB', cpuStr: '150%', diskStr: '5 GB NVMe SSD', isSamp: true, maxPlayers: 100 },
+  'samp-silver': { name: 'SAMP Silver Core', price: 45000, ram: 4096, cpu: 250, disk: 10240, databases: 3, ramStr: '4 GB', cpuStr: '250%', diskStr: '10 GB NVMe SSD', isSamp: true, maxPlayers: 200 },
+  'samp-gold': { name: 'SAMP Gold High', price: 80000, ram: 8192, cpu: 350, disk: 20480, databases: 5, ramStr: '8 GB', cpuStr: '350%', diskStr: '20 GB NVMe SSD', isSamp: true, maxPlayers: 500 },
+  'samp-platinum': { name: 'SAMP Platinum Ultimate', price: 150000, ram: 16384, cpu: 500, disk: 40960, databases: 5, ramStr: '16 GB', cpuStr: '500%', diskStr: '40 GB NVMe SSD', isSamp: true, maxPlayers: 1000 },
+  'samp-extreme': { name: 'SAMP Extreme Host', price: 280000, ram: 32768, cpu: 800, disk: 81920, databases: 10, ramStr: '32 GB', cpuStr: '800%', diskStr: '80 GB NVMe SSD', isSamp: true, maxPlayers: 1000 },
 };
 
 const DOCKER_IMAGES: Record<string, string> = {
@@ -154,7 +163,34 @@ export async function POST(req: NextRequest) {
     let pteroServerUuid: string | null = null;
 
     try {
-      const serverPayload = {
+      const serverPayload = selectedPkg.isSamp ? {
+        name: serverName,
+        user: pterodactylUserId,
+        egg: 16, // SA-MP Linux egg
+        nest: 6, // SA-MP Nest ID
+        docker_image: "ghcr.io/parkervcp/games:samp",
+        startup: "./samp03svr",
+        limits: {
+          memory: selectedPkg.ram,
+          swap: 0,
+          disk: selectedPkg.disk,
+          io: 500,
+          cpu: selectedPkg.cpu
+        },
+        feature_limits: {
+          databases: selectedPkg.databases,
+          allocations: 1,
+          backups: 1
+        },
+        environment: {
+          MAX_PLAYERS: String(selectedPkg.maxPlayers || "100")
+        },
+        deploy: {
+          locations: [1],
+          dedicated_ip: false,
+          port_range: []
+        }
+      } : {
         name: serverName,
         user: pterodactylUserId,
         egg: 15, // Bot Whatsapp egg
@@ -238,7 +274,7 @@ export async function POST(req: NextRequest) {
         selectedPkg.ramStr,
         selectedPkg.cpuStr,
         selectedPkg.diskStr,
-        chosenNode,
+        selectedPkg.isSamp ? 'samp' : chosenNode,
         PTERODACTYL_DOMAIN,
         finalPanelUsername,
         finalPassword,
@@ -247,8 +283,10 @@ export async function POST(req: NextRequest) {
     );
 
     // 6. Push a user notification
-    const notificationTitle = 'Server Bot Berhasil Diaktifkan';
-    const notificationMsg = `Layanan hosting bot Node.js Anda (${selectedPkg.name}) dengan server "${serverName}" telah berhasil diaktifkan. Kredensial panel dikirim ke email Anda.`;
+    const notificationTitle = selectedPkg.isSamp ? 'Server Game SA-MP Berhasil Diaktifkan' : 'Server Bot Berhasil Diaktifkan';
+    const notificationMsg = selectedPkg.isSamp 
+      ? `Layanan game server SA-MP Linux Anda (${selectedPkg.name}) dengan server "${serverName}" telah berhasil diaktifkan. Kredensial panel dikirim ke email Anda.`
+      : `Layanan hosting bot Node.js Anda (${selectedPkg.name}) dengan server "${serverName}" telah berhasil diaktifkan. Kredensial panel dikirim ke email Anda.`;
     await pool.execute(
       'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
       [sessionUser.id, notificationTitle, notificationMsg, 'success']
@@ -264,7 +302,7 @@ export async function POST(req: NextRequest) {
         selectedPkg.ramStr,
         selectedPkg.cpuStr,
         selectedPkg.diskStr,
-        chosenNode,
+        selectedPkg.isSamp ? 'samp' : chosenNode,
         PTERODACTYL_DOMAIN,
         finalPanelUsername,
         finalPassword

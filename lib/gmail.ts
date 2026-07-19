@@ -374,8 +374,8 @@ export async function sendServerCredentialsEmail(
             <td style="padding: 4px 0; font-weight: 700; color: #0f172a;">${disk}</td>
           </tr>
           <tr>
-            <td style="padding: 4px 0; color: #64748b; font-weight: 600;">Node.js:</td>
-            <td style="padding: 4px 0; font-weight: 700; color: #0f172a;">v${nodeVersion}</td>
+            <td style="padding: 4px 0; color: #64748b; font-weight: 600;">${nodeVersion === 'samp' ? 'Platform' : 'Node.js'}:</td>
+            <td style="padding: 4px 0; font-weight: 700; color: #0f172a;">${nodeVersion === 'samp' ? 'SA-MP Linux (GTA SA)' : 'v' + nodeVersion}</td>
           </tr>
         </table>
       </div>
