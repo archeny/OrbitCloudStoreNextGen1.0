@@ -43,47 +43,47 @@ export default function ProductListPage() {
   return (
     <div className={`${jakarta.className} min-h-screen bg-[#fafafa] text-[#171717] antialiased selection:bg-indigo-100 selection:text-indigo-900`}>
       <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200/60">
-        <div className="max-w-2xl mx-auto px-4">
-          <div className="flex items-center justify-between h-14">
-            <div className="flex items-center gap-2">
+        <div className="max-w-xl mx-auto px-4">
+          <div className="flex items-center justify-between h-12">
+            <div className="flex items-center gap-1.5">
               <Link href="/dashboard" className="flex items-center gap-1.5 hover:opacity-85 transition-opacity">
                 <img 
                   src="https://files.catbox.moe/n1c0wv.jpg" 
-                  className="w-6 h-6 rounded-md object-cover border border-slate-200 shrink-0" 
+                  className="w-5 h-5 rounded-md object-cover border border-slate-200 shrink-0" 
                   alt="Orbit Cloud Logo"
                   referrerPolicy="no-referrer"
                 />
                 <div className="flex flex-col leading-none">
-                  <span className="text-xs font-extrabold tracking-tight text-[#171717]">
+                  <span className="text-[11px] font-extrabold tracking-tight text-[#171717]">
                     Orbit Cloud
                   </span>
-                  <span className="text-[8px] font-bold text-slate-500 mt-0.5 uppercase tracking-wider">
+                  <span className="text-[7px] font-bold text-slate-500 mt-0.5 uppercase tracking-wider">
                     Product Catalog
                   </span>
                 </div>
               </Link>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               {user ? (
                 <Link 
                   href="/dashboard"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold text-white bg-[#171717] hover:bg-slate-800 rounded-xl transition-all shadow-sm"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[9px] font-bold text-white bg-[#171717] hover:bg-slate-800 rounded-lg transition-all shadow-sm"
                 >
-                  <User className="w-3 h-3" />
-                  <span>Kembali ke Konsol</span>
+                  <User className="w-2.5 h-2.5" />
+                  <span>Konsol</span>
                 </Link>
               ) : (
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1">
                   <Link 
                     href="/login"
-                    className="px-2.5 py-1.5 text-[10px] font-bold text-slate-600 hover:text-[#171717] rounded-lg transition-colors"
+                    className="px-2 py-1 text-[9px] font-bold text-slate-600 hover:text-[#171717] rounded-md transition-colors"
                   >
                     Masuk
                   </Link>
                   <Link 
                     href="/register"
-                    className="px-3 py-1.5 text-[10px] font-bold text-white bg-[#171717] hover:bg-slate-800 rounded-xl transition-all shadow-sm"
+                    className="px-2.5 py-1 text-[9px] font-bold text-white bg-[#171717] hover:bg-slate-800 rounded-lg transition-all shadow-sm"
                   >
                     Daftar
                   </Link>
@@ -94,125 +94,139 @@ export default function ProductListPage() {
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto px-4 py-8 flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
+      <main className="max-w-xl mx-auto px-4 py-6 flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
           <Link 
             href="/dashboard" 
-            className="self-start inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-500 hover:text-[#171717] transition-colors"
+            className="self-start inline-flex items-center gap-1 text-[9px] font-bold text-slate-500 hover:text-[#171717] transition-colors"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Kembali</span>
+            <ArrowLeft className="w-3 h-3" />
+            <span>Kembali ke Konsol</span>
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight text-[#171717] leading-tight">
+          <h1 className="text-lg font-extrabold tracking-tight text-[#171717] leading-tight mt-1">
             Katalog Produk & Layanan
           </h1>
-          <p className="text-xs text-slate-500 font-medium leading-relaxed max-w-lg">
-            Infrastruktur performa tinggi otomatis untuk segala kebutuhan digital Anda. Pilih jenis produk di bawah untuk melihat pilihan paket yang tersedia.
+          <p className="text-[10px] text-slate-500 font-medium leading-relaxed">
+            Infrastruktur otomatis berkecepatan tinggi dengan uptime terjamin untuk mendeploy bot, backend, dan web portal secara instan.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4">
+        <div className="grid grid-cols-1 gap-2.5">
           <div 
             onClick={() => router.push('/product/bot-nodejs')}
-            className="p-5 bg-white border border-slate-200/60 rounded-2xl cursor-pointer hover:border-slate-400 transition-all duration-300 flex flex-col gap-3 group shadow-sm shadow-slate-100"
+            className="p-3.5 bg-white border border-slate-200/70 rounded-xl cursor-pointer hover:border-slate-400 transition-all flex flex-col gap-2.5 group shadow-sm"
           >
-            <div className="flex justify-between items-start">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-500 flex items-center justify-center text-white shadow-md shadow-teal-500/15">
-                <MessageSquare className="w-5 h-5" />
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
+                  <MessageSquare className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-xs font-bold text-[#171717] group-hover:text-indigo-600 transition-colors flex items-center gap-1">
+                    <span>Node JS Bot Hosting Runtime</span>
+                    <ArrowRight className="w-3 h-3 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />
+                  </h2>
+                  <span className="text-[7.5px] font-extrabold text-slate-400 uppercase tracking-wider">
+                    Pterodactyl Panel
+                  </span>
+                </div>
               </div>
-              <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[8px] font-bold rounded-full border border-emerald-200/50 uppercase tracking-wide">
-                Tersedia & Siap Deploy
+              <span className="px-1.5 py-0.5 bg-emerald-50 text-emerald-700 text-[7px] font-extrabold rounded-md border border-emerald-100 uppercase tracking-wider">
+                Ready to Ship
               </span>
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-[#171717] group-hover:text-indigo-600 transition-colors flex items-center gap-1.5">
-                <span>Node JS Bot Hosting Runtime</span>
-                <ArrowRight className="w-3.5 h-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />
-              </h2>
-              <p className="text-[11px] text-slate-500 mt-1 leading-relaxed font-medium">
-                Runtime terisolasi khusus yang dioptimalkan penuh untuk menjalankan bot WhatsApp, Discord, dan Telegram. Dikelola sepenuhnya melalui panel interaktif Pterodactyl dengan database terintegrasi.
-              </p>
-            </div>
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] font-bold text-slate-600">
-              <span>Mulai dari Rp 3.000 / bulan</span>
-              <span className="text-indigo-600 group-hover:underline">Lihat Paket & Spek &rarr;</span>
+            <p className="text-[10px] text-slate-500 leading-relaxed font-medium">
+              Sewa server instan berkapasitas tinggi untuk mendeploy script bot WhatsApp, Discord, dan Telegram secara stabil dengan akses database terintegrasi.
+            </p>
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[9px] font-bold text-slate-600">
+              <span className="text-slate-500">Mulai dari <strong className="text-[#171717] font-extrabold">Rp 3.000</strong> / bulan</span>
+              <span className="text-indigo-600 group-hover:underline">Buka Spek &amp; Paket &rarr;</span>
             </div>
           </div>
 
-          <div className="p-5 bg-white/70 border border-slate-200/40 rounded-2xl flex flex-col gap-3 relative overflow-hidden shadow-sm shadow-slate-50 opacity-80">
-            <div className="absolute top-0 right-0 p-3 flex items-center gap-1.5 text-[8px] font-bold text-slate-400 bg-slate-50 border-b border-l border-slate-150 rounded-bl-xl">
-              <Lock className="w-2.5 h-2.5" />
+          <div className="p-3.5 bg-white/60 border border-slate-200/50 rounded-xl flex flex-col gap-2.5 relative overflow-hidden shadow-sm opacity-85">
+            <div className="absolute top-0 right-0 px-2 py-0.5 text-[6.5px] font-extrabold text-slate-400 bg-slate-50 border-b border-l border-slate-150 rounded-bl-lg flex items-center gap-0.5">
+              <Lock className="w-2 h-2" />
               <span>COMING SOON</span>
             </div>
-            <div className="flex justify-between items-start">
-              <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center">
-                <Server className="w-5 h-5" />
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-slate-100 text-slate-400 flex items-center justify-center border border-slate-200/30">
+                <Server className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-xs font-bold text-slate-400">
+                  Virtual Private Server (VPS KVM)
+                </h2>
+                <span className="text-[7.5px] font-extrabold text-slate-300 uppercase tracking-wider">
+                  Dedicated Resource
+                </span>
               </div>
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-400">
-                Virtual Private Server (VPS KVM)
-              </h2>
-              <p className="text-[11px] text-slate-400 mt-1 leading-relaxed font-medium">
-                Server virtual berperforma tinggi dengan virtualisasi KVM murni, dedicated IP publik, akses root penuh, SSD NVMe storage super cepat, dan proteksi DDoS tingkat lanjut.
-              </p>
-            </div>
-            <div className="pt-2 border-t border-slate-100/50 flex items-center justify-between text-[10px] font-medium text-slate-400">
+            <p className="text-[10px] text-slate-400 leading-relaxed font-medium">
+              Virtualisasi KVM murni dengan dedicated IP publik, akses root penuh, SSD NVMe storage super cepat, dan proteksi anti-DDoS tingkat lanjut.
+            </p>
+            <div className="pt-2 border-t border-slate-100/50 flex items-center justify-between text-[9px] font-medium text-slate-400">
               <span>Estimasi mulai Rp 35.000 / bulan</span>
             </div>
           </div>
 
-          <div className="p-5 bg-white/70 border border-slate-200/40 rounded-2xl flex flex-col gap-3 relative overflow-hidden shadow-sm shadow-slate-50 opacity-80">
-            <div className="absolute top-0 right-0 p-3 flex items-center gap-1.5 text-[8px] font-bold text-slate-400 bg-slate-50 border-b border-l border-slate-150 rounded-bl-xl">
-              <Lock className="w-2.5 h-2.5" />
+          <div className="p-3.5 bg-white/60 border border-slate-200/50 rounded-xl flex flex-col gap-2.5 relative overflow-hidden shadow-sm opacity-85">
+            <div className="absolute top-0 right-0 px-2 py-0.5 text-[6.5px] font-extrabold text-slate-400 bg-slate-50 border-b border-l border-slate-150 rounded-bl-lg flex items-center gap-0.5">
+              <Lock className="w-2 h-2" />
               <span>COMING SOON</span>
             </div>
-            <div className="flex justify-between items-start">
-              <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center">
-                <Globe className="w-5 h-5" />
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-slate-100 text-slate-400 flex items-center justify-center border border-slate-200/30">
+                <Globe className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-xs font-bold text-slate-400">
+                  Cloud Web Hosting &amp; Domain
+                </h2>
+                <span className="text-[7.5px] font-extrabold text-slate-300 uppercase tracking-wider">
+                  Litespeed Tech
+                </span>
               </div>
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-400">
-                Web Hosting & Domain
-              </h2>
-              <p className="text-[11px] text-slate-400 mt-1 leading-relaxed font-medium">
-                Cloud Web Hosting cPanel / Litespeed berkecepatan tinggi yang dioptimalkan untuk performa website WordPress, landing page bisnis, dan aplikasi portfolio Anda.
-              </p>
-            </div>
-            <div className="pt-2 border-t border-slate-100/50 flex items-center justify-between text-[10px] font-medium text-slate-400">
+            <p className="text-[10px] text-slate-400 leading-relaxed font-medium">
+              Layanan hosting cPanel/Litespeed berkecepatan tinggi yang dioptimalkan penuh untuk landing page bisnis dan aplikasi web dinamis.
+            </p>
+            <div className="pt-2 border-t border-slate-100/50 flex items-center justify-between text-[9px] font-medium text-slate-400">
               <span>Estimasi mulai Rp 10.000 / bulan</span>
             </div>
           </div>
 
-          <div className="p-5 bg-white/70 border border-slate-200/40 rounded-2xl flex flex-col gap-3 relative overflow-hidden shadow-sm shadow-slate-50 opacity-80">
-            <div className="absolute top-0 right-0 p-3 flex items-center gap-1.5 text-[8px] font-bold text-slate-400 bg-slate-50 border-b border-l border-slate-150 rounded-bl-xl">
-              <Lock className="w-2.5 h-2.5" />
+          <div className="p-3.5 bg-white/60 border border-slate-200/50 rounded-xl flex flex-col gap-2.5 relative overflow-hidden shadow-sm opacity-85">
+            <div className="absolute top-0 right-0 px-2 py-0.5 text-[6.5px] font-extrabold text-slate-400 bg-slate-50 border-b border-l border-slate-150 rounded-bl-lg flex items-center gap-0.5">
+              <Lock className="w-2 h-2" />
               <span>COMING SOON</span>
             </div>
-            <div className="flex justify-between items-start">
-              <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center">
-                <Gamepad2 className="w-5 h-5" />
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-slate-100 text-slate-400 flex items-center justify-center border border-slate-200/30">
+                <Gamepad2 className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-xs font-bold text-slate-400">
+                  Dedicated Game Server
+                </h2>
+                <span className="text-[7.5px] font-extrabold text-slate-300 uppercase tracking-wider">
+                  Low Latency Network
+                </span>
               </div>
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-400">
-                Dedicated Game Server Hosting
-              </h2>
-              <p className="text-[11px] text-slate-400 mt-1 leading-relaxed font-medium">
-                Server khusus dengan latensi ultra rendah dan proteksi DDoS maksimal untuk menjalankan game favorit Anda seperti Minecraft, SA-MP, CS:GO, dan server multiplayer lainnya.
-              </p>
-            </div>
-            <div className="pt-2 border-t border-slate-100/50 flex items-center justify-between text-[10px] font-medium text-slate-400">
+            <p className="text-[10px] text-slate-400 leading-relaxed font-medium">
+              Dukungan network latensi ultra rendah untuk menjalankan game server multiplayer seperti Minecraft dan SA-MP secara stabil 24/7.
+            </p>
+            <div className="pt-2 border-t border-slate-100/50 flex items-center justify-between text-[9px] font-medium text-slate-400">
               <span>Estimasi mulai Rp 50.000 / bulan</span>
             </div>
           </div>
         </div>
       </main>
 
-      <footer className="border-t border-slate-200/60 py-6 text-center bg-white">
-        <div className="max-w-2xl mx-auto px-4">
-          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">
+      <footer className="border-t border-slate-200/60 py-4 text-center bg-white">
+        <div className="max-w-xl mx-auto px-4">
+          <p className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">
             Orbit Cloud &copy; {new Date().getFullYear()} - Premium Infrastructure Platform
           </p>
         </div>
