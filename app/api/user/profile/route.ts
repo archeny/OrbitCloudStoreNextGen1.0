@@ -36,9 +36,7 @@ export async function GET(req: NextRequest) {
 
     if (user.verification_status === 'pending' && user.verification_submitted_at) {
       const elapsed = Date.now() - Number(user.verification_submitted_at);
-      const submittedTime = Number(user.verification_submitted_at);
-      const seed = (submittedTime % 1000) + (user.id * 17);
-      const requiredDuration = 180000 + (seed % 121) * 1000;
+      const requiredDuration = 3000; // 3 seconds fast AI audit check!
 
       if (elapsed >= requiredDuration) {
         const analysis = user.verification_analysis || '';

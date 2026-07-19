@@ -150,7 +150,7 @@ export default function StatusAccountPage() {
           })
           .catch(err => console.error(err));
       }
-    }, 5000);
+    }, 1000);
 
     return () => clearInterval(interval);
   }, [user]);
@@ -159,15 +159,14 @@ export default function StatusAccountPage() {
     if (!user || user.verification_status !== 'pending' || !user.verification_submitted_at) return;
 
     const submittedTime = Number(user.verification_submitted_at);
-    const seed = (submittedTime % 1000) + (user.id * 17);
-    const requiredDuration = 180000 + (seed % 121) * 1000; // dynamic 3 to 5 minutes duration
+    const requiredDuration = 3000; // 3 seconds fast AI audit check!
 
     const timer = setInterval(() => {
       const elapsed = Date.now() - submittedTime;
       const remainingSeconds = Math.max(0, Math.ceil((requiredDuration - elapsed) / 1000));
       setCountdown(remainingSeconds);
       setProgressPercent(Math.min(100, Math.floor((elapsed / requiredDuration) * 100)));
-    }, 1000);
+    }, 100);
 
     return () => clearInterval(timer);
   }, [user]);
