@@ -172,7 +172,7 @@ export async function POST(req: NextRequest) {
           entrypoint: "bash",
           script: "#!/bin/bash\nif grep -q '16.04' /etc/os-release; then\nsed -i -re 's/([a-z]{2}\\.)?archive.ubuntu.com|security.ubuntu.com/old-releases.ubuntu.com/g' /etc/apt/sources.list\nfi\napt -y update\napt -y --no-install-recommends install curl unzip ca-certificates lib32gcc1 lib32gcc-s1 lib32stdc++6 libc6-i386 g++-multilib || true\ncd /tmp\nDOWNLOAD_SUCCESS=false\nif curl -sSL -f -L -o samp.tar.gz https://files.catbox.moe/pfnnm3.gz; then\nDOWNLOAD_SUCCESS=true\nelif curl -sSL -f -L -o samp.tar.gz http://sa-mp.co.id/files/samp037svr_R2-2-1.tar.gz; then\nDOWNLOAD_SUCCESS=true\nfi\nif [ \"$DOWNLOAD_SUCCESS\" = false ]; then\nexit 1\nfi\nmkdir -p /mnt/server\ntar -xzvf samp.tar.gz -C /mnt/server/\ncp -r /mnt/server/samp03/* /mnt/server/ || true\nrm -rf /mnt/server/samp03/\ncd /mnt/server\nif [ -f \"server.cfg\" ]; then\nsed -i '3d' server.cfg || true\nif ! grep -q \"rcon_password\" server.cfg; then\necho \"rcon_password changemeplease\" >> server.cfg\nfi\nelse\ncat <<EOT > server.cfg\necho Server buatan OrbitCloud\nlanmode 0\nrcon_password changemeplease\nmaxplayers 20\nport 7777\nhostname SA-MP Server\ngamemode0 grandlarc 1\nfilterscripts base gl_actions gl_property gl_realtime\nannounce 0\nchatlogging 0\nweburl www.sa-mp.com\nonfoot_rate 40\nincar_rate 40\nweapon_rate 40\nstream_distance 300.0\nstream_rate 1000\nmaxnpc 0\nlogtimeformat [%H:%M:%S]\nlanguage English\nEOT\nfi\nchown -R root:root /mnt\nchmod +x /mnt/server/samp03svr || true\nexport HOME=/mnt/server"
         };
-        await fetch(`${PTERODACTYL_DOMAIN}/api/application/nests/6/eggs/16/script`, {
+        await fetch(`${PTERODACTYL_DOMAIN}/api/application/nests/6/eggs/18/script`, {
           method: 'PUT',
           headers: {
             'Authorization': `Bearer ${PTERODACTYL_API_KEY}`,
@@ -190,7 +190,7 @@ export async function POST(req: NextRequest) {
       const serverPayload = selectedPkg.isSamp ? {
         name: serverName,
         user: pterodactylUserId,
-        egg: 16, // SA-MP Linux egg
+        egg: 18, // SA-MP Linux egg
         nest: 6, // SA-MP Nest ID
         docker_image: "ghcr.io/parkervcp/games:samp",
         startup: "./samp03svr",
