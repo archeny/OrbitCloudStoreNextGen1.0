@@ -21,6 +21,7 @@ import {
   HelpCircle,
   Settings,
   History,
+  Receipt,
   ShieldAlert,
   Bell,
   Clock,
@@ -1062,6 +1063,18 @@ export default function DashboardPage() {
               >
                 <History className="w-4 h-4 text-slate-400" />
                 <span>Riwayat Top Up</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  router.push('/dashboard/history-servers');
+                  setIsSidebarOpen(false);
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
+                id="menu-item-history-servers"
+              >
+                <Receipt className="w-4 h-4 text-slate-400" />
+                <span>Riwayat Sewa Server</span>
               </button>
 
               <button
