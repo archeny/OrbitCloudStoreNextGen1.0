@@ -92,3 +92,26 @@ CREATE TABLE IF NOT EXISTS security_logs (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
+
+CREATE TABLE IF NOT EXISTS user_servers (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  server_name VARCHAR(100) NOT NULL,
+  pterodactyl_server_id INT NULL,
+  pterodactyl_server_uuid VARCHAR(100) NULL,
+  package_id VARCHAR(100) NOT NULL,
+  package_name VARCHAR(100) NOT NULL,
+  price INT NOT NULL,
+  ram VARCHAR(50) NOT NULL,
+  cpu VARCHAR(50) NOT NULL,
+  disk VARCHAR(50) NOT NULL,
+  node_version VARCHAR(20) NOT NULL,
+  panel_url VARCHAR(255) NOT NULL,
+  panel_username VARCHAR(150) NULL,
+  panel_password VARCHAR(255) NULL,
+  status VARCHAR(50) DEFAULT 'active',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  expires_at TIMESTAMP NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);

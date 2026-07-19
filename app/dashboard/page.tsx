@@ -100,6 +100,33 @@ export default function DashboardPage() {
   const [isVpnDetected, setIsVpnDetected] = useState<boolean>(false);
   const [detectionReason, setDetectionReason] = useState<string>('');
 
+  const [servers, setServers] = useState<any[]>([]);
+  const [isLoadingServers, setIsLoadingServers] = useState(false);
+  const [copiedServerId, setCopiedServerId] = useState<number | null>(null);
+
+  const fetchServers = async (userId: number) => {
+    setIsLoadingServers(true);
+    try {
+      const res = await fetch(`/api/user/servers?user_id=${userId}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && data.servers) {
+          setServers(data.servers);
+        }
+      }
+    } catch (e) {
+      console.error('Failed to load user servers:', e);
+    } finally {
+      setIsLoadingServers(false);
+    }
+  };
+
+  const copyServerText = (text: string, sId: number) => {
+    navigator.clipboard.writeText(text);
+    setCopiedServerId(sId);
+    setTimeout(() => setCopiedServerId(null), 2000);
+  };
+
   const showToast = (message: string) => {
     setToastMessage(message);
     setTimeout(() => {
@@ -109,6 +136,7 @@ export default function DashboardPage() {
 
   const loadProfileAndNotifications = async (userId: number) => {
     try {
+      fetchServers(userId);
       const profileRes = await fetch(`/api/user/profile?id=${userId}`);
       const profileData = await profileRes.json();
       if (profileData.success && profileData.user) {
@@ -677,7 +705,7 @@ export default function DashboardPage() {
                 <MessageSquare className="w-4 h-4" />
               </div>
               <span className="px-1.5 py-0.5 bg-teal-50 border border-teal-100 text-[7px] font-bold text-teal-700 rounded-full">
-                MULAI Rp 25k
+                MULAI Rp 3k
               </span>
             </div>
             <div>
@@ -688,12 +716,12 @@ export default function DashboardPage() {
             </div>
             <button 
               onClick={() => {
-                if (!user.verified) {
+                if (user.verification_status !== 'approved') {
                   showToast('Akses ditolak: Silakan selesaikan verifikasi akun di halaman Status Account.');
                   router.push('/dashboard/status');
                   return;
                 }
-                showToast('Inisialisasi deployment bot...');
+                router.push('/product/bot-nodejs');
               }}
               className="mt-2 w-full py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-[9px] font-extrabold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-1 cursor-pointer"
             >
@@ -706,26 +734,120 @@ export default function DashboardPage() {
         <div className="flex flex-col gap-2" id="active-services-section">
           <h3 className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest">Layanan Aktif Anda</h3>
           
-          <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex flex-col items-center text-center gap-2">
-            <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
-              <HardDrive className="w-4.5 h-4.5" />
+          {isLoadingServers ? (
+            <div className="bg-white border border-slate-200 rounded-xl p-6 text-center shadow-xs flex items-center justify-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+              <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest">Memuat Layanan Aktif...</span>
             </div>
-            <div className="space-y-0.5">
-              <h4 className="text-[11px] font-extrabold text-slate-950">Belum Ada Layanan Aktif</h4>
-              <p className="text-[9px] text-slate-500 leading-normal max-w-sm font-medium">
-                Anda belum berlangganan layanan komputasi apa pun saat ini. Mulailah dengan membuat VPS baru atau mendeploy bot runtime baru Anda.
-              </p>
+          ) : servers.length > 0 ? (
+            <div className="flex flex-col gap-3">
+              {servers.map((srv: any) => (
+                <div key={srv.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col gap-3.5 hover:border-slate-300 transition-colors">
+                  <div className="flex justify-between items-start border-b border-slate-100 pb-2.5">
+                    <div>
+                      <h4 className="text-[11px] font-extrabold text-slate-950 flex items-center gap-1.5">
+                        <Server className="w-3.5 h-3.5 text-indigo-600" />
+                        <span>{srv.server_name}</span>
+                      </h4>
+                      <p className="text-[8.5px] text-indigo-600 font-extrabold mt-0.5">{srv.package_name}</p>
+                    </div>
+                    <span className="px-2 py-0.5 bg-emerald-50 border border-emerald-100 text-[7px] font-black tracking-wider text-emerald-700 uppercase rounded-md">
+                      {srv.status === 'active' ? 'Aktif' : srv.status}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[9px] text-slate-600 bg-slate-50/50 p-2.5 rounded-lg border border-slate-100">
+                    <div className="flex justify-between">
+                      <span className="text-slate-400 font-medium">Alokasi RAM:</span>
+                      <strong className="text-slate-800 font-bold">{srv.ram || 'N/A'}</strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400 font-medium">Alokasi CPU:</span>
+                      <strong className="text-slate-800 font-bold">{srv.cpu || 'N/A'}</strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400 font-medium">Alokasi Disk:</span>
+                      <strong className="text-slate-800 font-bold">{srv.disk || 'N/A'}</strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400 font-medium">Versi Node:</span>
+                      <strong className="text-slate-800 font-extrabold">v{srv.node_version}</strong>
+                    </div>
+                  </div>
+
+                  <div className="bg-indigo-50/40 border border-indigo-100/50 rounded-lg p-2.5 flex flex-col gap-1.5">
+                    <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider mb-0.5 block">Kredensial Pterodactyl</span>
+                    
+                    <div className="flex items-center justify-between text-[9px]">
+                      <span className="text-slate-500 font-medium">Username:</span>
+                      <div className="flex items-center gap-1">
+                        <span className="font-mono font-bold text-[#171717]">{srv.panel_username}</span>
+                        <button 
+                          onClick={() => copyServerText(srv.panel_username, srv.id)}
+                          className="p-0.5 hover:bg-indigo-100 rounded text-slate-400 hover:text-indigo-600 transition-colors cursor-pointer"
+                        >
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[9px]">
+                      <span className="text-slate-500 font-medium">Password:</span>
+                      <div className="flex items-center gap-1">
+                        <span className="font-mono font-bold text-[#171717]">{srv.panel_password}</span>
+                        <button 
+                          onClick={() => copyServerText(srv.panel_password, srv.id)}
+                          className="p-0.5 hover:bg-indigo-100 rounded text-slate-400 hover:text-indigo-600 transition-colors cursor-pointer"
+                        >
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                        </button>
+                      </div>
+                    </div>
+
+                    {copiedServerId === srv.id && (
+                      <span className="text-[7.5px] font-bold text-emerald-600 mt-1 self-end animate-fade-in">✓ Berhasil disalin ke papan klip</span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-slate-50 pt-2.5">
+                    <span className="text-[8.5px] text-slate-400 font-semibold">
+                      Masa Berlaku: <strong className="text-slate-600">{new Date(srv.expires_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</strong>
+                    </span>
+                    <a 
+                      href={srv.panel_url} 
+                      target="_blank" 
+                      rel="noreferrer"
+                      className="px-2.5 py-1 bg-[#171717] hover:bg-slate-800 text-white text-[8px] font-bold rounded-lg transition-all flex items-center gap-1"
+                    >
+                      <span>BUKA PANEL</span>
+                      <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                    </a>
+                  </div>
+                </div>
+              ))}
             </div>
-            <button 
-              onClick={() => {
-                router.push('/product');
-              }}
-              className="mt-1 px-3 py-1 text-[9px] font-extrabold text-blue-600 hover:text-white border border-blue-200 hover:bg-blue-600 hover:border-blue-600 rounded-lg transition-all inline-flex items-center gap-1 cursor-pointer"
-            >
-              <span>Jelajahi Katalog Paket</span>
-              <ArrowRight className="w-2.5 h-2.5" />
-            </button>
-          </div>
+          ) : (
+            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex flex-col items-center text-center gap-2">
+              <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+                <HardDrive className="w-4.5 h-4.5" />
+              </div>
+              <div className="space-y-0.5">
+                <h4 className="text-[11px] font-extrabold text-slate-950">Belum Ada Layanan Aktif</h4>
+                <p className="text-[9px] text-slate-500 leading-normal max-w-sm font-medium">
+                  Anda belum berlangganan layanan komputasi apa pun saat ini. Mulailah dengan membuat VPS baru atau mendeploy bot runtime baru Anda.
+                </p>
+              </div>
+              <button 
+                onClick={() => {
+                  router.push('/product');
+                }}
+                className="mt-1 px-3 py-1 text-[9px] font-extrabold text-blue-600 hover:text-white border border-blue-200 hover:bg-blue-600 hover:border-blue-600 rounded-lg transition-all inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span>Jelajahi Katalog Paket</span>
+                <ArrowRight className="w-2.5 h-2.5" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Verification Alert Notice Card */}
