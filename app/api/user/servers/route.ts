@@ -20,8 +20,9 @@ export async function GET(req: NextRequest) {
     }
 
     const [rows]: any = await pool.execute(
-      `SELECT id, server_name, package_name, price, ram, cpu, disk, node_version, 
-              panel_url, panel_username, panel_password, status, created_at, expires_at 
+      `SELECT id, server_name, package_id, package_name, price, ram, cpu, disk, node_version, 
+              panel_url, panel_username, panel_password, status, created_at, expires_at,
+              warranty_claims, warranty_active_until 
        FROM user_servers 
        WHERE user_id = ? 
        ORDER BY id DESC`,

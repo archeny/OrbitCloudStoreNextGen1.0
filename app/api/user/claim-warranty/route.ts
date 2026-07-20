@@ -94,7 +94,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Masa garansi (30 hari) telah kedaluwarsa.' }, { status: 400 });
     }
 
-    // Attempt to delete old server from pterodactyl
     if (srv.pterodactyl_server_id) {
       try {
         await fetch(`${PTERODACTYL_DOMAIN}/api/application/servers/${srv.pterodactyl_server_id}`, {
@@ -109,7 +108,6 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Find pterodactyl user id
     const [userRows]: any = await pool.execute('SELECT email, username, fullname FROM users WHERE id = ?', [sessionUser.id]);
     const userData = userRows[0];
     
@@ -137,7 +135,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Akun Pterodactyl tidak ditemukan, gagal mengklaim garansi.' }, { status: 500 });
     }
 
-    // Map limits based on string values
     const memLimit = parseMemory(srv.ram);
     const cpuLimit = parseCpu(srv.cpu);
     const diskLimit = parseDisk(srv.disk);
@@ -212,12 +209,22 @@ export async function POST(req: NextRequest) {
       [newPteroServerId, newPteroServerUuid, srv.id]
     );
 
+    const [updatedServerRows]: any = await pool.execute(
+      'SELECT * FROM user_servers WHERE id = ?',
+      [srv.id]
+    );
+    const updatedSrv = updatedServerRows[0];
+
     await pool.execute(
       'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
       [sessionUser.id, 'Garansi Server Diklaim', `Anda telah berhasil mengklaim garansi untuk server "${srv.server_name}". Server baru telah dibuat. (Sisa klaim: ${4 - srv.warranty_claims})`, 'success']
     );
 
-    return NextResponse.json({ success: true, message: `Garansi berhasil diklaim, server telah diperbarui. Silakan login ke panel dengan username: ${srv.panel_username} dan password Anda sebelumnya.` });
+    return NextResponse.json({ 
+      success: true, 
+      message: `Garansi berhasil diklaim, server telah diperbarui. Silakan login ke panel dengan username: ${srv.panel_username} dan password Anda sebelumnya.`,
+      server: updatedSrv
+    });
   } catch (err: any) {
     console.error('Warranty claim error:', err);
     return NextResponse.json({ error: 'Terjadi kesalahan sistem internal.' }, { status: 500 });
