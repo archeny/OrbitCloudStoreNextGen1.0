@@ -349,8 +349,8 @@ export async function POST(req: NextRequest) {
       `INSERT INTO user_servers (
         user_id, server_name, pterodactyl_server_id, pterodactyl_server_uuid, 
         package_id, package_name, price, ram, cpu, disk, node_version, 
-        panel_url, panel_username, panel_password, expires_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        panel_url, panel_username, panel_password, expires_at, warranty_active_until
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         sessionUser.id,
         serverName,
@@ -366,6 +366,7 @@ export async function POST(req: NextRequest) {
         PTERODACTYL_DOMAIN,
         finalPanelUsername,
         finalPassword,
+        expiresAt,
         expiresAt
       ]
     );

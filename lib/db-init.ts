@@ -167,7 +167,7 @@ export async function initDb() {
       )
     `);
     
-    isInitialized = true;
+    try { await pool.query("ALTER TABLE user_servers ADD COLUMN warranty_claims INT DEFAULT 0"); } catch (e) {} try { await pool.query("ALTER TABLE user_servers ADD COLUMN warranty_active_until TIMESTAMP NULL"); } catch (e) {} isInitialized = true;
   } catch (error) {
     console.error('Failed to initialize additional DB tables/columns:', error);
   }
