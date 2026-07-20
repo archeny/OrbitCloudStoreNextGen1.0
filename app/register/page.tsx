@@ -18,6 +18,7 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -29,6 +30,16 @@ export default function RegisterPage() {
         } catch (e) {
           localStorage.removeItem('session_user');
         }
+      }
+
+      // Parse invite code
+      const urlParams = new URLSearchParams(window.location.search);
+      const ref = urlParams.get('ref') || urlParams.get('invite');
+      if (ref) {
+        const cleaned = ref.toUpperCase().trim();
+        setTimeout(() => {
+          setInviteCode(cleaned);
+        }, 0);
       }
     }
   }, [router]);
@@ -54,7 +65,7 @@ export default function RegisterPage() {
       const response = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fullname, email, password, turnstileToken }),
+        body: JSON.stringify({ fullname, email, password, turnstileToken, inviteCode }),
       });
 
       const data = await response.json();
@@ -109,6 +120,13 @@ export default function RegisterPage() {
           <div className="p-2.5 bg-green-50 border border-green-100 rounded-lg text-[10px] text-green-600 font-medium flex items-center gap-1.5">
             <Check className="w-3.5 h-3.5 text-green-600" />
             <span>Pendaftaran sukses! Mengalihkan...</span>
+          </div>
+        )}
+
+        {inviteCode && (
+          <div className="p-2.5 bg-blue-50/80 border border-blue-100 rounded-lg text-[10px] text-blue-600 font-semibold flex items-center justify-between">
+            <span>Dirujuk oleh undangan:</span>
+            <span className="font-extrabold bg-blue-600 text-white px-2 py-0.5 rounded text-[9px] tracking-wider">{inviteCode}</span>
           </div>
         )}
 

@@ -167,7 +167,44 @@ export async function initDb() {
       )
     `);
     
-    try { await pool.query("ALTER TABLE user_servers ADD COLUMN warranty_claims INT DEFAULT 0"); } catch (e) {} try { await pool.query("ALTER TABLE user_servers ADD COLUMN warranty_active_until TIMESTAMP NULL"); } catch (e) {} isInitialized = true;
+    try { await pool.query("ALTER TABLE user_servers ADD COLUMN warranty_claims INT DEFAULT 0"); } catch (e) {} try { await pool.query("ALTER TABLE user_servers ADD COLUMN warranty_active_until TIMESTAMP NULL"); } catch (e) {} 
+    
+    // Referral & coins system
+    try {
+      await pool.query('ALTER TABLE users ADD COLUMN coins INT DEFAULT 0');
+    } catch (e) {}
+
+    try {
+      await pool.query('ALTER TABLE users ADD COLUMN invite_code VARCHAR(50) NULL UNIQUE');
+    } catch (e) {}
+
+    // Create invites table
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS invites (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        referrer_id INT NOT NULL,
+        referred_id INT NOT NULL,
+        ip_address VARCHAR(100) NOT NULL,
+        user_agent TEXT NOT NULL,
+        device_fingerprint VARCHAR(255) NOT NULL,
+        status VARCHAR(50) DEFAULT 'valid',
+        suspicion_reason VARCHAR(255) NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    // Ensure all users have a unique invite_code if NULL
+    try {
+      const [usersWithoutCode]: any = await pool.query('SELECT id FROM users WHERE invite_code IS NULL OR invite_code = ""');
+      for (const u of usersWithoutCode) {
+        const randCode = 'INV' + Math.floor(100000 + Math.random() * 900000);
+        await pool.query('UPDATE users SET invite_code = ? WHERE id = ?', [randCode, u.id]);
+      }
+    } catch (e) {
+      console.error('Failed to populate default invite_code:', e);
+    }
+
+    isInitialized = true;
   } catch (error) {
     console.error('Failed to initialize additional DB tables/columns:', error);
   }

@@ -29,7 +29,9 @@ import {
   Globe,
   MapPin,
   Home,
-  Gamepad2
+  Gamepad2,
+  Coins,
+  Gift
 } from 'lucide-react';
 
 const jakarta = Plus_Jakarta_Sans({
@@ -553,7 +555,21 @@ export default function DashboardPage() {
                 <span>Belum Terverifikasi</span>
               </span>
             )}
-            <div className="flex items-center gap-1.5">
+             <div className="flex items-center gap-1.5 flex-wrap justify-end">
+              <div 
+                onClick={() => router.push('/dashboard/mycoins')}
+                className="flex items-center gap-1.5 bg-slate-950 hover:bg-slate-900 text-white border border-slate-800 rounded-xl px-2.5 py-1.5 shadow-sm shadow-slate-950/20 cursor-pointer transition-colors"
+                id="dashboard-coins-badge"
+              >
+                <Coins className="w-3.5 h-3.5 text-yellow-400 shrink-0" />
+                <div className="flex flex-col leading-none">
+                  <span className="text-[8px] font-bold text-yellow-400 uppercase tracking-wide">Coins</span>
+                  <span className="text-[11px] font-bold text-white mt-0.5">
+                    {user.coins ?? 0}
+                  </span>
+                </div>
+              </div>
+
               <div className="flex items-center gap-1.5 bg-white/70 border border-slate-200/70 rounded-xl px-2.5 py-1.5 shadow-sm shadow-slate-200/40">
                 <Wallet className="w-3.5 h-3.5 text-indigo-600" />
                 <div className="flex flex-col leading-none">
@@ -1039,6 +1055,42 @@ export default function DashboardPage() {
               >
                 <ShieldCheck className="w-4 h-4 text-blue-400" />
                 <span>Status Account</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  router.push('/dashboard/mycoins');
+                  setIsSidebarOpen(false);
+                }}
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors group cursor-pointer text-left"
+                id="menu-item-mycoins"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Coins className="w-4 h-4 text-yellow-400" />
+                  <span>My Coins & Invites</span>
+                </div>
+                {user && (
+                  <span className="px-1.5 py-0.5 bg-yellow-400/10 text-yellow-400 text-[7px] font-extrabold rounded-full uppercase tracking-wider">
+                    {user.coins ?? 0}
+                  </span>
+                )}
+              </button>
+
+              <button
+                onClick={() => {
+                  router.push('/free-tier');
+                  setIsSidebarOpen(false);
+                }}
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors group cursor-pointer text-left"
+                id="menu-item-freetier"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Gift className="w-4 h-4 text-indigo-400" />
+                  <span>Free Tier Catalog</span>
+                </div>
+                <span className="px-1.5 py-0.5 bg-indigo-500/10 text-indigo-400 text-[7px] font-extrabold rounded-full uppercase tracking-wider">
+                  GRATIS
+                </span>
               </button>
 
               <button

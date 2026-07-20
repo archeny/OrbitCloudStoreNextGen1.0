@@ -11,7 +11,7 @@ import { sanitizeXss } from '@/lib/utils';
 export async function POST(req: NextRequest) {
   try {
     await initDb();
-    const { fullname, email, password, turnstileToken } = await req.json();
+    const { fullname, email, password, turnstileToken, inviteCode } = await req.json();
 
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip')?.trim() || '127.0.0.1';
     const ua = req.headers.get('user-agent') || 'Unknown';
@@ -66,13 +66,104 @@ export async function POST(req: NextRequest) {
     const username = `${emailPrefix}_${randomSuffix}`;
 
     const passwordHash = hashPassword(password);
+    const myInviteCode = 'INV' + Math.floor(100000 + Math.random() * 900000);
 
     const [result]: any = await pool.execute(
-      'INSERT INTO users (username, email, password_hash, fullname) VALUES (?, ?, ?, ?)',
-      [username, email, passwordHash, sanitizedFullname]
+      'INSERT INTO users (username, email, password_hash, fullname, invite_code) VALUES (?, ?, ?, ?, ?)',
+      [username, email, passwordHash, sanitizedFullname, myInviteCode]
     );
 
     const userId = result.insertId;
+
+    // Process Invite / Referral if inviteCode is supplied
+    if (inviteCode) {
+      const sanitizedInvite = inviteCode.trim().toUpperCase();
+      const [referrerRows]: any = await pool.execute(
+        'SELECT id, fullname, coins FROM users WHERE invite_code = ?',
+        [sanitizedInvite]
+      );
+
+      if (referrerRows && referrerRows.length > 0) {
+        const referrer = referrerRows[0];
+        
+        // Anti-Fraud Checks
+        let inviteStatus = 'valid';
+        let suspicionReason = null;
+
+        const deviceFingerprint = crypto.createHash('md5').update(ua).digest('hex');
+        const isLocalhost = ip === '127.0.0.1' || ip === '::1' || ip.startsWith('192.168.') || ip.startsWith('10.');
+
+        // Check duplicate IP/Fingerprint in invites table
+        const [dupInvites]: any = await pool.execute(
+          'SELECT id FROM invites WHERE referrer_id = ? AND (ip_address = ? OR device_fingerprint = ?)',
+          [referrer.id, ip, deviceFingerprint]
+        );
+
+        // Check if same IP as referrer's sessions (if they logged in)
+        const [referrerSessions]: any = await pool.execute(
+          'SELECT id FROM user_sessions WHERE user_id = ? AND ip_address = ?',
+          [referrer.id, ip]
+        );
+
+        if (!isLocalhost && (dupInvites.length > 0 || referrerSessions.length > 0)) {
+          inviteStatus = 'suspicious';
+          suspicionReason = dupInvites.length > 0 ? 'IP atau Perangkat terdeteksi duplikat pada rujukan.' : 'IP sama dengan akun pengundang (Self-Referral).';
+        }
+
+        // Insert into invites table
+        await pool.execute(
+          'INSERT INTO invites (referrer_id, referred_id, ip_address, user_agent, device_fingerprint, status, suspicion_reason) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          [referrer.id, userId, ip, ua, deviceFingerprint, inviteStatus, suspicionReason]
+        );
+
+        // If valid, count valid referrers to award 100 coins per 5 users
+        if (inviteStatus === 'valid') {
+          const [countRows]: any = await pool.execute(
+            'SELECT COUNT(*) as valid_count FROM invites WHERE referrer_id = ? AND status = "valid"',
+            [referrer.id]
+          );
+          const validCount = countRows[0].valid_count;
+
+          if (validCount > 0 && validCount % 5 === 0) {
+            // Award 100 coins
+            await pool.execute('UPDATE users SET coins = coins + 100 WHERE id = ?', [referrer.id]);
+
+            // Add notification to referrer
+            await pool.execute(
+              'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
+              [
+                referrer.id,
+                'Koin Berhasil Diperoleh!',
+                `Selamat! Anda memperoleh 100 Koin tambahan karena telah mengundang 5 pengguna sah bergabung ke Orbit Cloud. Total sah: ${validCount} pengguna.`,
+                'success'
+              ]
+            );
+          } else {
+            // Regular referral notification for User A
+            await pool.execute(
+              'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
+              [
+                referrer.id,
+                'Teman Bergabung',
+                `Seseorang bergabung ke Orbit Cloud melalui tautan undangan Anda. Sisa untuk kelipatan 5: ${5 - (validCount % 5)} pengguna sah lagi.`,
+                'info'
+              ]
+            );
+          }
+        } else {
+          // Suspicious registration notification for User A (without rewarding coins)
+          await pool.execute(
+            'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
+            [
+              referrer.id,
+              'Rujukan Ditangguhkan (Kecurigaan Fraud)',
+              `Seseorang mencoba mendaftar melalui tautan Anda, namun sistem mendeteksi aktivitas mencurigakan (perangkat atau IP duplikat). Rujukan ditolak dalam penghitungan koin.`,
+              'warning'
+            ]
+          );
+        }
+      }
+    }
 
     try {
       await pool.execute(

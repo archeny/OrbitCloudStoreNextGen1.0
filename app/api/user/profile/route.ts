@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     }
 
     const [rows]: any = await pool.execute(
-      'SELECT id, username, email, fullname, role, balance, verified, city, address, phone, nik, province, occupation, purpose, verification_analysis, verification_status, verification_submitted_at FROM users WHERE id = ?',
+      'SELECT id, username, email, fullname, role, balance, coins, invite_code, verified, city, address, phone, nik, province, occupation, purpose, verification_analysis, verification_status, verification_submitted_at FROM users WHERE id = ?',
       [userId]
     );
 
@@ -87,7 +87,7 @@ export async function GET(req: NextRequest) {
         });
 
         const [updatedRows]: any = await pool.execute(
-          'SELECT id, username, email, fullname, role, balance, verified, city, address, phone, nik, province, occupation, purpose, verification_analysis, verification_status, verification_submitted_at FROM users WHERE id = ?',
+          'SELECT id, username, email, fullname, role, balance, coins, invite_code, verified, city, address, phone, nik, province, occupation, purpose, verification_analysis, verification_status, verification_submitted_at FROM users WHERE id = ?',
           [user.id]
         );
         if (updatedRows && updatedRows.length > 0) {
@@ -187,7 +187,7 @@ export async function POST(req: NextRequest) {
     }
 
     const [updatedUsers]: any = await pool.execute(
-      'SELECT id, username, email, fullname, role, balance, verified, city, address, phone, nik, province, occupation, purpose, verification_analysis, verification_status, verification_submitted_at FROM users WHERE id = ?',
+      'SELECT id, username, email, fullname, role, balance, coins, invite_code, verified, city, address, phone, nik, province, occupation, purpose, verification_analysis, verification_status, verification_submitted_at FROM users WHERE id = ?',
       [userId]
     );
 
