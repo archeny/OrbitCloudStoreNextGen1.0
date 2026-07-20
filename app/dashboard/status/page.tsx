@@ -46,7 +46,6 @@ export default function StatusAccountPage() {
   const [toastMessage, setToastMessage] = useState('');
 
   const [verifyFullname, setVerifyFullname] = useState('');
-  const [verifyNik, setVerifyNik] = useState('');
   const [verifyProvince, setVerifyProvince] = useState('');
   const [verifyCity, setVerifyCity] = useState('');
   const [verifyAddress, setVerifyAddress] = useState('');
@@ -94,7 +93,6 @@ export default function StatusAccountPage() {
       localStorage.setItem('session_user', JSON.stringify(profileData.user));
       
       setVerifyFullname(profileData.user.fullname || '');
-      setVerifyNik(profileData.user.nik || '');
       setVerifyProvince(profileData.user.province || '');
       setVerifyCity(profileData.user.city || '');
       setVerifyAddress(profileData.user.address || '');
@@ -222,7 +220,6 @@ export default function StatusAccountPage() {
     e.preventDefault();
     if (
       !verifyFullname.trim() ||
-      !verifyNik.trim() ||
       !verifyProvince.trim() ||
       !verifyCity.trim() ||
       !verifyAddress.trim() ||
@@ -232,11 +229,6 @@ export default function StatusAccountPage() {
       !verifyEmail.trim()
     ) {
       setVerificationError('Silakan isi seluruh formulir profil Anda dengan lengkap dan benar.');
-      return;
-    }
-
-    if (verifyNik.trim().length !== 16 || !/^\d+$/.test(verifyNik.trim())) {
-      setVerificationError('Nomor NIK harus tepat 16 digit angka.');
       return;
     }
 
@@ -252,7 +244,6 @@ export default function StatusAccountPage() {
         body: JSON.stringify({
           userId: user.id,
           fullname: verifyFullname,
-          nik: verifyNik,
           province: verifyProvince,
           city: verifyCity,
           address: verifyAddress,
@@ -552,13 +543,6 @@ export default function StatusAccountPage() {
                 </div>
 
                 <div className="flex flex-col gap-0.5">
-                  <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider">Nomor NIK KTP (Terproteksi)</span>
-                  <span className="text-[10px] font-mono font-extrabold text-slate-900">
-                    {user.nik ? `${user.nik.substring(0, 6)}**********${user.nik.substring(12)}` : 'Terverifikasi'}
-                  </span>
-                </div>
-
-                <div className="flex flex-col gap-0.5">
                   <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider">Provinsi & Kota Domisili</span>
                   <span className="text-[10px] font-extrabold text-slate-900">{user.province || 'DKI Jakarta'}, {user.city}</span>
                 </div>
@@ -584,17 +568,7 @@ export default function StatusAccountPage() {
                 <span className="text-[10px] font-extrabold text-slate-800 italic">&quot;{user.purpose || 'Deployment and Server hosting.'}&quot;</span>
               </div>
 
-              {user.verification_analysis && (
-                <div className="mt-4 p-3 bg-slate-50 border border-slate-200 rounded-lg flex flex-col gap-2">
-                  <span className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
-                    Laporan Audit & Analisis AI Haiku
-                  </span>
-                  <div className="text-[9px] text-slate-600 font-semibold leading-relaxed whitespace-pre-wrap max-h-32 overflow-y-auto pr-1 font-mono text-[8px] p-2 bg-slate-950 text-slate-100 rounded-md">
-                    {user.verification_analysis}
-                  </div>
-                </div>
-              )}
+
             </div>
           </div>
         ) : (
@@ -627,10 +601,10 @@ export default function StatusAccountPage() {
                 </div>
               )}
 
-              {user.verification_status === 'rejected' && user.verification_analysis && (
+              {user.verification_status === 'rejected' && (
                 <div className="mb-4 p-3 bg-red-50/50 border border-red-150 rounded-lg flex flex-col gap-1.5 text-[9px] font-semibold leading-relaxed">
-                  <span className="font-extrabold text-red-700 uppercase tracking-wider">Catatan Penolakan AI:</span>
-                  <p className="text-slate-700">{user.verification_analysis}</p>
+                  <span className="font-extrabold text-red-700 uppercase tracking-wider">Catatan Penolakan:</span>
+                  <p className="text-slate-700">Data profil Anda ditolak karena belum memenuhi kriteria standar kepatuhan sistem audit verifikasi keamanan berkala kami. Silakan isi kembali formulir di bawah ini dengan lengkap dan benar.</p>
                 </div>
               )}
 
@@ -641,10 +615,10 @@ export default function StatusAccountPage() {
                       <ShieldCheck className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                       <span>Sistem Verifikasi AI Aktif</span>
                     </span>
-                    <span>Semua data wajib diisi secara valid dan akurat sesuai identitas KTP Anda. Sistem Audit AI Haiku akan menguji validitas informasi secara real-time. Informasi palsu atau fiktif akan langsung ditolak otomatis.</span>
+                    <span>Sistem Verifikasi AI melakukan pemeriksaan validitas data profile Anda secara real-time demi meminimalkan penyalahgunaan cloud. Harap isi data Anda dengan benar.</span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3">
                     <div className="flex flex-col gap-1">
                       <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Nama Lengkap (Sesuai KTP)</label>
                       <div className="relative">
@@ -654,22 +628,6 @@ export default function StatusAccountPage() {
                           value={verifyFullname}
                           onChange={(e) => setVerifyFullname(e.target.value)}
                           placeholder="Nama lengkap sesuai kartu identitas"
-                          className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Nomor NIK KTP (16 Digit)</label>
-                      <div className="relative">
-                        <FileText className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
-                        <input
-                          type="text"
-                          maxLength={16}
-                          value={verifyNik}
-                          onChange={(e) => setVerifyNik(e.target.value.replace(/\D/g, ''))}
-                          placeholder="Contoh: 3174012345678901"
                           className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
                           required
                         />

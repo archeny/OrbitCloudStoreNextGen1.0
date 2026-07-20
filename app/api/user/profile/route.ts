@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
 
     if (user.verification_status === 'pending' && user.verification_submitted_at) {
       const elapsed = Date.now() - Number(user.verification_submitted_at);
-      const requiredDuration = 3000; // 3 seconds fast AI audit check!
+      const requiredDuration = 3000;
 
       if (elapsed >= requiredDuration) {
         const analysis = user.verification_analysis || '';
@@ -65,8 +65,8 @@ export async function GET(req: NextRequest) {
 
           const notifTitle = isApproved ? 'Verifikasi Akun Berhasil!' : 'Verifikasi Akun Ditolak';
           const notifMessage = isApproved 
-            ? 'Selamat! Akun Anda telah berhasil diverifikasi secara penuh oleh Sistem Audit AI Haiku. Seluruh akses transaksi, top-up, dan penyewaan server kini aktif.'
-            : `Verifikasi akun Anda ditolak karena data profil tidak memenuhi kriteria kelayakan dan standar kepatuhan sistem audit keamanan kami. Silakan ajukan ulang dengan data yang benar di halaman Status Account.`;
+            ? 'Selamat! Akun Anda telah berhasil diverifikasi secara penuh oleh Sistem Audit AI. Seluruh akses transaksi, top-up, dan penyewaan server kini aktif.'
+            : 'Verifikasi akun Anda ditolak karena data profil tidak memenuhi kriteria kelayakan dan standar kepatuhan sistem audit keamanan kami. Silakan ajukan ulang dengan data yang benar di halaman Status Account.';
           
           await connection.execute(
             'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
@@ -96,7 +96,11 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({ success: true, user });
+    const sanitizedUser = { ...user };
+    delete sanitizedUser.verification_analysis;
+    delete sanitizedUser.nik;
+
+    return NextResponse.json({ success: true, user: sanitizedUser });
   } catch (err: any) {
     return NextResponse.json(
       { error: err.message || 'Server error' },
@@ -191,10 +195,14 @@ export async function POST(req: NextRequest) {
       [userId]
     );
 
+    const sanitizedUser = { ...updatedUsers[0] };
+    delete sanitizedUser.verification_analysis;
+    delete sanitizedUser.nik;
+
     return NextResponse.json({ 
       success: true, 
       message: 'Profil berhasil diperbarui.',
-      user: updatedUsers[0]
+      user: sanitizedUser
     });
   } catch (err: any) {
     return NextResponse.json(

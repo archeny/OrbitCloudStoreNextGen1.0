@@ -16,13 +16,6 @@ function maskName(name: string): string {
   }).join(' ');
 }
 
-function maskNik(nikStr: string): string {
-  if (!nikStr) return '';
-  const trimmed = nikStr.trim();
-  if (trimmed.length !== 16) return 'Invalid';
-  return trimmed.substring(0, 6) + '*'.repeat(10);
-}
-
 function maskPhone(phoneStr: string): string {
   if (!phoneStr) return '';
   const cleaned = phoneStr.trim().replace(/[^0-9+]/g, '');
@@ -64,7 +57,7 @@ export async function POST(req: NextRequest) {
     }
 
     const [rows]: any = await pool.execute(
-      'SELECT id, username, email, fullname, verified, city, address, phone, nik, province, occupation, purpose, verification_status FROM users WHERE id = ?',
+      'SELECT id, username, email, fullname, verified, city, address, phone, province, occupation, purpose, verification_status FROM users WHERE id = ?',
       [userId]
     );
 
@@ -88,26 +81,24 @@ export async function POST(req: NextRequest) {
 
     try {
       const maskedFullname = user.fullname || '';
-      const maskedNikValue = user.nik || '';
       const maskedAddressValue = user.address || '';
       const maskedPhoneValue = user.phone || '';
       const maskedEmailValue = user.email || '';
 
-      const prompt = `Anda adalah "Sistem Audit AI Haiku", asisten audit identitas internal yang ramah, suportif, dan sangat fleksibel (permissive) untuk platform cloud VPS "Orbit Cloud".
+      const prompt = `Anda adalah "Sistem Audit AI", asisten audit identitas internal yang ramah, suportif, dan sangat fleksibel (permissive) untuk platform cloud VPS "Orbit Cloud".
 Tugas Anda adalah memeriksa apakah data profil pengguna berikut wajar dan lengkap. Orbit Cloud sangat peduli dengan kenyamanan pengguna, jadi jangan kaku atau ketat!
 
 Panduan Penting untuk Persetujuan:
 1. Sangat normal dan wajar jika nama pengguna ("${maskedFullname}") berbeda dari nama pengguna dalam alamat email ("${maskedEmailValue}"). JANGAN pernah menolak atau mempermasalahkan perbedaan nama ini.
 2. Alasan penggunaan yang singkat, santai, atau sederhana seperti "Ingin membeli hosting bot", "hosting bot", "vps", "server", "ok" adalah sepenuhnya valid dan diperbolehkan. Berikan status APPROVED dengan hangat.
 3. Alamat lengkap yang sederhana, singkat, atau umum (seperti "jalan", "rumah", dsb.) adalah wajar dan harus diterima.
-4. Hanya tolak dengan 'STATUS: REJECTED' jika bidang data kosong, murni berisi ketikan acak/keyboard-mashing yang tidak bisa dibaca (seperti "asdfasdfasdf", "qwertyyy"), atau NIK yang jelas-jelas palsu yang bukan berupa 16 digit angka.
+4. Hanya tolak dengan 'STATUS: REJECTED' jika bidang data penting kosong, atau murni berisi ketikan acak/keyboard-mashing yang tidak bisa dibaca (seperti "asdfasdfasdf", "qwertyyy").
 5. Dalam kasus lainnya, Anda WAJIB menyetujuinya dengan memulai respon Anda dengan 'STATUS: APPROVED'. Di baris berikutnya, tuliskan pernyataan validasi dan dukungan yang hangat dan profesional dalam bahasa Indonesia.
 
-Do NOT mention any external AI models (like "Claude-3.5-Haiku" or "Anthropic"). Always refer to yourself as "Sistem Audit AI Haiku".
+Do NOT mention any external AI models (like "Claude-3.5-Haiku" or "Anthropic"). Always refer to yourself as "Sistem Audit AI".
 
 User Data to Evaluate:
 - Nama Lengkap: ${maskedFullname}
-- NIK: ${maskedNikValue}
 - Provinsi: ${user.province || ''}
 - Kota/Kabupaten: ${user.city || ''}
 - Alamat Lengkap: ${maskedAddressValue}
@@ -139,7 +130,7 @@ User Data to Evaluate:
       if (cleanText.toUpperCase().startsWith('STATUS: REJECTED')) {
         auditStatus = 'REJECTED';
         const parsed = cleanText.substring('STATUS: REJECTED'.length).trim();
-        rejectReason = parsed || 'Data profil Anda terdeteksi tidak lengkap atau tidak valid oleh Sistem Audit AI Haiku.';
+        rejectReason = parsed || 'Data profil Anda terdeteksi tidak lengkap atau tidak valid.';
       }
     } catch (aiErr) {
       console.error(aiErr);
@@ -150,7 +141,6 @@ User Data to Evaluate:
       const fName = (user.fullname || '').toLowerCase();
       const addr = (user.address || '').toLowerCase();
       const pNum = (user.phone || '').replace(/[^0-9]/g, '');
-      const uNik = (user.nik || '').trim();
       const occ = (user.occupation || '').toLowerCase();
       const purp = (user.purpose || '').toLowerCase();
 
@@ -158,9 +148,6 @@ User Data to Evaluate:
 
       if (!user.fullname || fName.length < 2 || fName.includes('test') || fName.includes('asdf') || fName.includes('dummy')) {
         reasons.push('Nama lengkap kosong, terlalu pendek, atau menggunakan nama dummy.');
-      }
-      if (!uNik || uNik.length !== 16 || !/^\d+$/.test(uNik) || uNik === '1234567890123456') {
-        reasons.push('NIK tidak valid (harus 16 digit angka asli).');
       }
       if (!user.address || addr.length < 3 || addr.includes('test') || addr.includes('asdf')) {
         reasons.push('Alamat lengkap tidak valid atau terlalu pendek.');
@@ -177,7 +164,7 @@ User Data to Evaluate:
 
       if (reasons.length > 0) {
         auditStatus = 'REJECTED';
-        rejectReason = 'Audit Keamanan Berkala AI mendeteksi data tidak lengkap atau palsu: ' + reasons.join(' ');
+        rejectReason = 'Audit Keamanan Berkala mendeteksi data tidak lengkap atau palsu: ' + reasons.join(' ');
       }
     }
 
@@ -194,7 +181,7 @@ User Data to Evaluate:
           [dbReason, user.id]
         );
 
-        const notifTitle = 'Peringatan Audit Keamanan AI: Akun Ditangguhkan';
+        const notifTitle = 'Peringatan Audit Keamanan: Akun Ditangguhkan';
         const notifMessage = 'Akun Anda telah ditangguhkan sementara karena data profil terdeteksi tidak memenuhi kriteria kelayakan dan standar kepatuhan verifikasi keamanan berkala kami. Silakan masuk ke halaman Status Account untuk memperbarui dengan data yang lengkap, benar, dan sah.';
         
         await connection.execute(
@@ -217,7 +204,7 @@ User Data to Evaluate:
       }
 
       const [updatedRows]: any = await pool.execute(
-        'SELECT id, username, email, fullname, verified, verification_status, verification_analysis FROM users WHERE id = ?',
+        'SELECT id, username, email, fullname, verified, verification_status FROM users WHERE id = ?',
         [userId]
       );
 

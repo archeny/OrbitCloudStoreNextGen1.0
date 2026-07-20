@@ -17,13 +17,6 @@ function maskName(name: string): string {
   }).join(' ');
 }
 
-function maskNik(nikStr: string): string {
-  if (!nikStr) return '';
-  const trimmed = nikStr.trim();
-  if (trimmed.length !== 16) return 'Invalid';
-  return trimmed.substring(0, 6) + '*'.repeat(10);
-}
-
 function maskPhone(phoneStr: string): string {
   if (!phoneStr) return '';
   const cleaned = phoneStr.trim().replace(/[^0-9+]/g, '');
@@ -56,7 +49,6 @@ export async function POST(req: NextRequest) {
     const { 
        userId, 
        fullname, 
-       nik, 
        province, 
        city, 
        address, 
@@ -75,12 +67,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!fullname || !nik || !province || !city || !address || !phone || !occupation || !purpose || !email) {
+    if (!fullname || !province || !city || !address || !phone || !occupation || !purpose || !email) {
       return NextResponse.json({ error: 'Silakan isi semua data profil dengan lengkap dan benar.' }, { status: 400 });
     }
 
     const sanitizedFullname = sanitizeXss(fullname).trim();
-    const sanitizedNik = sanitizeXss(nik).trim();
     const sanitizedProvince = sanitizeXss(province).trim();
     const sanitizedCity = sanitizeXss(city).trim();
     const sanitizedAddress = sanitizeXss(address).trim();
@@ -89,12 +80,8 @@ export async function POST(req: NextRequest) {
     const sanitizedPurpose = sanitizeXss(purpose).trim();
     const sanitizedEmail = sanitizeXss(email).trim();
 
-    if (!sanitizedFullname || !sanitizedNik || !sanitizedProvince || !sanitizedCity || !sanitizedAddress || !sanitizedPhone || !sanitizedOccupation || !sanitizedPurpose || !sanitizedEmail) {
+    if (!sanitizedFullname || !sanitizedProvince || !sanitizedCity || !sanitizedAddress || !sanitizedPhone || !sanitizedOccupation || !sanitizedPurpose || !sanitizedEmail) {
       return NextResponse.json({ error: 'Data profil mengandung karakter atau script berbahaya yang tidak diperbolehkan.' }, { status: 400 });
-    }
-
-    if (sanitizedNik.length !== 16 || !/^\d+$/.test(sanitizedNik)) {
-      return NextResponse.json({ error: 'Format NIK tidak valid. Harus tepat 16 digit angka.' }, { status: 400 });
     }
 
     const cleanedPhone = sanitizedPhone.replace(/[^0-9+]/g, '');
@@ -131,13 +118,12 @@ export async function POST(req: NextRequest) {
     }
 
     const maskedFullname = sanitizedFullname;
-    const maskedNikValue = sanitizedNik;
     const maskedAddressValue = sanitizedAddress;
     const maskedPhoneValue = sanitizedPhone;
     const maskedEmailValue = sanitizedEmail;
 
     const prompt = `You must evaluate if the following Indonesian user registration/verification data is valid.
-You act as "Sistem Audit AI Haiku", a supportive, friendly, and highly permissive identity verification assistant for Orbit Cloud.
+You act as "Sistem Audit AI", a supportive, friendly, and highly permissive identity verification assistant for Orbit Cloud.
 
 Orbit Cloud is very user-friendly. Please be extremely relaxed and welcoming in your audit! 
 
@@ -145,14 +131,13 @@ Important Guidelines:
 1. It is completely normal and acceptable for the user's name ("${maskedFullname}") to not match or be different from the email address username ("${maskedEmailValue}"). Do NOT reject or criticize this mismatch. It is a normal user preference!
 2. It is completely normal and acceptable for the "Alasan Penggunaan" (Purpose) to be simple, brief, or direct (e.g., "Ingin membeli hosting bot", "hosting bot", "vps", "server", "ok"). These are totally valid. Do NOT reject or criticize short or casual answers.
 3. The "Alamat Lengkap" can be simple, brief, or generic (e.g., "jalan", "rumah", etc.). Accept simple addresses.
-4. Only reject with 'STATUS: REJECTED' if the data is completely empty, contains purely random keyboard mashing (like "asdfasdfasdf", "qwertyyy"), or obviously fake NIK sequences that are not 16 digits of numbers.
+4. Only reject with 'STATUS: REJECTED' if the essential profile data is completely empty, or contains purely random keyboard mashing (like "asdfasdfasdf", "qwertyyy").
 5. In all other cases, you MUST start your response with 'STATUS: APPROVED'. On the next lines, write a friendly and professional validation statement in Indonesian.
 
-Do NOT mention any external AI models (like "Claude-3.5-Haiku" or "Anthropic"). Always refer to yourself as "Sistem Audit AI Haiku".
+Do NOT mention any external AI models (like "Claude-3.5-Haiku" or "Anthropic"). Always refer to yourself as "Sistem Audit AI".
 
 User Data to Evaluate:
 - Nama Lengkap: ${maskedFullname}
-- NIK: ${maskedNikValue}
 - Provinsi: ${sanitizedProvince}
 - Kota/Kabupaten: ${sanitizedCity}
 - Alamat Lengkap: ${maskedAddressValue}
@@ -184,8 +169,7 @@ User Data to Evaluate:
       console.error(aiErr);
       const isFake = sanitizedFullname.toLowerCase().includes('asdf') || 
                      sanitizedFullname.toLowerCase().includes('test') || 
-                     sanitizedAddress.toLowerCase().includes('asdf') || 
-                     sanitizedNik === '1234567890123456';
+                     sanitizedAddress.toLowerCase().includes('asdf');
       
       if (isFake) {
         aiText = 'STATUS: REJECTED\nAnalisis Sistem mendeteksi data simulasi/palsu (asdf/test). Silakan gunakan data asli Anda.';
@@ -196,7 +180,7 @@ User Data to Evaluate:
 
     const cleanText = aiText.trim();
     let isRejected = false;
-    let rejectReason = 'Data profil Anda ditolak oleh sistem analisis AI.';
+    let rejectReason = 'Data profil Anda ditolak oleh sistem analisis.';
     if (cleanText.toUpperCase().startsWith('STATUS: REJECTED')) {
       isRejected = true;
       const parsed = cleanText.substring('STATUS: REJECTED'.length).trim();
@@ -225,7 +209,7 @@ User Data to Evaluate:
     await pool.execute(
       `UPDATE users SET 
          fullname = ?,
-         nik = ?,
+         nik = '',
          province = ?,
          city = ?, 
          address = ?, 
@@ -238,7 +222,7 @@ User Data to Evaluate:
          verification_code_expires = ?,
          otp_last_sent_at = ?
         WHERE id = ?`,
-      [sanitizedFullname, sanitizedNik, sanitizedProvince, sanitizedCity, sanitizedAddress, sanitizedPhone, sanitizedOccupation, sanitizedPurpose, cleanText, sanitizedEmail, code, expiresAt, Date.now(), userId]
+      [sanitizedFullname, sanitizedProvince, sanitizedCity, sanitizedAddress, sanitizedPhone, sanitizedOccupation, sanitizedPurpose, cleanText, sanitizedEmail, code, expiresAt, Date.now(), userId]
     );
 
     const emailResult = await sendVerificationEmail(sanitizedEmail, code, sanitizedFullname);
