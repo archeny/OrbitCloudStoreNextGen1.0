@@ -137,7 +137,7 @@ export default function FreeTierPage() {
             Orbit Cloud Free Tier
           </h1>
           <p className="text-xs text-slate-500 font-medium max-w-[480px] leading-relaxed">
-            Selamat datang di infrastruktur gratis generasi terbaru. Di Orbit Cloud, Anda dapat mendeploy server bot dan cloud VPS secara gratis tanpa saldo rupiah, melainkan murni menggunakan **Koin Reward**.
+            Selamat datang di infrastruktur gratis generasi terbaru. Di Orbit Cloud, Anda dapat mendeploy server bot dan cloud VPS secara gratis tanpa saldo rupiah, melainkan murni menggunakan <strong className="font-extrabold text-indigo-600">Koin Reward</strong>.
           </p>
         </div>
 
@@ -159,7 +159,7 @@ export default function FreeTierPage() {
             </div>
             <h3 className="text-xs font-extrabold text-slate-900">Bagaimana Cara Mendapatkan Koin?</h3>
             <p className="text-[10px] text-slate-500 leading-relaxed font-medium mt-1.5">
-              Sederhana saja! Anda cukup mengundang teman mendaftar di Orbit Cloud menggunakan tautan rujukan unik Anda. Setiap **5 pendaftar sah (lolos audit fraud)**, Anda secara otomatis menerima bonus **100 Koin** langsung ke akun.
+              Sederhana saja! Anda cukup mengundang teman mendaftar di Orbit Cloud menggunakan tautan rujukan unik Anda. Setiap <strong className="font-extrabold text-slate-900">5 pendaftar sah (lolos audit fraud)</strong>, Anda secara otomatis menerima bonus <strong className="font-extrabold text-slate-900">100 Koin</strong> langsung ke akun.
             </p>
             {user && (
               <button 
@@ -247,7 +247,7 @@ export default function FreeTierPage() {
                 <span className="w-5 h-5 rounded-full bg-indigo-800 flex items-center justify-center font-bold text-[10px]">1</span>
                 <span className="text-[10px] font-bold text-white leading-tight mt-1">Dapatkan Tautan Rujukan</span>
                 <p className="text-[8.5px] text-indigo-300 font-medium leading-relaxed">
-                  Masuk ke portal dashboard lalu salin tautan rujukan unik Anda di halaman **My Coins**.
+                  Masuk ke portal dashboard lalu salin tautan rujukan unik Anda di halaman <strong className="font-extrabold text-indigo-300">My Coins</strong>.
                 </p>
               </div>
 

@@ -262,7 +262,7 @@ export default function MyCoinsPage() {
               
               <h3 className="text-xs font-bold text-slate-900 leading-tight mt-1">Undang 5 Pengguna Sah Bergabung</h3>
               <p className="text-[10px] text-slate-500 leading-normal font-medium">
-                Setiap 5 teman mendaftar melalui link Anda dengan IP & perangkat unik, Anda mendapatkan **100 Koin**.
+                Setiap 5 teman mendaftar melalui link Anda dengan IP & perangkat unik, Anda mendapatkan <strong className="font-extrabold text-indigo-600">100 Koin</strong>.
               </p>
             </div>
 
@@ -318,24 +318,6 @@ export default function MyCoinsPage() {
                   {user.invite_code || 'N/A'}
                 </span>
               </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ANTI-FRAUD EDUCATION BANNER */}
-        <div className="bg-amber-50 border border-amber-200/60 rounded-2xl p-4">
-          <div className="flex gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 animate-bounce" />
-            <div className="flex flex-col gap-1">
-              <h4 className="text-xs font-bold text-amber-800">Sistem Keamanan Anti-Fraud & Anti-VPN Ketat</h4>
-              <p className="text-[9.5px] text-amber-700 leading-relaxed font-medium">
-                Untuk mencegah kecurangan, sistem keamanan Orbit Cloud melakukan verifikasi telemetri ganda secara ketat pada setiap pengguna baru:
-              </p>
-              <ul className="text-[9px] text-amber-700 leading-relaxed font-medium list-disc pl-4 space-y-0.5 mt-1">
-                <li>**Deteksi Alamat IP**: Pengguna baru tidak boleh mendaftar dari IP yang sama dengan akun pengundang (self-referral) atau IP yang sudah pernah digunakan mendaftar.</li>
-                <li>**Sidik Jari Perangkat (Device Fingerprint)**: Browser, resolusi, OS, dan telemetri perangkat diperiksa. Akun sekunder dari HP/Laptop yang sama akan terdeteksi.</li>
-                <li>**Tindakan Sistem**: Rujukan yang terdeteksi melanggar **tidak akan dilarang mendaftar**, melainkan akan otomatis ditandai sebagai <span className="font-extrabold text-red-700">DITOLAK / SUSPICIOUS</span> dan tidak dihitung ke target pencapaian koin Anda.</li>
-              </ul>
             </div>
           </div>
         </div>
