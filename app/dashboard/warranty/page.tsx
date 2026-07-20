@@ -11,33 +11,69 @@ import Link from 'next/link';
 
 export default function WarrantyPage() {
   const router = useRouter();
+  
+  const [user, setUser] = useState<any>(() => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('session_user');
+      if (stored) {
+        try {
+          return JSON.parse(stored);
+        } catch (e) {
+          return null;
+        }
+      }
+    }
+    return null;
+  });
+
+  const [authLoading, setAuthLoading] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return !localStorage.getItem('session_user');
+    }
+    return true;
+  });
+
   const [profile, setProfile] = useState<any>(null);
   const [servers, setServers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [claiming, setClaiming] = useState<number | null>(null);
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
+  const loadData = async (userId: number) => {
     try {
+      // Fetch live profile (optional)
       const pRes = await fetch('/api/user/profile');
-      if (!pRes.ok) throw new Error('Failed');
-      const pData = await pRes.json();
-      setProfile(pData.user);
+      if (pRes.ok) {
+        const pData = await pRes.json();
+        setProfile(pData.user);
+      }
 
-      const sRes = await fetch('/api/user/history-servers');
+      // Fetch servers using correct API endpoint
+      const sRes = await fetch(`/api/user/servers?user_id=${userId}`);
       if (sRes.ok) {
         const sData = await sRes.json();
-        setServers(sData.servers);
+        setServers(sData.servers || []);
       }
     } catch (e) {
-      router.push('/login');
+      console.error('Failed to load data', e);
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.push('/login');
+      return;
+    }
+
+    if (user && user.id) {
+      const uid = user.id;
+      Promise.resolve().then(() => {
+        loadData(uid);
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, authLoading]);
 
   const handleClaim = async (serverId: number, serverName: string) => {
     if (!confirm(`Apakah Anda yakin ingin klaim garansi untuk server "${serverName}"?\n\nPENTING: Ini akan menghapus server lama Anda di panel dan membuat instans server baru dengan paket yang sama. Data pada server lama mungkin hilang jika Anda belum melakukan backup.`)) return;
@@ -53,7 +89,9 @@ export default function WarrantyPage() {
       if (!res.ok) throw new Error(data.error);
 
       alert(data.message || 'Garansi berhasil diklaim.');
-      loadData();
+      if (user && user.id) {
+        loadData(user.id);
+      }
     } catch (e: any) {
       alert(e.message || 'Gagal klaim garansi.');
     } finally {
@@ -63,10 +101,13 @@ export default function WarrantyPage() {
 
   const logout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('session_user');
+    }
     router.push('/login');
   };
 
-  if (loading) {
+  if (authLoading || loading) {
     return (
       <div className="min-h-screen bg-[#fafafa] flex items-center justify-center font-sans">
         <div className="flex flex-col items-center gap-3">
