@@ -37,32 +37,34 @@ export default function SecurityPage() {
   const loadData = async (userId: number) => {
     try {
       const profileRes = await fetch(`/api/user/profile?id=${userId}`);
-      if (profileRes.status === 401) {
+      if (!profileRes.ok || profileRes.status === 401) {
         localStorage.removeItem('session_user');
         router.push('/login');
         return;
       }
       
       const profileData = await profileRes.json();
-      if (profileData.revoked) {
+      if (!profileData.success || !profileData.user || profileData.revoked) {
         localStorage.removeItem('session_user');
         router.push('/login');
         return;
       }
 
-      if (profileData.success && profileData.user) {
-        setUser(profileData.user);
-      }
+      setUser(profileData.user);
 
       const sessionsRes = await fetch(`/api/user/sessions?userId=${userId}`);
-      const sessionsData = await sessionsRes.json();
-      if (sessionsData.success) {
-        setSessions(sessionsData.sessions || []);
-        setSecurityLogs(sessionsData.securityLogs || []);
-        setCurrentToken(sessionsData.currentToken || '');
+      if (sessionsRes.ok) {
+        const sessionsData = await sessionsRes.json();
+        if (sessionsData.success) {
+          setSessions(sessionsData.sessions || []);
+          setSecurityLogs(sessionsData.securityLogs || []);
+          setCurrentToken(sessionsData.currentToken || '');
+        }
       }
     } catch (err: any) {
-      setErrorMessage('Gagal memuat metrik keamanan.');
+      console.error(err);
+      localStorage.removeItem('session_user');
+      router.push('/login');
     } finally {
       setIsLoading(false);
     }
@@ -80,6 +82,9 @@ export default function SecurityPage() {
             setTimeout(() => {
               loadData(parsed.id);
             }, 0);
+          } else {
+            localStorage.removeItem('session_user');
+            router.push('/login');
           }
         } catch (e) {
           localStorage.removeItem('session_user');

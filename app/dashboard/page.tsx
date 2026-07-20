@@ -146,43 +146,56 @@ export default function DashboardPage() {
     try {
       fetchServers(userId);
       const profileRes = await fetch(`/api/user/profile?id=${userId}`);
+      if (!profileRes.ok || profileRes.status === 401) {
+        localStorage.removeItem('session_user');
+        router.push('/login');
+        return;
+      }
       const profileData = await profileRes.json();
-      if (profileData.success && profileData.user) {
-        setUser(profileData.user);
-        localStorage.setItem('session_user', JSON.stringify(profileData.user));
+      if (!profileData.success || !profileData.user) {
+        localStorage.removeItem('session_user');
+        router.push('/login');
+        return;
+      }
+      
+      setUser(profileData.user);
+      localStorage.setItem('session_user', JSON.stringify(profileData.user));
 
-        if (profileData.user.verified === 1) {
-          fetch('/api/user/audit-ai', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userId: profileData.user.id })
+      if (profileData.user.verified === 1) {
+        fetch('/api/user/audit-ai', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: profileData.user.id })
+        })
+          .then(res => res.json())
+          .then(auditData => {
+            if (auditData.success && auditData.status === 'REJECTED') {
+              setUser(auditData.user);
+              localStorage.setItem('session_user', JSON.stringify(auditData.user));
+              showToast('PERINGATAN AUDIT AI: Akun ditangguhkan karena profil tidak lengkap!');
+              setTimeout(() => {
+                router.replace('/dashboard/status');
+              }, 1500);
+            }
           })
-            .then(res => res.json())
-            .then(auditData => {
-              if (auditData.success && auditData.status === 'REJECTED') {
-                setUser(auditData.user);
-                localStorage.setItem('session_user', JSON.stringify(auditData.user));
-                showToast('PERINGATAN AUDIT AI: Akun ditangguhkan karena profil tidak lengkap!');
-                setTimeout(() => {
-                  router.replace('/dashboard/status');
-                }, 1500);
-              }
-            })
-            .catch(auditErr => {
-              console.error(auditErr);
-            });
-        }
+          .catch(auditErr => {
+            console.error(auditErr);
+          });
       }
 
       const notifRes = await fetch(`/api/user/notifications?userId=${userId}`);
-      const notifData = await notifRes.json();
-      if (notifData.success && notifData.notifications) {
-        setNotifications(notifData.notifications);
-        const unread = notifData.notifications.filter((n: any) => n.is_read === 0).length;
-        setUnreadNotifCount(unread);
+      if (notifRes.ok) {
+        const notifData = await notifRes.json();
+        if (notifData.success && notifData.notifications) {
+          setNotifications(notifData.notifications);
+          const unread = notifData.notifications.filter((n: any) => n.is_read === 0).length;
+          setUnreadNotifCount(unread);
+        }
       }
     } catch (err) {
       console.error(err);
+      localStorage.removeItem('session_user');
+      router.push('/login');
     }
   };
 
@@ -198,13 +211,18 @@ export default function DashboardPage() {
             setTimeout(() => {
               loadProfileAndNotifications(parsed.id).then(() => {
                 setIsLoading(false);
+              }).catch(() => {
+                localStorage.removeItem('session_user');
+                router.push('/login');
               });
             }, 0);
+          } else {
+            localStorage.removeItem('session_user');
+            router.push('/login');
           }
         } catch (e) {
-          setTimeout(() => {
-            setIsLoading(false);
-          }, 0);
+          localStorage.removeItem('session_user');
+          router.push('/login');
         }
       }
     }

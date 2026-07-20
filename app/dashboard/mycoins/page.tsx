@@ -58,11 +58,19 @@ export default function MyCoinsPage() {
     try {
       // Refresh Profile
       const profileRes = await fetch(`/api/user/profile?id=${userId}`);
-      const profileData = await profileRes.json();
-      if (profileData.success && profileData.user) {
-        setUser(profileData.user);
-        localStorage.setItem('session_user', JSON.stringify(profileData.user));
+      if (!profileRes.ok || profileRes.status === 401) {
+        localStorage.removeItem('session_user');
+        router.push('/login');
+        return;
       }
+      const profileData = await profileRes.json();
+      if (!profileData.success || !profileData.user) {
+        localStorage.removeItem('session_user');
+        router.push('/login');
+        return;
+      }
+      setUser(profileData.user);
+      localStorage.setItem('session_user', JSON.stringify(profileData.user));
 
       // Load Invites
       const invitesRes = await fetch(`/api/user/invites?userId=${userId}`);
@@ -73,6 +81,8 @@ export default function MyCoinsPage() {
       }
     } catch (err) {
       console.error('Failed to load referral data:', err);
+      localStorage.removeItem('session_user');
+      router.push('/login');
     } finally {
       setIsLoadingInvites(false);
       setIsRefreshing(false);
@@ -87,11 +97,20 @@ export default function MyCoinsPage() {
       } else {
         try {
           const parsed = JSON.parse(stored);
-          setTimeout(() => {
-            setUser(parsed);
-            loadData(parsed.id);
-            setAuthLoading(false);
-          }, 0);
+          if (parsed && parsed.id) {
+            setTimeout(() => {
+              setUser(parsed);
+              loadData(parsed.id).then(() => {
+                setAuthLoading(false);
+              }).catch(() => {
+                localStorage.removeItem('session_user');
+                router.push('/login');
+              });
+            }, 0);
+          } else {
+            localStorage.removeItem('session_user');
+            router.push('/login');
+          }
         } catch (e) {
           localStorage.removeItem('session_user');
           router.push('/login');

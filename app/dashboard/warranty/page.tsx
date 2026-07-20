@@ -94,14 +94,20 @@ export default function WarrantyPage() {
   const loadData = async (userId: number) => {
     try {
       const pRes = await fetch(`/api/user/profile?id=${userId}`);
-      if (pRes.ok) {
-        const pData = await pRes.json();
-        if (pData.success && pData.user) {
-          setProfile(pData.user);
-          setUser(pData.user);
-          localStorage.setItem('session_user', JSON.stringify(pData.user));
-        }
+      if (!pRes.ok || pRes.status === 401) {
+        localStorage.removeItem('session_user');
+        router.push('/login');
+        return;
       }
+      const pData = await pRes.json();
+      if (!pData.success || !pData.user) {
+        localStorage.removeItem('session_user');
+        router.push('/login');
+        return;
+      }
+      setProfile(pData.user);
+      setUser(pData.user);
+      localStorage.setItem('session_user', JSON.stringify(pData.user));
 
       const sRes = await fetch(`/api/user/servers?user_id=${userId}`);
       if (sRes.ok) {
@@ -120,6 +126,8 @@ export default function WarrantyPage() {
       }
     } catch (e) {
       console.error(e);
+      localStorage.removeItem('session_user');
+      router.push('/login');
     } finally {
       setLoading(false);
     }
@@ -133,9 +141,12 @@ export default function WarrantyPage() {
 
     if (user && user.id) {
       const uid = user.id;
-      Promise.resolve().then(() => {
-        loadData(uid);
-      });
+      setTimeout(() => {
+        loadData(uid).catch(() => {
+          localStorage.removeItem('session_user');
+          router.push('/login');
+        });
+      }, 0);
     }
   }, [user?.id, authLoading]);
 

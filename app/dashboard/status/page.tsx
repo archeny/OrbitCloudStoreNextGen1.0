@@ -79,31 +79,43 @@ export default function StatusAccountPage() {
   const loadProfileAndNotifications = async (userId: number) => {
     try {
       const profileRes = await fetch(`/api/user/profile?id=${userId}`);
-      const profileData = await profileRes.json();
-      if (profileData.success && profileData.user) {
-        setUser(profileData.user);
-        localStorage.setItem('session_user', JSON.stringify(profileData.user));
-        
-        setVerifyFullname(profileData.user.fullname || '');
-        setVerifyNik(profileData.user.nik || '');
-        setVerifyProvince(profileData.user.province || '');
-        setVerifyCity(profileData.user.city || '');
-        setVerifyAddress(profileData.user.address || '');
-        setVerifyPhone(profileData.user.phone || '');
-        setVerifyOccupation(profileData.user.occupation || '');
-        setVerifyPurpose(profileData.user.purpose || '');
-        setVerifyEmail(profileData.user.email || '');
+      if (!profileRes.ok || profileRes.status === 401) {
+        localStorage.removeItem('session_user');
+        router.push('/login');
+        return;
       }
+      const profileData = await profileRes.json();
+      if (!profileData.success || !profileData.user) {
+        localStorage.removeItem('session_user');
+        router.push('/login');
+        return;
+      }
+      setUser(profileData.user);
+      localStorage.setItem('session_user', JSON.stringify(profileData.user));
+      
+      setVerifyFullname(profileData.user.fullname || '');
+      setVerifyNik(profileData.user.nik || '');
+      setVerifyProvince(profileData.user.province || '');
+      setVerifyCity(profileData.user.city || '');
+      setVerifyAddress(profileData.user.address || '');
+      setVerifyPhone(profileData.user.phone || '');
+      setVerifyOccupation(profileData.user.occupation || '');
+      setVerifyPurpose(profileData.user.purpose || '');
+      setVerifyEmail(profileData.user.email || '');
 
       const notifRes = await fetch(`/api/user/notifications?userId=${userId}`);
-      const notifData = await notifRes.json();
-      if (notifData.success && notifData.notifications) {
-        setNotifications(notifData.notifications);
-        const unread = notifData.notifications.filter((n: any) => n.is_read === 0).length;
-        setUnreadNotifCount(unread);
+      if (notifRes.ok) {
+        const notifData = await notifRes.json();
+        if (notifData.success && notifData.notifications) {
+          setNotifications(notifData.notifications);
+          const unread = notifData.notifications.filter((n: any) => n.is_read === 0).length;
+          setUnreadNotifCount(unread);
+        }
       }
     } catch (err) {
       console.error(err);
+      localStorage.removeItem('session_user');
+      router.push('/login');
     }
   };
 
@@ -119,13 +131,18 @@ export default function StatusAccountPage() {
             setTimeout(() => {
               loadProfileAndNotifications(parsed.id).then(() => {
                 setIsLoading(false);
+              }).catch(() => {
+                localStorage.removeItem('session_user');
+                router.push('/login');
               });
             }, 0);
+          } else {
+            localStorage.removeItem('session_user');
+            router.push('/login');
           }
         } catch (e) {
-          setTimeout(() => {
-            setIsLoading(false);
-          }, 0);
+          localStorage.removeItem('session_user');
+          router.push('/login');
         }
       }
     }

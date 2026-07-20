@@ -6,194 +6,210 @@ let isInitialized = false;
 export async function initDb() {
   if (isInitialized) return;
   try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS topups (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT NOT NULL,
-        order_id VARCHAR(100) NOT NULL UNIQUE,
-        amount INT NOT NULL,
-        fee INT DEFAULT 0,
-        total_payment INT NOT NULL,
-        status VARCHAR(50) DEFAULT 'pending',
-        payment_method VARCHAR(50) DEFAULT 'qris',
-        qr_string TEXT,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        completed_at TIMESTAMP NULL
-      )
+    // 1. Get existing tables in the database to avoid redundant queries
+    const [tableRows]: any = await pool.query(`
+      SELECT TABLE_NAME 
+      FROM INFORMATION_SCHEMA.TABLES 
+      WHERE TABLE_SCHEMA = DATABASE()
     `);
+    const existingTables = new Set<string>(
+      tableRows.map((r: any) => r.TABLE_NAME.toLowerCase())
+    );
 
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN balance INT DEFAULT 0');
-    } catch (e: any) {}
+    // 2. Get existing columns for the 'users' table
+    let existingUserColumns = new Set<string>();
+    if (existingTables.has('users')) {
+      const [columnRows]: any = await pool.query(`
+        SELECT COLUMN_NAME 
+        FROM INFORMATION_SCHEMA.COLUMNS 
+        WHERE TABLE_NAME = 'users' AND TABLE_SCHEMA = DATABASE()
+      `);
+      existingUserColumns = new Set<string>(
+        columnRows.map((r: any) => r.COLUMN_NAME.toLowerCase())
+      );
+    }
 
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN verified INT DEFAULT 0');
-    } catch (e: any) {}
+    // 3. Get existing columns for 'user_servers'
+    let existingServerColumns = new Set<string>();
+    if (existingTables.has('user_servers')) {
+      const [colServerRows]: any = await pool.query(`
+        SELECT COLUMN_NAME 
+        FROM INFORMATION_SCHEMA.COLUMNS 
+        WHERE TABLE_NAME = 'user_servers' AND TABLE_SCHEMA = DATABASE()
+      `);
+      existingServerColumns = new Set<string>(
+        colServerRows.map((r: any) => r.COLUMN_NAME.toLowerCase())
+      );
+    }
 
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN city VARCHAR(150) NULL');
-    } catch (e: any) {}
+    // 4. Create 'topups' table if not exists
+    if (!existingTables.has('topups')) {
+      await pool.query(`
+        CREATE TABLE topups (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          user_id INT NOT NULL,
+          order_id VARCHAR(100) NOT NULL UNIQUE,
+          amount INT NOT NULL,
+          fee INT DEFAULT 0,
+          total_payment INT NOT NULL,
+          status VARCHAR(50) DEFAULT 'pending',
+          payment_method VARCHAR(50) DEFAULT 'qris',
+          qr_string TEXT,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          completed_at TIMESTAMP NULL
+        )
+      `);
+    }
 
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN address TEXT NULL');
-    } catch (e: any) {}
+    // 5. Add columns to 'users' table if they do not exist
+    if (existingTables.has('users')) {
+      const columnsToAdd = [
+        { name: 'balance', def: 'INT DEFAULT 0' },
+        { name: 'verified', def: 'INT DEFAULT 0' },
+        { name: 'city', def: 'VARCHAR(150) NULL' },
+        { name: 'address', def: 'TEXT NULL' },
+        { name: 'phone', def: 'VARCHAR(50) NULL' },
+        { name: 'verification_code', def: 'VARCHAR(10) NULL' },
+        { name: 'verification_code_expires', def: 'BIGINT NULL' },
+        { name: 'otp_attempts', def: 'INT DEFAULT 0' },
+        { name: 'otp_lockout_until', def: 'BIGINT NULL' },
+        { name: 'otp_last_sent_at', def: 'BIGINT NULL' },
+        { name: 'reset_token', def: 'VARCHAR(255) NULL' },
+        { name: 'reset_token_expires', def: 'BIGINT NULL' },
+        { name: 'nik', def: 'VARCHAR(30) NULL' },
+        { name: 'occupation', def: 'VARCHAR(150) NULL' },
+        { name: 'purpose', def: 'TEXT NULL' },
+        { name: 'province', def: 'VARCHAR(150) NULL' },
+        { name: 'verification_analysis', def: 'TEXT NULL' },
+        { name: 'verification_status', def: "VARCHAR(50) DEFAULT 'unverified'" },
+        { name: 'verification_submitted_at', def: 'BIGINT NULL' },
+        { name: 'coins', def: 'INT DEFAULT 0' },
+        { name: 'invite_code', def: 'VARCHAR(50) NULL UNIQUE' }
+      ];
 
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN phone VARCHAR(50) NULL');
-    } catch (e: any) {}
+      for (const col of columnsToAdd) {
+        if (!existingUserColumns.has(col.name.toLowerCase())) {
+          try {
+            await pool.query(`ALTER TABLE users ADD COLUMN ${col.name} ${col.def}`);
+          } catch (e) {}
+        }
+      }
+    }
 
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN verification_code VARCHAR(10) NULL');
-    } catch (e: any) {}
+    // 6. Create 'notifications' table if not exists
+    if (!existingTables.has('notifications')) {
+      await pool.query(`
+        CREATE TABLE notifications (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          user_id INT NOT NULL,
+          title VARCHAR(255) NOT NULL,
+          message TEXT NOT NULL,
+          type VARCHAR(50) DEFAULT 'info',
+          is_read INT DEFAULT 0,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+    }
 
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN verification_code_expires BIGINT NULL');
-    } catch (e: any) {}
+    // 7. Create 'user_sessions' table if not exists
+    if (!existingTables.has('user_sessions')) {
+      await pool.query(`
+        CREATE TABLE user_sessions (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          session_token VARCHAR(255) NOT NULL UNIQUE,
+          user_id INT NOT NULL,
+          ip_address VARCHAR(100) NOT NULL,
+          user_agent TEXT NOT NULL,
+          device_name VARCHAR(100) DEFAULT 'Perangkat Tidak Dikenal',
+          location VARCHAR(255) DEFAULT 'Lokasi Tidak Diketahui',
+          isp VARCHAR(255) DEFAULT 'ISP Tidak Diketahui',
+          risk_score INT DEFAULT 0,
+          risk_status VARCHAR(50) DEFAULT 'aman',
+          ai_criteria TEXT,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          last_active TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          is_active INT DEFAULT 1
+        )
+      `);
+    }
 
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN otp_attempts INT DEFAULT 0');
-    } catch (e: any) {}
+    // 8. Create 'security_logs' table if not exists
+    if (!existingTables.has('security_logs')) {
+      await pool.query(`
+        CREATE TABLE security_logs (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          user_id INT NULL,
+          event_type VARCHAR(100) NOT NULL,
+          ip_address VARCHAR(100) NOT NULL,
+          user_agent TEXT NOT NULL,
+          severity VARCHAR(50) DEFAULT 'info',
+          details TEXT,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+    }
 
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN otp_lockout_until BIGINT NULL');
-    } catch (e: any) {}
+    // 9. Create 'user_servers' table if not exists
+    if (!existingTables.has('user_servers')) {
+      await pool.query(`
+        CREATE TABLE user_servers (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          user_id INT NOT NULL,
+          server_name VARCHAR(100) NOT NULL,
+          pterodactyl_server_id INT NULL,
+          pterodactyl_server_uuid VARCHAR(100) NULL,
+          package_id VARCHAR(100) NOT NULL,
+          package_name VARCHAR(100) NOT NULL,
+          price INT NOT NULL,
+          ram VARCHAR(50) NOT NULL,
+          cpu VARCHAR(50) NOT NULL,
+          disk VARCHAR(50) NOT NULL,
+          node_version VARCHAR(20) NOT NULL,
+          panel_url VARCHAR(255) NOT NULL,
+          panel_username VARCHAR(150) NULL,
+          panel_password VARCHAR(255) NULL,
+          status VARCHAR(50) DEFAULT 'active',
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          expires_at TIMESTAMP NULL
+        )
+      `);
+    }
 
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN otp_last_sent_at BIGINT NULL');
-    } catch (e: any) {}
+    // 10. Add columns to 'user_servers' table if they do not exist
+    if (existingTables.has('user_servers')) {
+      const serverCols = [
+        { name: 'warranty_claims', def: 'INT DEFAULT 0' },
+        { name: 'warranty_active_until', def: 'TIMESTAMP NULL' }
+      ];
+      for (const col of serverCols) {
+        if (!existingServerColumns.has(col.name.toLowerCase())) {
+          try {
+            await pool.query(`ALTER TABLE user_servers ADD COLUMN ${col.name} ${col.def}`);
+          } catch (e) {}
+        }
+      }
+    }
 
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN reset_token VARCHAR(255) NULL');
-    } catch (e: any) {}
+    // 11. Create 'invites' table if not exists
+    if (!existingTables.has('invites')) {
+      await pool.query(`
+        CREATE TABLE invites (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          referrer_id INT NOT NULL,
+          referred_id INT NOT NULL,
+          ip_address VARCHAR(100) NOT NULL,
+          user_agent TEXT NOT NULL,
+          device_fingerprint VARCHAR(255) NOT NULL,
+          status VARCHAR(50) DEFAULT 'valid',
+          suspicion_reason VARCHAR(255) NULL,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+    }
 
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN reset_token_expires BIGINT NULL');
-    } catch (e: any) {}
-
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN nik VARCHAR(30) NULL');
-    } catch (e: any) {}
-
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN occupation VARCHAR(150) NULL');
-    } catch (e: any) {}
-
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN purpose TEXT NULL');
-    } catch (e: any) {}
-
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN province VARCHAR(150) NULL');
-    } catch (e: any) {}
-
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN verification_analysis TEXT NULL');
-    } catch (e: any) {}
-    
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN verification_status VARCHAR(50) DEFAULT \'unverified\'');
-    } catch (e: any) {}
-
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN verification_submitted_at BIGINT NULL');
-    } catch (e: any) {}
-
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS notifications (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT NOT NULL,
-        title VARCHAR(255) NOT NULL,
-        message TEXT NOT NULL,
-        type VARCHAR(50) DEFAULT 'info',
-        is_read INT DEFAULT 0,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      )
-    `);
-
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS user_sessions (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        session_token VARCHAR(255) NOT NULL UNIQUE,
-        user_id INT NOT NULL,
-        ip_address VARCHAR(100) NOT NULL,
-        user_agent TEXT NOT NULL,
-        device_name VARCHAR(100) DEFAULT 'Perangkat Tidak Dikenal',
-        location VARCHAR(255) DEFAULT 'Lokasi Tidak Diketahui',
-        isp VARCHAR(255) DEFAULT 'ISP Tidak Diketahui',
-        risk_score INT DEFAULT 0,
-        risk_status VARCHAR(50) DEFAULT 'aman',
-        ai_criteria TEXT,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        last_active TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        is_active INT DEFAULT 1
-      )
-    `);
-
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS security_logs (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT NULL,
-        event_type VARCHAR(100) NOT NULL,
-        ip_address VARCHAR(100) NOT NULL,
-        user_agent TEXT NOT NULL,
-        severity VARCHAR(50) DEFAULT 'info',
-        details TEXT,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      )
-    `);
-
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS user_servers (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT NOT NULL,
-        server_name VARCHAR(100) NOT NULL,
-        pterodactyl_server_id INT NULL,
-        pterodactyl_server_uuid VARCHAR(100) NULL,
-        package_id VARCHAR(100) NOT NULL,
-        package_name VARCHAR(100) NOT NULL,
-        price INT NOT NULL,
-        ram VARCHAR(50) NOT NULL,
-        cpu VARCHAR(50) NOT NULL,
-        disk VARCHAR(50) NOT NULL,
-        node_version VARCHAR(20) NOT NULL,
-        panel_url VARCHAR(255) NOT NULL,
-        panel_username VARCHAR(150) NULL,
-        panel_password VARCHAR(255) NULL,
-        status VARCHAR(50) DEFAULT 'active',
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        expires_at TIMESTAMP NULL
-      )
-    `);
-    
-    try { await pool.query("ALTER TABLE user_servers ADD COLUMN warranty_claims INT DEFAULT 0"); } catch (e) {} try { await pool.query("ALTER TABLE user_servers ADD COLUMN warranty_active_until TIMESTAMP NULL"); } catch (e) {} 
-    
-    // Referral & coins system
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN coins INT DEFAULT 0');
-    } catch (e) {}
-
-    try {
-      await pool.query('ALTER TABLE users ADD COLUMN invite_code VARCHAR(50) NULL UNIQUE');
-    } catch (e) {}
-
-    // Create invites table
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS invites (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        referrer_id INT NOT NULL,
-        referred_id INT NOT NULL,
-        ip_address VARCHAR(100) NOT NULL,
-        user_agent TEXT NOT NULL,
-        device_fingerprint VARCHAR(255) NOT NULL,
-        status VARCHAR(50) DEFAULT 'valid',
-        suspicion_reason VARCHAR(255) NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      )
-    `);
-
-    // Ensure all users have a unique invite_code if NULL
+    // 12. Ensure all users have a unique invite_code if NULL
     try {
       const [usersWithoutCode]: any = await pool.query('SELECT id FROM users WHERE invite_code IS NULL OR invite_code = ""');
       for (const u of usersWithoutCode) {
