@@ -34,7 +34,8 @@ import {
   Wallet,
   MessageSquare,
   History,
-  Receipt
+  Receipt,
+  Activity
 } from 'lucide-react';
 
 const jakarta = Plus_Jakarta_Sans({
@@ -491,6 +492,17 @@ export default function MyCoinsPage() {
               >
                 <Server className="w-4 h-4 text-indigo-400" />
                 <span>Katalog Produk</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  router.push('/dashboard/subscriptions');
+                  setIsSidebarOpen(false);
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
+              >
+                <Activity className="w-4 h-4 text-indigo-400" />
+                <span>My Subscription</span>
               </button>
 
               <button
