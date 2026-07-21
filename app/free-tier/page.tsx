@@ -149,7 +149,7 @@ export default function FreeTierPage() {
             </div>
             <h3 className="text-xs font-extrabold text-slate-900">Apa itu Free Tier?</h3>
             <p className="text-[10px] text-slate-500 leading-relaxed font-medium mt-1.5">
-              Free Tier adalah program penyediaan server ramah developer. Daripada membayar menggunakan transfer uang atau e-wallet, Anda dapat berbelanja produk khusus Free Tier menggunakan **Koin** yang didapatkan dari sistem rujukan sah.
+              Free Tier adalah program penyediaan server ramah developer. Daripada membayar menggunakan transfer uang atau e-wallet, Anda dapat berbelanja produk khusus Free Tier menggunakan <strong className="font-extrabold text-slate-900">Koin</strong> yang didapatkan dari sistem rujukan sah.
             </p>
           </div>
 

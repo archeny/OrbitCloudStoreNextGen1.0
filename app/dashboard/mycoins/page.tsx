@@ -258,8 +258,13 @@ export default function MyCoinsPage() {
                 </span>
                 <span className="text-[9px] text-slate-400 mt-1 font-semibold">Koin Khusus Layanan Free Tier</span>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-850 flex items-center justify-center shrink-0 text-yellow-400 shadow-lg">
-                <Sparkles className="w-5 h-5 animate-pulse" />
+              <div className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center shrink-0 shadow-lg overflow-hidden">
+                <img 
+                  src="https://files.catbox.moe/n1c0wv.jpg" 
+                  className="w-10 h-10 object-cover" 
+                  alt="Orbit Cloud Logo"
+                  referrerPolicy="no-referrer"
+                />
               </div>
             </div>
 
