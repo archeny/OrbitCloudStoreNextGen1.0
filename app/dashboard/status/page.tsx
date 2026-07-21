@@ -463,7 +463,7 @@ export default function StatusAccountPage() {
         </div>
 
         {user.verification_status === 'pending' ? (
-          <div className="bg-white border border-slate-150 rounded-2xl p-6 shadow-xl shadow-slate-200/60 flex flex-col gap-5 text-center transition-all duration-300 hover:shadow-2xl">
+          <div className="bg-white rounded-3xl p-6 shadow-[0_20px_50px_rgba(0,0,0,0.05)] flex flex-col gap-5 text-center transition-all duration-300 hover:shadow-[0_25px_60px_rgba(0,0,0,0.1)]">
             <div className="w-12 h-12 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 mx-auto">
               <Loader2 className="w-6 h-6 animate-spin" />
             </div>
@@ -487,7 +487,7 @@ export default function StatusAccountPage() {
             </div>
 
             {/* Beautiful, multi-stage audit progress box */}
-            <div className="max-w-md mx-auto w-full bg-slate-50/50 border border-slate-150 rounded-2xl p-4 text-left space-y-3.5">
+            <div className="max-w-md mx-auto w-full bg-slate-50 rounded-3xl p-5 text-left space-y-3.5 shadow-sm">
               <div className="flex items-center gap-2 border-b border-slate-200/60 pb-2">
                 <img 
                   src="https://files.catbox.moe/i4quo7.jpg" 
@@ -532,7 +532,7 @@ export default function StatusAccountPage() {
             </div>
           </div>
         ) : user.verified ? (
-          <div className="bg-white border border-slate-150 rounded-2xl p-6 shadow-xl shadow-slate-200/60 flex flex-col gap-5 transition-all duration-300 hover:shadow-2xl" id="verification-section">
+          <div className="bg-white rounded-3xl p-7 shadow-[0_20px_50px_rgba(0,0,0,0.05)] flex flex-col gap-5 transition-all duration-300 hover:shadow-[0_25px_60px_rgba(0,0,0,0.1)]" id="verification-section">
             <div className="flex items-center gap-3.5 pb-4 border-b border-slate-100">
               <div className="w-10 h-10 rounded-xl overflow-hidden border border-slate-200 shrink-0 shadow-sm">
                 <img 
@@ -587,7 +587,7 @@ export default function StatusAccountPage() {
             </div>
           </div>
         ) : (
-          <div className="bg-white border border-slate-150 rounded-2xl p-6 shadow-xl shadow-slate-200/60 flex flex-col gap-5 scroll-mt-6 hover:shadow-2xl transition-all duration-300" id="verification-section">
+          <div className="bg-white rounded-3xl p-7 shadow-[0_20px_50px_rgba(0,0,0,0.05)] flex flex-col gap-5 scroll-mt-6 hover:shadow-[0_25px_60px_rgba(0,0,0,0.1)] transition-all duration-300" id="verification-section">
             <div className="flex items-center gap-3.5 pb-4 border-b border-slate-100">
               <div className="w-10 h-10 rounded-xl overflow-hidden border border-slate-200 shrink-0 shadow-sm">
                 <img 

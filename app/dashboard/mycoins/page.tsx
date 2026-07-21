@@ -242,7 +242,7 @@ export default function MyCoinsPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           
-          <div className="bg-slate-950 text-white rounded-2xl p-5 flex flex-col justify-between border border-slate-800 shadow-xl relative overflow-hidden group">
+          <div className="bg-slate-950 text-white rounded-3xl p-6 flex flex-col justify-between shadow-[0_20px_50px_rgba(15,23,42,0.3)] hover:shadow-[0_25px_60px_rgba(15,23,42,0.4)] transition-all duration-300 relative overflow-hidden group">
             <div className="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:12px_12px] opacity-40"></div>
             <div className="relative z-10 flex items-start justify-between">
               <div className="flex flex-col">
@@ -253,7 +253,7 @@ export default function MyCoinsPage() {
                 </span>
                 <span className="text-[9px] text-slate-400 mt-1 font-semibold">Koin Khusus Layanan Free Tier</span>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center shrink-0 shadow-lg overflow-hidden">
+              <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center shrink-0 shadow-lg overflow-hidden">
                 <img 
                   src="https://files.catbox.moe/n1c0wv.jpg" 
                   className="w-10 h-10 object-cover" 
@@ -263,13 +263,13 @@ export default function MyCoinsPage() {
               </div>
             </div>
 
-            <div className="relative z-10 border-t border-slate-850 pt-3 mt-4 flex items-center justify-between text-[9px] text-slate-400 font-bold uppercase tracking-wider">
+            <div className="relative z-10 border-t border-slate-800 pt-3 mt-4 flex items-center justify-between text-[9px] text-slate-400 font-bold uppercase tracking-wider">
               <span>Rujukan Sah Terverifikasi</span>
               <span className="text-blue-400 font-extrabold text-xs">{validCount} Teman</span>
             </div>
           </div>
 
-          <div className="bg-white border border-slate-150 rounded-2xl p-5 flex flex-col justify-between shadow-xl shadow-slate-200/60 relative hover:shadow-2xl transition-all duration-300">
+          <div className="bg-white rounded-3xl p-6 flex flex-col justify-between shadow-[0_20px_50px_rgba(0,0,0,0.05)] hover:shadow-[0_25px_60px_rgba(0,0,0,0.1)] transition-all duration-300 relative">
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[8.5px] font-bold text-slate-500 uppercase tracking-wide">Target Reward Koin</span>
@@ -303,9 +303,9 @@ export default function MyCoinsPage() {
           </div>
         </div>
 
-        <div className="bg-white border border-slate-150 rounded-2xl p-6 shadow-xl shadow-slate-200/60 hover:shadow-2xl transition-all duration-300">
+        <div className="bg-white rounded-3xl p-7 shadow-[0_20px_50px_rgba(0,0,0,0.05)] hover:shadow-[0_25px_60px_rgba(0,0,0,0.1)] transition-all duration-300">
           <div className="flex items-start gap-4">
-            <div className="w-10 h-10 rounded-xl overflow-hidden border border-slate-200 shrink-0 shadow-sm">
+            <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0 shadow-sm">
               <img 
                 src="https://img-coe.wuaze.com/storage/images/2026/07/img_6a5edea39d208.jpeg" 
                 className="w-10 h-10 object-cover" 
@@ -342,7 +342,7 @@ export default function MyCoinsPage() {
           </div>
         </div>
 
-        <div className="bg-white border border-slate-150 rounded-2xl overflow-hidden shadow-xl shadow-slate-200/60 hover:shadow-2xl transition-all duration-300">
+        <div className="bg-white rounded-3xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.05)] hover:shadow-[0_25px_60px_rgba(0,0,0,0.1)] transition-all duration-300">
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
             <div className="flex items-center gap-2">
               <Users className="w-4.5 h-4.5 text-indigo-600 shrink-0" />
