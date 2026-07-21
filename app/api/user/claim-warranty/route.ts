@@ -82,16 +82,19 @@ export async function POST(req: NextRequest) {
     }
 
     const srv = serverRows[0];
+    const isFree = srv.is_free_tier === 1;
+    const maxClaims = isFree ? 3 : 5;
 
-    if (srv.warranty_claims >= 5) {
-      return NextResponse.json({ error: 'Batas klaim garansi (5 kali) sudah habis untuk produk ini.' }, { status: 400 });
+    if (srv.warranty_claims >= maxClaims) {
+      return NextResponse.json({ error: `Batas klaim garansi (${maxClaims} kali) sudah habis untuk produk ini.` }, { status: 400 });
     }
 
     const createdDate = new Date(srv.created_at);
-    const expiryDate = srv.warranty_active_until ? new Date(srv.warranty_active_until) : new Date(createdDate.getTime() + (30 * 24 * 60 * 60 * 1000));
+    const defaultDays = isFree ? 15 : 30;
+    const expiryDate = srv.warranty_active_until ? new Date(srv.warranty_active_until) : new Date(createdDate.getTime() + (defaultDays * 24 * 60 * 60 * 1000));
 
     if (expiryDate < new Date()) {
-      return NextResponse.json({ error: 'Masa garansi (30 hari) telah kedaluwarsa.' }, { status: 400 });
+      return NextResponse.json({ error: `Masa garansi (${defaultDays} hari) telah kedaluwarsa.` }, { status: 400 });
     }
 
     if (srv.pterodactyl_server_id) {
@@ -215,9 +218,11 @@ export async function POST(req: NextRequest) {
     );
     const updatedSrv = updatedServerRows[0];
 
+    const remainingClaims = (srv.is_free_tier === 1 ? 3 : 5) - 1 - srv.warranty_claims;
+
     await pool.execute(
       'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
-      [sessionUser.id, 'Garansi Server Diklaim', `Anda telah berhasil mengklaim garansi untuk server "${srv.server_name}". Server baru telah dibuat. (Sisa klaim: ${4 - srv.warranty_claims})`, 'success']
+      [sessionUser.id, 'Garansi Server Diklaim', `Anda telah berhasil mengklaim garansi untuk server "${srv.server_name}". Server baru telah dibuat. (Sisa klaim: ${remainingClaims})`, 'success']
     );
 
     return NextResponse.json({ 

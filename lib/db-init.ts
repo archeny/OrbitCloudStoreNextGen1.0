@@ -181,7 +181,8 @@ export async function initDb() {
     if (existingTables.has('user_servers')) {
       const serverCols = [
         { name: 'warranty_claims', def: 'INT DEFAULT 0' },
-        { name: 'warranty_active_until', def: 'TIMESTAMP NULL' }
+        { name: 'warranty_active_until', def: 'TIMESTAMP NULL' },
+        { name: 'is_free_tier', def: 'INT DEFAULT 0' }
       ];
       for (const col of serverCols) {
         if (!existingServerColumns.has(col.name.toLowerCase())) {

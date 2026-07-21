@@ -55,6 +55,27 @@ const PACKAGES_MAP: Record<string, {
   'samp-win-infinity': { name: 'SAMP Win Infinity Supreme', price: 390000, ram: 65536, cpu: 1000, disk: 153600, databases: 20, ramStr: '64 GB', cpuStr: '1000%', diskStr: '150 GB NVMe SSD', isSampWindows: true, maxPlayers: 1000 },
 };
 
+const FREE_PACKAGES_MAP: Record<string, {
+  name: string;
+  priceCoins: number;
+  ram: number;
+  cpu: number;
+  disk: number;
+  databases: number;
+  ramStr: string;
+  cpuStr: string;
+  diskStr: string;
+  isSamp?: boolean;
+  isSampWindows?: boolean;
+  maxPlayers?: number;
+}> = {
+  'bot-starter': { name: 'Bot Node.js Starter (Free Tier)', priceCoins: 100, ram: 500, cpu: 40, disk: 5120, databases: 1, ramStr: '500 MB', cpuStr: '40%', diskStr: '5 GB' },
+  'bot-pro': { name: 'Bot Node.js Premium (Free Tier)', priceCoins: 180, ram: 1024, cpu: 80, disk: 10240, databases: 1, ramStr: '1 GB', cpuStr: '80%', diskStr: '10 GB' },
+  'samp-lite': { name: 'SAMP Linux Lite (Free Tier)', priceCoins: 120, ram: 512, cpu: 50, disk: 8192, databases: 1, ramStr: '512 MB', cpuStr: '50%', diskStr: '8 GB', isSamp: true, maxPlayers: 30 },
+  'samp-ultimate': { name: 'SAMP Linux Ultimate (Free Tier)', priceCoins: 220, ram: 1536, cpu: 100, disk: 15360, databases: 1, ramStr: '1.5 GB', cpuStr: '100%', diskStr: '15 GB', isSamp: true, maxPlayers: 50 },
+  'samp-windows': { name: 'SAMP Windows Edition (Free Tier)', priceCoins: 250, ram: 2048, cpu: 120, disk: 20480, databases: 1, ramStr: '2 GB', cpuStr: '120%', diskStr: '20 GB', isSampWindows: true, maxPlayers: 50 },
+};
+
 const DOCKER_IMAGES: Record<string, string> = {
   '18': 'ghcr.io/parkervcp/yolks:nodejs_18',
   '20': 'ghcr.io/parkervcp/yolks:nodejs_20',
@@ -78,18 +99,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Data formulir tidak lengkap.' }, { status: 400 });
     }
 
-    const selectedPkg = PACKAGES_MAP[packageId];
+    const isFreeTier = !!FREE_PACKAGES_MAP[packageId];
+    const selectedPkg = isFreeTier ? FREE_PACKAGES_MAP[packageId] : PACKAGES_MAP[packageId];
     if (!selectedPkg) {
       return NextResponse.json({ error: 'Paket hosting tidak valid.' }, { status: 400 });
     }
 
-    // Default Node version is 24 if not specified or not in list
     const chosenNode = DOCKER_IMAGES[nodeVersion] ? nodeVersion : '24';
     const dockerImage = DOCKER_IMAGES[chosenNode];
 
-    // Fetch fresh user balance
     const [userRows]: any = await pool.execute(
-      'SELECT id, balance, email, fullname, username, verified FROM users WHERE id = ?',
+      'SELECT id, balance, email, fullname, username, verified, coins FROM users WHERE id = ?',
       [sessionUser.id]
     );
 
@@ -102,8 +122,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Akun Anda belum diverifikasi. Silakan lengkapi verifikasi KYC terlebih dahulu.' }, { status: 403 });
     }
 
-    if (userData.balance < selectedPkg.price) {
-      return NextResponse.json({ error: 'Saldo Anda tidak mencukupi untuk membeli paket ini. Silakan lakukan top-up terlebih dahulu.' }, { status: 400 });
+    if (isFreeTier) {
+      if (userData.coins < (selectedPkg as any).priceCoins) {
+        return NextResponse.json({ error: 'Koin Anda tidak mencukupi untuk membeli paket ini. Silakan kumpulkan koin rujukan terlebih dahulu.' }, { status: 400 });
+      }
+    } else {
+      if (userData.balance < (selectedPkg as any).price) {
+        return NextResponse.json({ error: 'Saldo Anda tidak mencukupi untuk membeli paket ini. Silakan lakukan top-up terlebih dahulu.' }, { status: 400 });
+      }
     }
 
     const finalPassword = serverPassword || `OrbitPtero_${Math.random().toString(36).substring(2, 10)}!`;
@@ -336,21 +362,30 @@ export async function POST(req: NextRequest) {
     }
 
     // 4. Server creation was completely successful on panel. Deduct balance in local database
-    await pool.execute(
-      'UPDATE users SET balance = balance - ? WHERE id = ?',
-      [selectedPkg.price, sessionUser.id]
-    );
+    if (isFreeTier) {
+      await pool.execute(
+        'UPDATE users SET coins = coins - ? WHERE id = ?',
+        [(selectedPkg as any).priceCoins, sessionUser.id]
+      );
+    } else {
+      await pool.execute(
+        'UPDATE users SET balance = balance - ? WHERE id = ?',
+        [(selectedPkg as any).price, sessionUser.id]
+      );
+    }
 
-    // 5. Store server records in `user_servers`
     const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 30); // 30-day active period
+    expiresAt.setDate(expiresAt.getDate() + (isFreeTier ? 28 : 30));
+
+    const warrantyActiveUntil = new Date();
+    warrantyActiveUntil.setDate(warrantyActiveUntil.getDate() + (isFreeTier ? 15 : 30));
 
     await pool.execute(
       `INSERT INTO user_servers (
         user_id, server_name, pterodactyl_server_id, pterodactyl_server_uuid, 
         package_id, package_name, price, ram, cpu, disk, node_version, 
-        panel_url, panel_username, panel_password, expires_at, warranty_active_until
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        panel_url, panel_username, panel_password, expires_at, warranty_active_until, is_free_tier
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         sessionUser.id,
         serverName,
@@ -358,7 +393,7 @@ export async function POST(req: NextRequest) {
         pteroServerUuid,
         packageId,
         selectedPkg.name,
-        selectedPkg.price,
+        isFreeTier ? 0 : (selectedPkg as any).price,
         selectedPkg.ramStr,
         selectedPkg.cpuStr,
         selectedPkg.diskStr,
@@ -367,17 +402,21 @@ export async function POST(req: NextRequest) {
         finalPanelUsername,
         finalPassword,
         expiresAt,
-        expiresAt
+        warrantyActiveUntil,
+        isFreeTier ? 1 : 0
       ]
     );
 
-    // 6. Push a user notification
-    const notificationTitle = selectedPkg.isSamp ? 'Server Game SA-MP Berhasil Diaktifkan' : (selectedPkg.isSampWindows ? 'Server Game SA-MP Windows Berhasil Diaktifkan' : 'Server Bot Berhasil Diaktifkan');
-    const notificationMsg = selectedPkg.isSamp 
+    const notificationTitle = isFreeTier
+      ? 'Server Free Tier Berhasil Diaktifkan'
+      : (selectedPkg.isSamp ? 'Server Game SA-MP Berhasil Diaktifkan' : (selectedPkg.isSampWindows ? 'Server Game SA-MP Windows Berhasil Diaktifkan' : 'Server Bot Berhasil Diaktifkan'));
+    const notificationMsg = isFreeTier
+      ? `Layanan server Free Tier Anda (${selectedPkg.name}) dengan nama "${serverName}" berhasil diaktifkan dengan koin. Kredensial panel dikirim ke email Anda.`
+      : (selectedPkg.isSamp 
       ? `Layanan game server SA-MP Linux Anda (${selectedPkg.name}) dengan server "${serverName}" telah berhasil diaktifkan. Kredensial panel dikirim ke email Anda.`
       : selectedPkg.isSampWindows
       ? `Layanan game server SA-MP Windows Anda (${selectedPkg.name}) dengan server "${serverName}" telah berhasil diaktifkan. Kredensial panel dikirim ke email Anda.`
-      : `Layanan hosting bot Node.js Anda (${selectedPkg.name}) dengan server "${serverName}" telah berhasil diaktifkan. Kredensial panel dikirim ke email Anda.`;
+      : `Layanan hosting bot Node.js Anda (${selectedPkg.name}) dengan server "${serverName}" telah berhasil diaktifkan. Kredensial panel dikirim ke email Anda.`);
     await pool.execute(
       'INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)',
       [sessionUser.id, notificationTitle, notificationMsg, 'success']
