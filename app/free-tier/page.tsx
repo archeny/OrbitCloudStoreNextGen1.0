@@ -4,6 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import { 
   ArrowLeft, 
   Coins, 
@@ -18,12 +19,25 @@ import {
   Info,
   ExternalLink,
   ChevronRight,
-  Home
+  Home,
+  Bot,
+  Terminal,
+  Cpu,
+  HardDrive,
+  Globe,
+  Hourglass
 } from 'lucide-react';
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-jakarta',
+});
 
 export default function FreeTierPage() {
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
+  const [toastMessage, setToastMessage] = useState('');
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -41,27 +55,68 @@ export default function FreeTierPage() {
 
   const freeProducts = [
     {
-      id: 'free-bot',
-      name: 'Free NodeJS Bot Runner',
-      desc: 'Cocok untuk hosting bot WhatsApp (Baileys/Whiskeysockets), Discord.js, atau Telegram bot secara nonstop.',
+      id: 'bot-starter',
+      name: 'Bot Node.js Starter',
+      type: 'Bot Node.js',
+      desc: 'Cocok untuk menjalankan bot WhatsApp personal (Baileys/Whiskeysockets), Discord.js ringan, atau Telegram bot personal 24 jam nonstop.',
       priceCoins: 100,
       specs: {
-        ram: '512 MB DDR4 RAM',
-        cpu: '0.5 vCPU Core',
+        ram: '500 MB DDR4 RAM',
+        cpu: '40% vCPU Core',
         disk: '5 GB NVMe SSD',
         network: '100 Mbps Unmetered'
       }
     },
     {
-      id: 'free-vps',
-      name: 'Free Linux Cloud Micro',
-      desc: 'Server virtual terisolasi penuh dengan sistem operasi Linux Ubuntu/Debian untuk kebutuhan database ringan atau web app.',
-      priceCoins: 200,
+      id: 'bot-pro',
+      name: 'Bot Node.js Premium',
+      type: 'Bot Node.js',
+      desc: 'Performa tangguh dengan kapasitas RAM ganda untuk multi-bot, bot berskala produksi, atau bot dengan lalu lintas percakapan padat.',
+      priceCoins: 180,
       specs: {
         ram: '1 GB DDR4 RAM',
-        cpu: '1.0 vCPU Core',
+        cpu: '80% vCPU Core',
         disk: '10 GB NVMe SSD',
         network: '150 Mbps Unmetered'
+      }
+    },
+    {
+      id: 'samp-lite',
+      name: 'SAMP Linux Lite',
+      type: 'SAMP Linux',
+      desc: 'Server San Andreas Multiplayer berbasis Linux ideal untuk komunitas kecil, server testing development, atau latihan scripting.',
+      priceCoins: 120,
+      specs: {
+        ram: '512 MB DDR4 RAM',
+        cpu: '50% vCPU Core',
+        disk: '8 GB NVMe SSD',
+        network: '100 Mbps Bandwidth'
+      }
+    },
+    {
+      id: 'samp-ultimate',
+      name: 'SAMP Linux Ultimate',
+      type: 'SAMP Linux',
+      desc: 'Server SAMP Linux berkapasitas tinggi untuk puluhan pemain aktif secara bersamaan, didukung proteksi DDoS standard bawaan.',
+      priceCoins: 220,
+      specs: {
+        ram: '1.5 GB DDR4 RAM',
+        cpu: '100% vCPU Core',
+        disk: '15 GB NVMe SSD',
+        network: '200 Mbps Bandwidth'
+      }
+    },
+    {
+      id: 'samp-windows',
+      name: 'SAMP Windows Edition',
+      type: 'SAMP Windows',
+      desc: 'Server GTA SA-MP bersistem operasi Windows Server dengan kemudahan konfigurasi jarak jauh serta kompatibilitas penuh.',
+      priceCoins: 250,
+      specs: {
+        ram: '2 GB DDR4 RAM',
+        cpu: '120% vCPU Core',
+        disk: '20 GB NVMe SSD',
+        network: '250 Mbps Bandwidth'
       }
     }
   ];
@@ -71,15 +126,20 @@ export default function FreeTierPage() {
       router.push('/login?redirect=/free-tier');
       return;
     }
-    
-    alert(`[KONSOL COIN] Pembelian "${prodName}" seharga ${cost} Koin.\n\nSistem pembelanjaan koin sedang dipersiapkan oleh Stenly. Fokuslah mendaftar & mengundang teman dahulu untuk mengumpulkan minimal 100 koin pertama Anda di halaman My Coins!`);
+    showToast(`Sistem penukaran "${prodName}" seharga ${cost} Koin sedang dipersiapkan. Kumpulkan Koin Anda di halaman My Coins terlebih dahulu!`);
+  };
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage('');
+    }, 4500);
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-indigo-100 selection:text-indigo-900 flex flex-col relative">
+    <div className={`${jakarta.className} min-h-screen bg-slate-50 text-slate-900 selection:bg-indigo-100 selection:text-indigo-900 flex flex-col relative`}>
       <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:16px_16px] opacity-70 z-0"></div>
 
-      {/* NAVBAR */}
       <header className="relative z-10 bg-white/85 backdrop-blur-md border-b border-slate-200/60 py-3">
         <div className="max-w-3xl mx-auto px-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
@@ -113,10 +173,8 @@ export default function FreeTierPage() {
         </div>
       </header>
 
-      {/* MAIN LAYOUT */}
       <main className="relative z-10 max-w-3xl mx-auto px-4 py-8 flex-grow w-full flex flex-col gap-8">
         
-        {/* BACK TO PORTAL */}
         <div className="flex items-center justify-start">
           <Link 
             href={user ? '/dashboard' : '/'} 
@@ -127,10 +185,9 @@ export default function FreeTierPage() {
           </Link>
         </div>
 
-        {/* HERO HEADER */}
         <div className="flex flex-col items-center text-center gap-3">
-          <div className="px-3 py-1 bg-yellow-100 border border-yellow-200 text-yellow-800 text-[9px] font-black rounded-full uppercase tracking-wider flex items-center gap-1 shadow-sm">
-            <Gift className="w-3 h-3 text-yellow-600 shrink-0" />
+          <div className="px-3 py-1 bg-indigo-50 text-indigo-700 text-[9px] font-black rounded-full uppercase tracking-wider flex items-center gap-1 shadow-sm">
+            <Gift className="w-3 h-3 text-indigo-600 shrink-0" />
             <span>Koin Spesial Free Tier</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 leading-none">
@@ -141,10 +198,9 @@ export default function FreeTierPage() {
           </p>
         </div>
 
-        {/* EDUCATIONAL CARDS */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xl shadow-slate-200/10">
-            <div className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center shrink-0 text-indigo-600 mb-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="bg-white rounded-3xl p-6 shadow-[0_20px_50px_rgba(0,0,0,0.05)] hover:shadow-[0_25px_60px_rgba(0,0,0,0.1)] transition-all duration-300">
+            <div className="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0 text-indigo-600 mb-3 shadow-xs">
               <Zap className="w-4.5 h-4.5" />
             </div>
             <h3 className="text-xs font-extrabold text-slate-900">Apa itu Free Tier?</h3>
@@ -153,8 +209,8 @@ export default function FreeTierPage() {
             </p>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xl shadow-slate-200/10">
-            <div className="w-8 h-8 rounded-xl bg-green-50 border border-green-100 flex items-center justify-center shrink-0 text-green-600 mb-3">
+          <div className="bg-white rounded-3xl p-6 shadow-[0_20px_50px_rgba(0,0,0,0.05)] hover:shadow-[0_25px_60px_rgba(0,0,0,0.1)] transition-all duration-300">
+            <div className="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0 text-emerald-600 mb-3 shadow-xs">
               <Coins className="w-4.5 h-4.5" />
             </div>
             <h3 className="text-xs font-extrabold text-slate-900">Bagaimana Cara Mendapatkan Koin?</h3>
@@ -173,9 +229,8 @@ export default function FreeTierPage() {
           </div>
         </div>
 
-        {/* FREE PRODUCTS CATALOG */}
         <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+          <div className="flex items-center justify-between border-b border-slate-200/60 pb-2">
             <h2 className="text-sm font-black text-slate-900 uppercase tracking-tight flex items-center gap-1.5">
               <Server className="w-4 h-4 text-indigo-600" />
               Katalog Produk Free Tier
@@ -183,11 +238,11 @@ export default function FreeTierPage() {
             <span className="text-[9px] font-extrabold text-slate-500 uppercase">Hanya belanja via Koin</span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {freeProducts.map((prod) => (
               <div 
                 key={prod.id} 
-                className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col justify-between shadow-xl shadow-slate-200/10 hover:border-indigo-300 transition-colors group"
+                className="bg-white rounded-3xl p-5 flex flex-col justify-between shadow-[0_20px_50px_rgba(0,0,0,0.05)] hover:shadow-[0_25px_60px_rgba(0,0,0,0.1)] transition-all duration-300 group"
               >
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between">
@@ -198,51 +253,56 @@ export default function FreeTierPage() {
                     <span className="text-[8px] font-extrabold text-slate-400 uppercase">1 BULAN</span>
                   </div>
 
-                  <h3 className="text-xs font-black text-slate-900 mt-2">{prod.name}</h3>
+                  <h3 className="text-xs font-black text-slate-900 mt-2 flex items-center gap-1.5">
+                    {prod.type.includes('Bot') ? (
+                      <Bot className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                    ) : (
+                      <Terminal className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                    )}
+                    <span>{prod.name}</span>
+                  </h3>
                   <p className="text-[9.5px] text-slate-500 leading-normal font-medium mt-1">
                     {prod.desc}
                   </p>
 
-                  {/* SPECS */}
-                  <div className="mt-3.5 bg-slate-50/80 border border-slate-200/60 rounded-xl p-2.5 space-y-1 font-mono text-[8px] text-slate-600">
-                    <div className="flex justify-between">
+                  <div className="mt-3.5 bg-slate-50 rounded-2xl p-3 space-y-1 font-mono text-[8px] text-slate-600 shadow-inner">
+                    <div className="flex justify-between items-center">
                       <span className="font-bold">RAM:</span>
-                      <span>{prod.specs.ram}</span>
+                      <span className="font-medium">{prod.specs.ram}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex justify-between items-center">
                       <span className="font-bold">Processor:</span>
-                      <span>{prod.specs.cpu}</span>
+                      <span className="font-medium">{prod.specs.cpu}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex justify-between items-center">
                       <span className="font-bold">Storage:</span>
-                      <span>{prod.specs.disk}</span>
+                      <span className="font-medium">{prod.specs.disk}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex justify-between items-center">
                       <span className="font-bold">Bandwidth:</span>
-                      <span>{prod.specs.network}</span>
+                      <span className="font-medium">{prod.specs.network}</span>
                     </div>
                   </div>
                 </div>
 
                 <button
                   onClick={() => handlePurchaseAttempt(prod.name, prod.priceCoins)}
-                  className="w-full mt-4 py-2 bg-slate-900 hover:bg-indigo-600 active:bg-indigo-700 text-white font-extrabold text-[9px] rounded-xl tracking-wider uppercase transition-colors flex items-center justify-center gap-1.5 shadow-md shadow-slate-900/10 group-hover:shadow-indigo-600/15 cursor-pointer"
+                  className="w-full mt-4 py-2 bg-slate-950 hover:bg-indigo-600 active:bg-indigo-700 text-white font-extrabold text-[9px] rounded-xl tracking-wider uppercase transition-colors flex items-center justify-center gap-1.5 shadow-md shadow-slate-950/10 group-hover:shadow-indigo-600/15 cursor-pointer"
                 >
-                  <Coins className="w-3.5 h-3.5" />
-                  <span>Belanjakan {prod.priceCoins} Koin</span>
+                  <Hourglass className="w-3.5 h-3.5 text-indigo-300" />
+                  <span>ONGOING PROJECT</span>
                 </button>
               </div>
             ))}
           </div>
         </div>
 
-        {/* STEP BY STEP SUMMARY */}
-        <div className="bg-indigo-950 text-white rounded-2xl p-4 border border-indigo-900 shadow-xl relative overflow-hidden">
+        <div className="bg-indigo-950 text-white rounded-3xl p-6 shadow-[0_20px_50px_rgba(30,41,59,0.3)] relative overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(#1e1b4b_1px,transparent_1px)] [background-size:12px_12px] opacity-45"></div>
           <div className="relative z-10 flex flex-col gap-2">
             <h3 className="text-xs font-extrabold text-indigo-300 uppercase tracking-wider">Langkah Mudah Memulai Free Tier</h3>
             
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4.5 mt-2">
               <div className="flex flex-col gap-1">
                 <span className="w-5 h-5 rounded-full bg-indigo-800 flex items-center justify-center font-bold text-[10px]">1</span>
                 <span className="text-[10px] font-bold text-white leading-tight mt-1">Dapatkan Tautan Rujukan</span>
@@ -255,7 +315,7 @@ export default function FreeTierPage() {
                 <span className="w-5 h-5 rounded-full bg-indigo-800 flex items-center justify-center font-bold text-[10px]">2</span>
                 <span className="text-[10px] font-bold text-white leading-tight mt-1">Undang Teman Bergabung</span>
                 <p className="text-[8.5px] text-indigo-300 font-medium leading-relaxed">
-                  Teman mendaftar melalui tautan Anda. Sistem kami memverifikasi anti-fraud secara instan.
+                  Teman mendaftar melalui tautan Anda. Sistem kami memverifikasi rujukan secara instan.
                 </p>
               </div>
 
@@ -272,7 +332,6 @@ export default function FreeTierPage() {
 
       </main>
 
-      {/* FOOTER */}
       <footer className="border-t border-slate-200/60 py-4 text-center mt-auto bg-white/50 backdrop-blur-sm relative z-10">
         <div className="max-w-3xl mx-auto px-4">
           <p className="text-[8.5px] font-semibold text-slate-500">
@@ -280,6 +339,13 @@ export default function FreeTierPage() {
           </p>
         </div>
       </footer>
+
+      {toastMessage && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-slate-950 text-white text-[9px] font-bold rounded-xl shadow-2xl flex items-center gap-2 uppercase tracking-wide border border-slate-800 animate-fade-in max-w-sm text-center">
+          <Info className="w-4.5 h-4.5 text-indigo-400 shrink-0 animate-pulse" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
 
     </div>
   );
