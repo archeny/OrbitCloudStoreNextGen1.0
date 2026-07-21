@@ -4,6 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import { 
   ArrowLeft, 
   Coins, 
@@ -36,27 +37,29 @@ import {
   Receipt
 } from 'lucide-react';
 
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-jakarta',
+});
+
 export default function MyCoinsPage() {
   const router = useRouter();
 
-  // User Authentication States
   const [user, setUser] = useState<any>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
 
-  // Referral states
   const [invites, setInvites] = useState<any[]>([]);
   const [validCount, setValidCount] = useState(0);
   const [isLoadingInvites, setIsLoadingInvites] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Load User and Invites data
   const loadData = async (userId: number, silent = false) => {
     if (!silent) setIsLoadingInvites(true);
     try {
-      // Refresh Profile
       const profileRes = await fetch(`/api/user/profile?id=${userId}`);
       if (!profileRes.ok || profileRes.status === 401) {
         localStorage.removeItem('session_user');
@@ -72,7 +75,6 @@ export default function MyCoinsPage() {
       setUser(profileData.user);
       localStorage.setItem('session_user', JSON.stringify(profileData.user));
 
-      // Load Invites
       const invitesRes = await fetch(`/api/user/invites?userId=${userId}`);
       const invitesData = await invitesRes.json();
       if (invitesData.success) {
@@ -80,7 +82,7 @@ export default function MyCoinsPage() {
         setValidCount(invitesData.validCount || 0);
       }
     } catch (err) {
-      console.error('Failed to load referral data:', err);
+      console.error(err);
       localStorage.removeItem('session_user');
       router.push('/login');
     } finally {
@@ -163,7 +165,7 @@ export default function MyCoinsPage() {
 
   if (authLoading || !user) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-4">
+      <div className={`${jakarta.className} min-h-screen bg-slate-50 flex flex-col justify-center items-center p-4`}>
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
           <span className="text-[10px] font-semibold text-slate-500 tracking-wide">Memuat sistem koin…</span>
@@ -172,18 +174,15 @@ export default function MyCoinsPage() {
     );
   }
 
-  // Calculate milestone stats
   const milestoneCount = 5;
   const progressToNext = validCount % milestoneCount;
   const neededForNext = milestoneCount - progressToNext;
-  const totalEarnedCoins = Math.floor(validCount / milestoneCount) * 100;
 
   return (
-    <div className="min-h-screen bg-slate-50/90 text-slate-900 flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+    <div className={`${jakarta.className} min-h-screen bg-slate-50/90 text-slate-900 flex flex-col selection:bg-indigo-100 selection:text-indigo-900`}>
       
-      {/* HEADER NAVBAR */}
-      <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200/60">
-        <div className="max-w-2xl mx-auto px-3.5">
+      <header className="sticky top-0 z-50 bg-white border-b border-slate-200/80 shadow-xs">
+        <div className="max-w-2xl mx-auto px-4">
           <div className="flex items-center justify-between h-12">
             <div className="flex items-center gap-2">
               <button
@@ -229,29 +228,25 @@ export default function MyCoinsPage() {
         </div>
       </header>
 
-      {/* MAIN CONTAINER */}
-      <main className="max-w-2xl mx-auto px-3.5 py-5 flex-grow w-full flex flex-col gap-4">
+      <main className="max-w-2xl mx-auto px-4 py-6 flex-grow w-full flex flex-col gap-5">
         
-        {/* BACK TO DASHBOARD ACTION LINK */}
         <div className="flex items-center justify-start">
           <button 
             onClick={() => router.push('/dashboard')}
-            className="inline-flex items-center gap-1.5 text-[10px] font-extrabold text-slate-500 hover:text-indigo-600 transition-colors uppercase tracking-wider"
+            className="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-500 hover:text-indigo-600 transition-colors uppercase tracking-wider"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>KONSOL DASHBOARD</span>
           </button>
         </div>
 
-        {/* HERO COIN STATS GRID */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           
-          {/* LEFT: COIN BALANCE CARD */}
-          <div className="bg-slate-950 text-white rounded-2xl p-4 flex flex-col justify-between border border-slate-800 shadow-xl relative overflow-hidden group">
+          <div className="bg-slate-950 text-white rounded-2xl p-5 flex flex-col justify-between border border-slate-800 shadow-xl relative overflow-hidden group">
             <div className="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:12px_12px] opacity-40"></div>
             <div className="relative z-10 flex items-start justify-between">
               <div className="flex flex-col">
-                <span className="text-[8px] font-extrabold text-blue-400 uppercase tracking-widest">Koin Akun Anda</span>
+                <span className="text-[8px] font-bold text-blue-400 uppercase tracking-widest">Koin Akun Anda</span>
                 <span className="text-3xl font-extrabold tracking-tight text-white mt-1.5 flex items-center gap-2">
                   <Coins className="w-7 h-7 text-yellow-400 shrink-0" />
                   <span>{user.coins ?? 0}</span>
@@ -274,8 +269,7 @@ export default function MyCoinsPage() {
             </div>
           </div>
 
-          {/* RIGHT: REFERRAL MILESTONE CARD */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-4 flex flex-col justify-between shadow-xl shadow-slate-200/20 relative">
+          <div className="bg-white border border-slate-150 rounded-2xl p-5 flex flex-col justify-between shadow-xl shadow-slate-200/60 relative hover:shadow-2xl transition-all duration-300">
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[8.5px] font-bold text-slate-500 uppercase tracking-wide">Target Reward Koin</span>
@@ -285,14 +279,13 @@ export default function MyCoinsPage() {
               </div>
               
               <h3 className="text-xs font-bold text-slate-900 leading-tight mt-1">Undang 5 Pengguna Sah Bergabung</h3>
-              <p className="text-[10px] text-slate-500 leading-normal font-medium">
-                Setiap 5 teman mendaftar melalui link Anda dengan IP & perangkat unik, Anda mendapatkan <strong className="font-extrabold text-indigo-600">100 Koin</strong>.
+              <p className="text-[10px] text-slate-500 leading-normal font-medium mt-1">
+                Setiap 5 teman mendaftar melalui link Anda dengan IP & perangkat unik, Anda mendapatkan <strong className="font-bold text-indigo-600">100 Koin</strong>.
               </p>
             </div>
 
-            {/* PROGRESS BAR */}
             <div className="mt-3">
-              <div className="flex items-center justify-between text-[9px] text-slate-600 font-extrabold mb-1.5">
+              <div className="flex items-center justify-between text-[9px] text-slate-600 font-bold mb-1.5">
                 <span>PROGRESS MILESTONE</span>
                 <span>{progressToNext} / 5</span>
               </div>
@@ -310,19 +303,22 @@ export default function MyCoinsPage() {
           </div>
         </div>
 
-        {/* INVITE LINK BOX */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xl shadow-slate-200/20">
-          <div className="flex items-start gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center shrink-0 text-indigo-600">
-              <Share2 className="w-4 h-4" />
+        <div className="bg-white border border-slate-150 rounded-2xl p-6 shadow-xl shadow-slate-200/60 hover:shadow-2xl transition-all duration-300">
+          <div className="flex items-start gap-4">
+            <div className="w-10 h-10 rounded-xl overflow-hidden border border-slate-200 shrink-0 shadow-sm">
+              <img 
+                src="https://img-coe.wuaze.com/storage/images/2026/07/img_6a5edea39d208.jpeg" 
+                className="w-10 h-10 object-cover" 
+                alt="Invite Link Logo"
+                referrerPolicy="no-referrer"
+              />
             </div>
             <div className="flex flex-col flex-1 min-w-0">
               <h3 className="text-xs font-bold text-slate-900">Tautan Undangan Pribadi Anda</h3>
-              <p className="text-[9.5px] text-slate-500 leading-normal font-semibold">
+              <p className="text-[9.5px] text-slate-500 leading-normal font-medium">
                 Bagikan tautan di bawah ini ke teman-teman, forum, atau grup sosial media Anda.
               </p>
 
-              {/* COPY LINK BAR */}
               <div className="flex items-center gap-1.5 mt-2.5">
                 <div className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono text-[9px] text-slate-800 tracking-tight truncate select-all">
                   {getInviteLink()}
@@ -338,7 +334,7 @@ export default function MyCoinsPage() {
 
               <div className="flex items-center gap-2 mt-2">
                 <span className="text-[8px] font-bold text-slate-500 uppercase tracking-wider">KODE UNDANGAN:</span>
-                <span className="font-mono text-[9.5px] font-extrabold text-indigo-600 bg-indigo-50/50 border border-indigo-100 px-2 py-0.5 rounded-md">
+                <span className="font-mono text-[9.5px] font-bold text-indigo-600 bg-indigo-50/50 border border-indigo-100 px-2 py-0.5 rounded-md">
                   {user.invite_code || 'N/A'}
                 </span>
               </div>
@@ -346,9 +342,8 @@ export default function MyCoinsPage() {
           </div>
         </div>
 
-        {/* LIST OF INVITATIONS (RIWAYAT RUJUKAN) */}
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xl shadow-slate-200/20">
-          <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div className="bg-white border border-slate-150 rounded-2xl overflow-hidden shadow-xl shadow-slate-200/60 hover:shadow-2xl transition-all duration-300">
+          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
             <div className="flex items-center gap-2">
               <Users className="w-4.5 h-4.5 text-indigo-600 shrink-0" />
               <h3 className="text-xs font-bold text-slate-900">Daftar Rujukan Teman Bergabung</h3>
@@ -375,7 +370,7 @@ export default function MyCoinsPage() {
               invites.map((inv: any) => {
                 const isSuspicious = inv.status !== 'valid';
                 return (
-                  <div key={inv.id} className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50/50 transition-colors">
+                  <div key={inv.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50/50 transition-colors">
                     <div className="flex items-start gap-2.5">
                       <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isSuspicious ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
                         {isSuspicious ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
@@ -393,7 +388,7 @@ export default function MyCoinsPage() {
                     <div className="flex flex-col sm:items-end gap-1 shrink-0">
                       {isSuspicious ? (
                         <>
-                          <span className="px-2 py-0.5 rounded-full bg-red-50 text-[7.5px] font-extrabold text-red-700 border border-red-200/40 uppercase tracking-wider flex items-center gap-1">
+                          <span className="px-2 py-0.5 rounded-full bg-red-50 text-[7.5px] font-bold text-red-700 border border-red-200/40 uppercase tracking-wider flex items-center gap-1">
                             <ShieldAlert className="w-2.5 h-2.5" />
                             <span>Ditolak / Suspicious</span>
                           </span>
@@ -402,7 +397,7 @@ export default function MyCoinsPage() {
                           </span>
                         </>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-[7.5px] font-extrabold text-emerald-700 border border-emerald-200/40 uppercase tracking-wider flex items-center gap-1">
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-[7.5px] font-bold text-emerald-700 border border-emerald-200/40 uppercase tracking-wider flex items-center gap-1">
                           <ShieldCheck className="w-2.5 h-2.5" />
                           <span>Sah / Terverifikasi</span>
                         </span>
@@ -417,7 +412,6 @@ export default function MyCoinsPage() {
 
       </main>
 
-      {/* FOOTER */}
       <footer className="border-t border-slate-200/60 py-4 text-center mt-auto bg-white/50 backdrop-blur-sm">
         <div className="max-w-2xl mx-auto px-3.5">
           <p className="text-[8.5px] font-semibold text-slate-500">
@@ -426,7 +420,6 @@ export default function MyCoinsPage() {
         </div>
       </footer>
 
-      {/* SIDEBAR DRAWER PANEL */}
       {isSidebarOpen && (
         <div className="fixed inset-0 z-50 flex" id="sidebar-drawer-container">
           <div 
@@ -445,7 +438,7 @@ export default function MyCoinsPage() {
                   referrerPolicy="no-referrer"
                 />
                 <div className="flex flex-col">
-                  <span className="text-xs font-extrabold tracking-tight text-white uppercase leading-none">
+                  <span className="text-xs font-bold tracking-tight text-white uppercase leading-none">
                     Orbit Cloud
                   </span>
                   <span className="text-[7px] font-bold text-blue-400 uppercase tracking-widest mt-0.5">
@@ -474,7 +467,7 @@ export default function MyCoinsPage() {
             </div>
 
             <nav className="flex-1 overflow-y-auto p-4 space-y-1">
-              <div className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider px-2.5 pb-2">
+              <div className="text-[8px] font-bold text-slate-500 uppercase tracking-wider px-2.5 pb-2">
                 Menu Utama
               </div>
               
@@ -535,7 +528,7 @@ export default function MyCoinsPage() {
                 <span>My Coins & Invites</span>
               </button>
 
-              <div className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider px-2.5 pt-4 pb-2">
+              <div className="text-[8px] font-bold text-slate-500 uppercase tracking-wider px-2.5 pt-4 pb-2">
                 Billing & Bantuan
               </div>
 
@@ -565,7 +558,6 @@ export default function MyCoinsPage() {
         </div>
       )}
 
-      {/* TOAST NOTIFICATION BANNER */}
       {toastMessage && (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-3 py-1.5 bg-slate-950 text-white text-[8.5px] font-bold rounded shadow-lg flex items-center gap-1.5 uppercase tracking-wider border border-slate-800 animate-fade-in">
           <span>{toastMessage}</span>
