@@ -58,6 +58,14 @@ interface ServerConsoleState {
   status: string;
   logs: string[];
   isTransitioning: boolean;
+  powerState?: string;
+  resources?: {
+    memory_bytes: number;
+    cpu_absolute: number;
+    disk_bytes: number;
+    network_rx_bytes: number;
+    network_tx_bytes: number;
+  };
 }
 
 export default function MySubscriptionsPage() {
@@ -76,6 +84,56 @@ export default function MySubscriptionsPage() {
 
   const [consoleStates, setConsoleStates] = useState<{ [key: number]: ServerConsoleState }>({});
   const [activeTab, setActiveTab] = useState<{ [key: number]: 'details' | 'console' | 'credentials' }>({});
+
+  const fetchServerStatus = async (serverId: number, silent = false) => {
+    if (!silent) {
+      setConsoleStates(prev => ({
+        ...prev,
+        [serverId]: {
+          ...prev[serverId],
+          isTransitioning: true
+        }
+      }));
+    }
+    try {
+      const res = await fetch('/api/user/servers/control', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ serverId, action: 'GET_STATUS' })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setConsoleStates(prev => {
+          const oldLogs = prev[serverId]?.logs || [];
+          const currentPowerState = data.powerState || 'offline';
+          const addedLogs = [
+            `[MONITOR] Mengambil telemetri waktu nyata: Status saat ini ${currentPowerState.toUpperCase()}`,
+            `[MONITOR] RAM: ${(data.resources.memory_bytes / 1024 / 1024).toFixed(1)} MB, CPU: ${data.resources.cpu_absolute.toFixed(1)}%, Disk: ${(data.resources.disk_bytes / 1024 / 1024).toFixed(1)} MB`
+          ];
+          return {
+            ...prev,
+            [serverId]: {
+              status: data.status,
+              resources: data.resources,
+              powerState: currentPowerState,
+              logs: [...oldLogs, ...addedLogs],
+              isTransitioning: false
+            }
+          };
+        });
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setConsoleStates(prev => ({
+        ...prev,
+        [serverId]: {
+          ...prev[serverId],
+          isTransitioning: false
+        }
+      }));
+    }
+  };
 
   const loadData = async (userId: number, silent = false) => {
     if (!silent) setIsLoadingServers(true);
@@ -121,6 +179,10 @@ export default function MySubscriptionsPage() {
 
         setConsoleStates(prev => ({ ...initialConsole, ...prev }));
         setActiveTab(prev => ({ ...initialTabs, ...prev }));
+
+        serverList.forEach((srv: any) => {
+          fetchServerStatus(srv.id, true);
+        });
       }
     } catch (err) {
       console.error(err);
@@ -184,7 +246,7 @@ export default function MySubscriptionsPage() {
     router.push('/login');
   };
 
-  const handleServerAction = (serverId: number, action: 'START' | 'STOP' | 'RESTART') => {
+  const handleServerAction = async (serverId: number, action: 'START' | 'STOP' | 'RESTART') => {
     const currentState = consoleStates[serverId];
     if (!currentState || currentState.isTransitioning) return;
 
@@ -195,57 +257,68 @@ export default function MySubscriptionsPage() {
         isTransitioning: true,
         logs: [
           ...prev[serverId].logs,
-          `[ACTION] User issued manual command: ${action}`,
-          `[PROCESS] Initiating container process state cycle...`
+          `[ACTION] Menjalankan perintah daya: ${action}`,
+          `[PROCESS] Mengirim instruksi kontrol ke panel Pterodactyl...`
         ]
       }
     }));
 
     showToast(`Mengirim instruksi ${action} ke kontainer VM…`);
 
-    setTimeout(() => {
-      let finalStatus = 'active';
-      let addedLogs: string[] = [];
-
-      if (action === 'START') {
-        finalStatus = 'active';
-        addedLogs = [
-          `[SYSTEM] Booting kernel modules...`,
-          `[SYSTEM] Re-initializing RAM allocation boundaries.`,
-          `[SYSTEM] Node process daemon successfully initiated.`,
-          `[READY] VM Container is healthy & listening on public ports.`
+    try {
+      const res = await fetch('/api/user/servers/control', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ serverId, action })
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        setConsoleStates(prev => ({
+          ...prev,
+          [serverId]: {
+            ...prev[serverId],
+            isTransitioning: false,
+            logs: [
+              ...prev[serverId].logs,
+              `[ERROR] Gagal mengontrol server: ${data.error || 'Request ditolak oleh panel'}`
+            ]
+          }
+        }));
+        showToast(data.error || `Gagal melakukan perintah ${action}`);
+      } else {
+        const addedLogs = [
+          `[SYSTEM] Perintah ${action} berhasil diterima dan dijalankan oleh panel Pterodactyl.`,
+          `[SYSTEM] Status kontainer saat ini: ${data.status.toUpperCase()}`
         ];
-      } else if (action === 'STOP') {
-        finalStatus = 'stopped';
-        addedLogs = [
-          `[SYSTEM] Sending SIGTERM to all child processes...`,
-          `[SYSTEM] Flushing cached network streams to disk storage.`,
-          `[SYSTEM] Detaching allocated hardware controllers safely.`,
-          `[OFFLINE] Process stopped. Container execution paused.`
-        ];
-      } else if (action === 'RESTART') {
-        finalStatus = 'active';
-        addedLogs = [
-          `[SYSTEM] Warm reboot sequence initiated...`,
-          `[SYSTEM] Killing process PID 1342.`,
-          `[SYSTEM] Flushing RAM heap memory storage.`,
-          `[SYSTEM] Reallocating virtual CPU threads.`,
-          `[SYSTEM] Container core restarted successfully.`,
-          `[READY] All services operational.`
-        ];
+        setConsoleStates(prev => ({
+          ...prev,
+          [serverId]: {
+            ...prev[serverId],
+            status: data.status,
+            isTransitioning: false,
+            logs: [...prev[serverId].logs, ...addedLogs]
+          }
+        }));
+        showToast(`Server berhasil di-${action.toLowerCase()}!`);
+        setTimeout(() => {
+          fetchServerStatus(serverId, true);
+        }, 1500);
       }
-
+    } catch (err) {
+      console.error(err);
       setConsoleStates(prev => ({
         ...prev,
         [serverId]: {
-          status: finalStatus,
-          logs: [...prev[serverId].logs, ...addedLogs],
-          isTransitioning: false
+          ...prev[serverId],
+          isTransitioning: false,
+          logs: [
+            ...prev[serverId].logs,
+            `[ERROR] Terjadi kesalahan jaringan eksternal.`
+          ]
         }
       }));
-
-      showToast(`Kontainer VM berhasil di-${action.toLowerCase()}!`);
-    }, 2000);
+      showToast('Terjadi kesalahan koneksi sistem.');
+    }
   };
 
   const filteredServers = servers.filter(srv => {
@@ -477,7 +550,14 @@ export default function MySubscriptionsPage() {
                         <Server className="w-4 h-4" />
                       </div>
                       <div className="flex flex-col">
-                        <span className="text-xs font-extrabold text-slate-900 leading-none">{srv.server_name}</span>
+                        <span className="text-xs font-extrabold text-slate-900 leading-none flex items-center gap-1">
+                          <span>{srv.server_name}</span>
+                          {srv.is_free_tier === 1 && (
+                            <span className="px-1 py-0.2 bg-blue-50 text-blue-700 border border-blue-100 text-[6.5px] font-black uppercase rounded scale-90 animate-pulse">
+                              Free Tier
+                            </span>
+                          )}
+                        </span>
                         <span className="text-[8.5px] font-extrabold text-indigo-600 uppercase tracking-widest mt-1 block">{srv.package_name}</span>
                       </div>
                     </div>
@@ -534,15 +614,27 @@ export default function MySubscriptionsPage() {
                         <div className="grid grid-cols-3 gap-3 text-center">
                           <div className="p-2.5 bg-slate-50/50 rounded-xl border border-slate-100/60">
                             <span className="text-[7.5px] font-extrabold text-slate-400 uppercase tracking-widest block">CPU Core</span>
-                            <span className="text-xs font-black text-slate-800 mt-1 block">{srv.cpu || 'N/A'}</span>
+                            <span className="text-xs font-black text-slate-800 mt-1 block">
+                              {consoleState.resources 
+                                ? `${consoleState.resources.cpu_absolute.toFixed(1)}% / ${srv.cpu}` 
+                                : srv.cpu || 'N/A'}
+                            </span>
                           </div>
                           <div className="p-2.5 bg-slate-50/50 rounded-xl border border-slate-100/60">
                             <span className="text-[7.5px] font-extrabold text-slate-400 uppercase tracking-widest block">RAM Memory</span>
-                            <span className="text-xs font-black text-slate-800 mt-1 block">{srv.ram || 'N/A'}</span>
+                            <span className="text-xs font-black text-slate-800 mt-1 block">
+                              {consoleState.resources 
+                                ? `${(consoleState.resources.memory_bytes / 1024 / 1024).toFixed(0)} MB / ${srv.ram}` 
+                                : srv.ram || 'N/A'}
+                            </span>
                           </div>
                           <div className="p-2.5 bg-slate-50/50 rounded-xl border border-slate-100/60">
                             <span className="text-[7.5px] font-extrabold text-slate-400 uppercase tracking-widest block">SSD Storage</span>
-                            <span className="text-xs font-black text-slate-800 mt-1 block">{srv.disk || 'N/A'}</span>
+                            <span className="text-xs font-black text-slate-800 mt-1 block">
+                              {consoleState.resources 
+                                ? `${(consoleState.resources.disk_bytes / 1024 / 1024).toFixed(0)} MB / ${srv.disk}` 
+                                : srv.disk || 'N/A'}
+                            </span>
                           </div>
                         </div>
 
@@ -557,9 +649,19 @@ export default function MySubscriptionsPage() {
                         </div>
 
                         <div className="border-t border-slate-100/60 pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-widest">
-                            POWER CONTROLLERS
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-widest">
+                              POWER CONTROLLERS
+                            </span>
+                            <button
+                              disabled={consoleState.isTransitioning}
+                              onClick={() => fetchServerStatus(srv.id)}
+                              className="px-2 py-0.5 text-[7px] font-black rounded-md bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition-colors flex items-center gap-1 cursor-pointer"
+                            >
+                              <RefreshCw className={`w-2 h-2 ${consoleState.isTransitioning ? 'animate-spin' : ''}`} />
+                              <span>REFRESH METRIC</span>
+                            </button>
+                          </div>
 
                           <div className="flex items-center gap-2">
                             <button
@@ -723,7 +825,14 @@ export default function MySubscriptionsPage() {
                     <tr key={srv.id} className="hover:bg-slate-50/40">
                       <td className="py-2.5">
                         <div className="flex flex-col">
-                          <span className="font-bold text-slate-800">{srv.server_name}</span>
+                          <span className="font-bold text-slate-800 flex items-center gap-1">
+                            <span>{srv.server_name}</span>
+                            {srv.is_free_tier === 1 && (
+                              <span className="px-1 py-0.2 bg-blue-50 text-blue-700 border border-blue-100 text-[6px] font-black uppercase rounded">
+                                Free Tier
+                              </span>
+                            )}
+                          </span>
                           <span className="text-[8px] text-slate-400 font-bold mt-0.5 uppercase tracking-wide">{srv.package_name}</span>
                         </div>
                       </td>

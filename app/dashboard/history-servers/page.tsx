@@ -361,7 +361,7 @@ export default function HistoryServersPage() {
                       <div className="flex items-center gap-4 shrink-0">
                         <div className="flex flex-col items-end gap-1">
                           <span className="text-xs font-black text-slate-900 font-mono">
-                            Rp {Number(srv.price || 0).toLocaleString('id-ID')}
+                            {srv.is_free_tier === 1 ? 'Free Tier (Koin)' : `Rp ${Number(srv.price || 0).toLocaleString('id-ID')}`}
                           </span>
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[8px] font-extrabold text-emerald-700 uppercase tracking-wider">
                             ACTIVE
@@ -398,7 +398,9 @@ export default function HistoryServersPage() {
                           
                           <div className="flex flex-col gap-0.5 text-right">
                             <span className="text-[8px] text-slate-400 font-bold uppercase tracking-wider text-right">Metode Pembayaran</span>
-                            <span className="font-bold text-slate-700 uppercase">Orbit Wallet (Saldo)</span>
+                            <span className="font-bold text-slate-700 uppercase">
+                              {srv.is_free_tier === 1 ? 'Koin Reward (Free Tier)' : 'Orbit Wallet (Saldo)'}
+                            </span>
                           </div>
 
                           <div className="flex flex-col gap-0.5 mt-1">
@@ -453,9 +455,11 @@ export default function HistoryServersPage() {
 
                         <div className="flex items-center justify-between">
                           <div className="flex flex-col">
-                            <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">TOTAL POTONGAN SALDO</span>
+                            <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">
+                              {srv.is_free_tier === 1 ? 'TOTAL POTONGAN KOIN' : 'TOTAL POTONGAN SALDO'}
+                            </span>
                             <span className="text-sm font-black text-indigo-600 font-mono">
-                              Rp {Number(srv.price || 0).toLocaleString('id-ID')}
+                              {srv.is_free_tier === 1 ? 'Free Tier' : `Rp ${Number(srv.price || 0).toLocaleString('id-ID')}`}
                             </span>
                           </div>
 
@@ -528,7 +532,9 @@ export default function HistoryServersPage() {
 
               <div className="flex justify-between items-center">
                 <span className="text-slate-400 uppercase">STATUS BAYAR:</span>
-                <span className="text-emerald-700 font-extrabold uppercase bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100">LUNAS SUKSES</span>
+                <span className="text-emerald-700 font-extrabold uppercase bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100">
+                  {receiptSrv.is_free_tier === 1 ? 'SUKSES REDEEM' : 'LUNAS SUKSES'}
+                </span>
               </div>
 
               <div className="border-t border-dashed border-slate-200 pt-3 flex flex-col gap-1.5">
@@ -565,7 +571,9 @@ export default function HistoryServersPage() {
               <div className="border-t border-dashed border-slate-200 pt-3 space-y-1">
                 <div className="flex justify-between text-[10px]">
                   <span className="text-slate-500 font-bold uppercase">HARGA POKOK:</span>
-                  <span className="text-slate-900 font-bold">Rp {Number(receiptSrv.price || 0).toLocaleString('id-ID')}</span>
+                  <span className="text-slate-900 font-bold">
+                    {receiptSrv.is_free_tier === 1 ? 'Free Tier (Redeem Koin)' : `Rp ${Number(receiptSrv.price || 0).toLocaleString('id-ID')}`}
+                  </span>
                 </div>
                 <div className="flex justify-between text-[10px]">
                   <span className="text-slate-500 font-bold uppercase">ADMIN LAYANAN:</span>
@@ -573,7 +581,9 @@ export default function HistoryServersPage() {
                 </div>
                 <div className="flex justify-between border-t border-slate-100 pt-2 text-[11px]">
                   <span className="text-slate-800 font-black uppercase">TOTAL TRANSAKSI:</span>
-                  <span className="text-indigo-600 font-black">Rp {Number(receiptSrv.price || 0).toLocaleString('id-ID')}</span>
+                  <span className="text-indigo-600 font-black">
+                    {receiptSrv.is_free_tier === 1 ? '0 Rupiah' : `Rp ${Number(receiptSrv.price || 0).toLocaleString('id-ID')}`}
+                  </span>
                 </div>
               </div>
             </div>

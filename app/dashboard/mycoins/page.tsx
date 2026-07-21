@@ -35,7 +35,8 @@ import {
   MessageSquare,
   History,
   Receipt,
-  Activity
+  Activity,
+  ExternalLink
 } from 'lucide-react';
 
 const jakarta = Plus_Jakarta_Sans({
@@ -57,6 +58,15 @@ export default function MyCoinsPage() {
   const [isLoadingInvites, setIsLoadingInvites] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  // States for Buying Free Tier Servers with Coins
+  const [selectedFreePackage, setSelectedFreePackage] = useState<any | null>(null);
+  const [serverName, setServerName] = useState('');
+  const [serverPassword, setServerPassword] = useState('');
+  const [nodeVersion, setNodeVersion] = useState('24');
+  const [isBuying, setIsBuying] = useState(false);
+  const [purchaseSuccessData, setPurchaseSuccessData] = useState<any | null>(null);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const loadData = async (userId: number, silent = false) => {
     if (!silent) setIsLoadingInvites(true);
@@ -343,6 +353,88 @@ export default function MyCoinsPage() {
           </div>
         </div>
 
+        {/* Toko Server Free Tier */}
+        <div className="bg-white rounded-3xl p-6 shadow-[0_20px_50px_rgba(0,0,0,0.05)] hover:shadow-[0_25px_60px_rgba(0,0,0,0.1)] transition-all duration-300">
+          <div className="flex items-center gap-2 mb-4">
+            <Sparkles className="w-4.5 h-4.5 text-yellow-500 shrink-0" />
+            <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">Toko Server Free Tier</h3>
+          </div>
+          <p className="text-[10px] text-slate-500 font-medium leading-relaxed mb-4">
+            Belanjakan koin hasil rujukan Anda di sini untuk membuka server Pterodactyl berkualitas premium secara gratis! Instance Free Tier aktif selama <strong className="text-indigo-600 font-extrabold">28 hari</strong> dan memiliki garansi klaim hingga <strong className="text-indigo-600 font-extrabold">3 kali (aktif 15 hari)</strong>.
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {[
+              { id: 'bot-starter', name: 'Bot Node.js Starter', coins: 100, ram: '500 MB', cpu: '40%', disk: '5 GB', type: 'Bot Hosting' },
+              { id: 'bot-pro', name: 'Bot Node.js Premium', coins: 180, ram: '1 GB', cpu: '80%', disk: '10 GB', type: 'Bot Hosting' },
+              { id: 'samp-lite', name: 'SAMP Linux Lite', coins: 120, ram: '512 MB', cpu: '50%', disk: '8 GB', type: 'SAMP Server' },
+              { id: 'samp-ultimate', name: 'SAMP Linux Ultimate', coins: 220, ram: '1.5 GB', cpu: '100%', disk: '15 GB', type: 'SAMP Server' },
+              { id: 'samp-windows', name: 'SAMP Windows Edition', coins: 250, ram: '2 GB', cpu: '120%', disk: '20 GB', type: 'SAMP Server' },
+            ].map((pkg) => {
+              const userCoins = user.coins ?? 0;
+              const canAfford = userCoins >= pkg.coins;
+              return (
+                <div 
+                  key={pkg.id} 
+                  className="p-4 rounded-2xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 hover:border-slate-200 transition-all flex flex-col justify-between gap-3"
+                >
+                  <div>
+                    <div className="flex items-start justify-between">
+                      <span className="px-1.5 py-0.5 bg-indigo-50 text-indigo-700 font-extrabold text-[7.5px] rounded uppercase tracking-wider">
+                        {pkg.type}
+                      </span>
+                      <div className="flex items-center gap-1 text-yellow-600 font-black text-[11px]">
+                        <Coins className="w-3.5 h-3.5 text-yellow-500" />
+                        <span>{pkg.coins} Coins</span>
+                      </div>
+                    </div>
+
+                    <h4 className="text-xs font-bold text-slate-800 mt-2">{pkg.name}</h4>
+
+                    <div className="grid grid-cols-3 gap-1 text-[8.5px] text-slate-500 font-bold mt-2 pt-2 border-t border-slate-100/60">
+                      <div className="flex flex-col">
+                        <span>RAM</span>
+                        <span className="text-slate-800 text-[9px]">{pkg.ram}</span>
+                      </div>
+                      <div className="flex flex-col">
+                        <span>CPU</span>
+                        <span className="text-slate-800 text-[9px]">{pkg.cpu}</span>
+                      </div>
+                      <div className="flex flex-col">
+                        <span>DISK</span>
+                        <span className="text-slate-800 text-[9px]">{pkg.disk}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      if (user.verification_status !== 'approved' && user.verified !== 1) {
+                        showToast('Akses ditolak: Silakan selesaikan verifikasi akun di halaman Status Account.');
+                        router.push('/dashboard/status');
+                        return;
+                      }
+                      if (!canAfford) {
+                        showToast('Koin Anda tidak mencukupi untuk membeli paket ini.');
+                        return;
+                      }
+                      setSelectedFreePackage(pkg);
+                    }}
+                    disabled={!canAfford}
+                    className={`w-full py-1.5 rounded-xl text-[9px] font-black uppercase transition-all duration-200 ${
+                      canAfford 
+                        ? 'bg-slate-950 text-white hover:bg-slate-900 cursor-pointer shadow-md shadow-slate-950/15' 
+                        : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                    }`}
+                  >
+                    {canAfford ? 'Tukar dengan Coins' : 'Koin Tidak Cukup'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="bg-white rounded-3xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.05)] hover:shadow-[0_25px_60px_rgba(0,0,0,0.1)] transition-all duration-300">
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
             <div className="flex items-center gap-2">
@@ -566,6 +658,255 @@ export default function MyCoinsPage() {
                 <span>Riwayat Sewa Server</span>
               </button>
             </nav>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Form Pembelian Server Free Tier */}
+      {selectedFreePackage && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" id="purchase-coin-modal">
+          <div 
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm animate-fade-in"
+            onClick={() => setSelectedFreePackage(null)}
+          />
+          <div className="relative w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl z-10 border border-slate-100 animate-in fade-in zoom-in duration-200">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+              <div className="flex items-center gap-1.5">
+                <Coins className="w-4.5 h-4.5 text-yellow-500" />
+                <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">Konfirmasi Penukaran</h3>
+              </div>
+              <button 
+                onClick={() => setSelectedFreePackage(null)}
+                className="p-1 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-slate-700 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="bg-indigo-50/50 rounded-2xl p-3 border border-indigo-100/50 mb-4 text-[9.5px] leading-relaxed">
+              <div className="flex justify-between font-bold text-slate-700 mb-1">
+                <span>Paket:</span>
+                <span className="text-indigo-700">{selectedFreePackage.name}</span>
+              </div>
+              <div className="flex justify-between font-bold text-slate-700 mb-1">
+                <span>Harga:</span>
+                <span className="text-yellow-600">{selectedFreePackage.coins} Coins</span>
+              </div>
+              <div className="flex justify-between font-bold text-slate-700">
+                <span>Koin Anda:</span>
+                <span className="text-slate-900">{user.coins ?? 0} Coins</span>
+              </div>
+            </div>
+
+            <form 
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!serverName.trim()) {
+                  showToast('Nama server wajib diisi.');
+                  return;
+                }
+                setIsBuying(true);
+                try {
+                  const res = await fetch('/api/user/purchase-server', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      packageId: selectedFreePackage.id,
+                      serverName: serverName,
+                      serverPassword: serverPassword || undefined,
+                      nodeVersion: nodeVersion,
+                    }),
+                  });
+                  const data = await res.json();
+                  if (res.ok && data.success) {
+                    setPurchaseSuccessData(data.credentials);
+                    setSelectedFreePackage(null);
+                    setServerName('');
+                    setServerPassword('');
+                    showToast('Server Free Tier berhasil dibuat!');
+                    // Refresh profile data
+                    loadData(user.id, true);
+                  } else {
+                    showToast(data.error || 'Gagal memproses penukaran.');
+                  }
+                } catch (err) {
+                  showToast('Terjadi kesalahan jaringan.');
+                } finally {
+                  setIsBuying(false);
+                }
+              }}
+              className="space-y-3.5 text-[10px]"
+            >
+              <div>
+                <label className="block text-[8.5px] font-black text-slate-500 uppercase tracking-wider mb-1">Nama Server / Instansi</label>
+                <input 
+                  type="text" 
+                  value={serverName}
+                  onChange={(e) => setServerName(e.target.value)}
+                  placeholder="Contoh: server-bot-free"
+                  required
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-slate-50 font-medium text-slate-800"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[8.5px] font-black text-slate-500 uppercase tracking-wider mb-1">Password Panel (Opsional)</label>
+                <input 
+                  type="password" 
+                  value={serverPassword}
+                  onChange={(e) => setServerPassword(e.target.value)}
+                  placeholder="Kosongkan untuk generator otomatis"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-slate-50 font-medium text-slate-800"
+                />
+              </div>
+
+              {selectedFreePackage.id.startsWith('bot-') && (
+                <div>
+                  <label className="block text-[8.5px] font-black text-slate-500 uppercase tracking-wider mb-1">Versi Node.js</label>
+                  <select
+                    value={nodeVersion}
+                    onChange={(e) => setNodeVersion(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 bg-slate-50 font-semibold text-slate-800 cursor-pointer"
+                  >
+                    <option value="18">Node.js v18 (Stable LTS)</option>
+                    <option value="20">Node.js v20 (LTS)</option>
+                    <option value="22">Node.js v22 (Active LTS)</option>
+                    <option value="24">Node.js v24 (Latest)</option>
+                    <option value="25">Node.js v25 (Experimental)</option>
+                  </select>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={isBuying}
+                className="w-full py-2 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-extrabold text-[10px] rounded-xl transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer shadow-md shadow-indigo-600/15"
+              >
+                {isBuying ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>PROSES DEPLOYMENT...</span>
+                  </>
+                ) : (
+                  <span>KONFIRMASI DAN BELI</span>
+                )}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Sukses Pembelian Server Free Tier */}
+      {purchaseSuccessData && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" id="purchase-success-coin-modal">
+          <div 
+            className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm animate-fade-in"
+            onClick={() => setPurchaseSuccessData(null)}
+          />
+          <div className="relative w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl z-10 border border-slate-100 animate-in fade-in zoom-in duration-200">
+            <div className="flex flex-col items-center text-center pb-3 mb-4 border-b border-slate-100">
+              <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2 animate-bounce">
+                <Check className="w-5 h-5 font-black" />
+              </div>
+              <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">Server Free Tier Aktif!</h3>
+              <p className="text-[9px] text-slate-500 font-semibold mt-0.5">Kredensial lengkap dikirimkan ke email {user.email}</p>
+            </div>
+
+            <div className="space-y-2 text-[9.5px]">
+              <div className="flex justify-between py-1 border-b border-slate-50">
+                <span className="text-slate-400 font-semibold">Nama Server:</span>
+                <strong className="text-slate-900 font-bold">{purchaseSuccessData.serverName}</strong>
+              </div>
+              <div className="flex justify-between py-1 border-b border-slate-50">
+                <span className="text-slate-400 font-semibold">Paket:</span>
+                <strong className="text-indigo-600 font-extrabold">{purchaseSuccessData.packageName}</strong>
+              </div>
+              <div className="flex justify-between py-1 border-b border-slate-50">
+                <span className="text-slate-400 font-semibold">Resource:</span>
+                <strong className="text-slate-900 font-bold">{purchaseSuccessData.ram} / {purchaseSuccessData.cpu} / {purchaseSuccessData.disk}</strong>
+              </div>
+              <div className="flex justify-between py-1 border-b border-slate-50">
+                <span className="text-slate-400 font-semibold">Masa Aktif:</span>
+                <strong className="text-slate-900 font-bold">28 Hari (Aktif)</strong>
+              </div>
+              <div className="flex justify-between py-1 border-b border-slate-50">
+                <span className="text-slate-400 font-semibold">Garansi:</span>
+                <strong className="text-slate-900 font-bold">15 Hari (Maks 3x Klaim)</strong>
+              </div>
+
+              <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-1.5 mt-2.5">
+                <span className="text-[8px] font-black text-slate-400 uppercase tracking-wider block mb-1">Kredensial Pterodactyl</span>
+                
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 font-medium">Panel URL:</span>
+                  <div className="flex items-center gap-1">
+                    <span className="font-mono font-bold text-indigo-600 truncate max-w-[130px]">{purchaseSuccessData.panelUrl}</span>
+                    <button 
+                      onClick={() => {
+                        navigator.clipboard.writeText(purchaseSuccessData.panelUrl);
+                        setCopiedField('url');
+                        setTimeout(() => setCopiedField(null), 2000);
+                      }}
+                      className="p-0.5 hover:bg-slate-200 rounded text-slate-400 hover:text-slate-600"
+                    >
+                      {copiedField === 'url' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 font-medium">Username:</span>
+                  <div className="flex items-center gap-1">
+                    <span className="font-mono font-bold text-slate-800">{purchaseSuccessData.panelUsername}</span>
+                    <button 
+                      onClick={() => {
+                        navigator.clipboard.writeText(purchaseSuccessData.panelUsername);
+                        setCopiedField('user');
+                        setTimeout(() => setCopiedField(null), 2000);
+                      }}
+                      className="p-0.5 hover:bg-slate-200 rounded text-slate-400 hover:text-slate-600"
+                    >
+                      {copiedField === 'user' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 font-medium">Password:</span>
+                  <div className="flex items-center gap-1">
+                    <span className="font-mono font-bold text-slate-800">{purchaseSuccessData.panelPassword}</span>
+                    <button 
+                      onClick={() => {
+                        navigator.clipboard.writeText(purchaseSuccessData.panelPassword);
+                        setCopiedField('pass');
+                        setTimeout(() => setCopiedField(null), 2000);
+                      }}
+                      className="p-0.5 hover:bg-slate-200 rounded text-slate-400 hover:text-slate-600"
+                    >
+                      {copiedField === 'pass' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 mt-4">
+              <a 
+                href={purchaseSuccessData.panelUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex-1 py-1.5 bg-slate-950 text-white font-black text-[9px] uppercase tracking-wider rounded-xl text-center shadow hover:bg-slate-900 flex items-center justify-center gap-1 cursor-pointer"
+              >
+                <span>Buka Panel</span>
+                <ExternalLink className="w-2.5 h-2.5" />
+              </a>
+              <button 
+                onClick={() => setPurchaseSuccessData(null)}
+                className="flex-1 py-1.5 bg-slate-100 text-slate-700 font-black text-[9px] uppercase tracking-wider rounded-xl text-center hover:bg-slate-200 cursor-pointer"
+              >
+                Selesai
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -807,6 +807,11 @@ export default function DashboardPage() {
                       <h4 className="text-[11.5px] font-bold text-slate-900 flex items-center gap-1.5">
                         <Server className="w-3.5 h-3.5 text-indigo-600 animate-pulse" />
                         <span>{srv.server_name}</span>
+                        {srv.is_free_tier === 1 && (
+                          <span className="px-1.5 py-0.2 bg-blue-50 text-blue-700 border border-blue-100 text-[6.5px] font-black uppercase rounded scale-90 animate-pulse">
+                            Free Tier
+                          </span>
+                        )}
                       </h4>
                       <p className="text-[9px] text-indigo-600 font-extrabold mt-0.5 uppercase tracking-wide">{srv.package_name}</p>
                     </div>

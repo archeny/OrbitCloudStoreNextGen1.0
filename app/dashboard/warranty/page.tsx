@@ -463,10 +463,12 @@ export default function WarrantyPage() {
               {servers.map((srv) => {
                 const isActive = srv.status === 'active';
                 const createdDate = new Date(srv.created_at);
-                const expiryDate = new Date(srv.warranty_active_until || createdDate.getTime() + (30 * 24 * 60 * 60 * 1000));
+                const isFree = srv.is_free_tier === 1;
+                const defaultDays = isFree ? 15 : 30;
+                const expiryDate = srv.warranty_active_until ? new Date(srv.warranty_active_until) : new Date(createdDate.getTime() + (defaultDays * 24 * 60 * 60 * 1000));
                 const now = new Date();
                 const isWarrantyExpired = now > expiryDate;
-                const remainingClaims = 5 - (srv.warranty_claims || 0);
+                const remainingClaims = (isFree ? 3 : 5) - (srv.warranty_claims || 0);
                 const canClaim = !isWarrantyExpired && remainingClaims > 0 && isActive;
 
                 return (
@@ -478,7 +480,14 @@ export default function WarrantyPage() {
                           <Server className="w-3 h-3" />
                         </div>
                         <div className="flex flex-col">
-                          <strong className="text-[10.5px] font-bold text-slate-950 tracking-tight leading-none">{srv.server_name}</strong>
+                          <strong className="text-[10.5px] font-bold text-slate-950 tracking-tight leading-none flex items-center gap-1">
+                            <span>{srv.server_name}</span>
+                            {srv.is_free_tier === 1 && (
+                              <span className="px-1 py-0.2 bg-blue-50 text-blue-700 border border-blue-100 text-[6.5px] font-black uppercase rounded scale-90">
+                                Free Tier
+                              </span>
+                            )}
+                          </strong>
                           <span className="text-[7.5px] font-bold text-slate-400 uppercase tracking-widest mt-1">{srv.package_name}</span>
                         </div>
                       </div>
@@ -513,7 +522,7 @@ export default function WarrantyPage() {
                       </div>
                       <div className="flex justify-between pl-2 border-l border-slate-200/60">
                         <span>Sisa Klaim:</span>
-                        <span className="text-slate-800">{remainingClaims}x / 5x</span>
+                        <span className="text-slate-800">{remainingClaims}x / {isFree ? '3x' : '5x'}</span>
                       </div>
                       <div className="flex justify-between col-span-2 border-t border-slate-200/60 pt-1 mt-0.5">
                         <span>Aktif Garansi Hingga:</span>
