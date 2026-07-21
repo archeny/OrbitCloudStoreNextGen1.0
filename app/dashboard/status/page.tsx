@@ -4,6 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import { 
   Server, 
   MessageSquare, 
@@ -36,6 +37,12 @@ import {
   CheckCircle,
   Clock
 } from 'lucide-react';
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-jakarta',
+});
 
 export default function StatusAccountPage() {
   const router = useRouter();
@@ -318,17 +325,17 @@ export default function StatusAccountPage() {
 
   if (isLoading || !user) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-4">
-        <div className="flex flex-col items-center gap-2">
-          <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-          <span className="text-xs font-bold text-slate-500 tracking-wider">MEMUAT STATUS...</span>
+      <div className={`${jakarta.className} min-h-screen bg-slate-50 flex flex-col justify-center items-center p-4`}>
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+          <span className="text-[10px] font-semibold text-slate-500 tracking-wide">Memuat status…</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col selection:bg-blue-600 selection:text-white">
+    <div className={`${jakarta.className} min-h-screen bg-slate-50/90 text-slate-900 flex flex-col selection:bg-indigo-100 selection:text-indigo-900`}>
       <header className="sticky top-0 z-50 bg-white border-b border-slate-200/80 shadow-xs">
         <div className="max-w-2xl mx-auto px-4">
           <div className="flex items-center justify-between h-12">
@@ -456,13 +463,13 @@ export default function StatusAccountPage() {
         </div>
 
         {user.verification_status === 'pending' ? (
-          <div className="bg-white border border-blue-200 rounded-xl p-5 shadow-xs flex flex-col gap-4 text-center animate-pulse">
+          <div className="bg-white border border-slate-150 rounded-2xl p-6 shadow-xl shadow-slate-200/60 flex flex-col gap-5 text-center transition-all duration-300 hover:shadow-2xl">
             <div className="w-12 h-12 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 mx-auto">
               <Loader2 className="w-6 h-6 animate-spin" />
             </div>
-            <div className="space-y-1 max-w-md mx-auto">
-              <h2 className="text-xs font-extrabold text-blue-800 uppercase tracking-wider">Audit & Verifikasi Akun Berjalan</h2>
-              <p className="text-[9px] text-slate-500 leading-relaxed font-semibold">
+            <div className="space-y-1.5 max-w-md mx-auto">
+              <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wide">Audit & Verifikasi Akun Berjalan</h2>
+              <p className="text-[9.5px] text-slate-500 leading-relaxed font-medium">
                 Sistem Audit AI Haiku sedang melakukan analisis kepatuhan dan validasi keaslian data profil Anda secara berkala.
               </p>
             </div>
@@ -474,161 +481,179 @@ export default function StatusAccountPage() {
               />
             </div>
 
-            <div className="flex justify-between items-center max-w-xs mx-auto w-full text-[8px] font-extrabold text-slate-500 uppercase tracking-wider mt-1">
+            <div className="flex justify-between items-center max-w-xs mx-auto w-full text-[8.5px] font-bold text-slate-500 uppercase tracking-wide mt-1">
               <span>{progressPercent}% SELESAI</span>
               <span>{Math.floor(countdown / 60)}M {countdown % 60}S TERSISA</span>
             </div>
 
             {/* Beautiful, multi-stage audit progress box */}
-            <div className="max-w-md mx-auto w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-left space-y-2.5">
-              <div className="flex items-center gap-2 border-b border-slate-200/60 pb-1.5">
-                <ShieldCheck className="w-4 h-4 text-blue-600" />
-                <span className="text-[9px] font-extrabold text-slate-800 uppercase tracking-wider">PROSES AUDIT AKUN MULTI-STAGE</span>
+            <div className="max-w-md mx-auto w-full bg-slate-50/50 border border-slate-150 rounded-2xl p-4 text-left space-y-3.5">
+              <div className="flex items-center gap-2 border-b border-slate-200/60 pb-2">
+                <img 
+                  src="https://files.catbox.moe/i4quo7.jpg" 
+                  className="w-4 h-4 rounded-md object-cover shrink-0" 
+                  alt="Verify"
+                  referrerPolicy="no-referrer"
+                />
+                <span className="text-[9.5px] font-bold text-slate-900 uppercase tracking-wide">PROSES AUDIT AKUN MULTI-STAGE</span>
               </div>
-              <div className="space-y-2">
-                <div className={`flex gap-2.5 items-start ${progressPercent < 33 ? 'opacity-100' : 'opacity-55'}`}>
-                  <div className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[7px] font-black shrink-0 ${progressPercent < 33 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-600'}`}>1</div>
+              <div className="space-y-3">
+                <div className={`flex gap-3 items-start ${progressPercent < 33 ? 'opacity-100' : 'opacity-55'}`}>
+                  <div className={`w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold shrink-0 ${progressPercent < 33 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-600'}`}>1</div>
                   <div className="flex flex-col">
-                    <span className="text-[9px] font-extrabold text-slate-800">TAHAP 1: Verifikasi Integritas Data & Identifikasi NIK</span>
-                    <span className="text-[8px] text-slate-500 font-semibold leading-relaxed mt-0.5">Sistem memvalidasi format struktur NIK (16-digit) dan memeriksa kecocokan wilayah administratif Indonesia secara menyeluruh.</span>
+                    <span className="text-[9.5px] font-bold text-slate-900">TAHAP 1: Verifikasi Integritas Data & Identifikasi NIK</span>
+                    <span className="text-[8.5px] text-slate-500 font-medium leading-relaxed mt-0.5">Sistem memvalidasi format struktur NIK (16-digit) dan memeriksa kecocokan wilayah administratif Indonesia secara menyeluruh.</span>
                   </div>
                 </div>
 
-                <div className={`flex gap-2.5 items-start ${progressPercent >= 33 && progressPercent < 67 ? 'opacity-100' : 'opacity-55'}`}>
-                  <div className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[7px] font-black shrink-0 ${progressPercent >= 33 && progressPercent < 67 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-600'}`}>2</div>
+                <div className={`flex gap-3 items-start ${progressPercent >= 33 && progressPercent < 67 ? 'opacity-100' : 'opacity-55'}`}>
+                  <div className={`w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold shrink-0 ${progressPercent >= 33 && progressPercent < 67 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-600'}`}>2</div>
                   <div className="flex flex-col">
-                    <span className="text-[9px] font-extrabold text-slate-800">TAHAP 2: Analisis Lokasi & Kecocokan Wilayah Administratif</span>
-                    <span className="text-[8px] text-slate-500 font-semibold leading-relaxed mt-0.5">Sistem mencocokkan silang keselarasan nama lengkap, wilayah provinsi, kota domisili, dan nomor WhatsApp aktif.</span>
+                    <span className="text-[9.5px] font-bold text-slate-900">TAHAP 2: Analisis Lokasi & Kecocokan Wilayah Administratif</span>
+                    <span className="text-[8.5px] text-slate-500 font-medium leading-relaxed mt-0.5">Sistem mencocokkan silang keselarasan nama lengkap, wilayah provinsi, kota domisili, dan nomor WhatsApp aktif.</span>
                   </div>
                 </div>
 
-                <div className={`flex gap-2.5 items-start ${progressPercent >= 67 ? 'opacity-100' : 'opacity-55'}`}>
-                  <div className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[7px] font-black shrink-0 ${progressPercent >= 67 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-600'}`}>3</div>
+                <div className={`flex gap-3 items-start ${progressPercent >= 67 ? 'opacity-100' : 'opacity-55'}`}>
+                  <div className={`w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold shrink-0 ${progressPercent >= 67 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-600'}`}>3</div>
                   <div className="flex flex-col">
-                    <span className="text-[9px] font-extrabold text-slate-800">TAHAP 3: Audit Pola Penggunaan & Validasi Akhir Sistem AI</span>
-                    <span className="text-[8px] text-slate-500 font-semibold leading-relaxed mt-0.5">Sistem Audit AI Haiku memverifikasi keaslian deskripsi tujuan penggunaan server guna meminimalkan risiko penyalahgunaan sistem cloud.</span>
+                    <span className="text-[9.5px] font-bold text-slate-900">TAHAP 3: Audit Pola Penggunaan & Validasi Akhir Sistem AI</span>
+                    <span className="text-[8.5px] text-slate-500 font-medium leading-relaxed mt-0.5">Sistem Audit AI Haiku memverifikasi keaslian deskripsi tujuan penggunaan server guna meminimalkan risiko penyalahgunaan sistem cloud.</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="p-3 bg-blue-50/50 border border-blue-100 rounded-lg max-w-md mx-auto text-left flex flex-col gap-1 text-[9px] font-semibold text-slate-600 leading-normal">
-              <span className="font-extrabold text-blue-800 uppercase tracking-wider">Langkah Selanjutnya:</span>
+            <div className="p-3 bg-blue-50/40 border border-blue-100 rounded-xl max-w-md mx-auto text-left flex flex-col gap-1 text-[9px] font-medium text-slate-600 leading-normal">
+              <span className="font-bold text-blue-800 uppercase tracking-wide">Langkah Selanjutnya:</span>
               <span>1. Halaman ini akan memuat ulang otomatis ketika analisis selesai.</span>
               <span>2. Hasil keputusan audit (Diterima/Ditolak) akan dikirim ke email aktif dan notifikasi Anda.</span>
               <span>3. Keputusan audit AI bersifat final dan terenkripsi aman.</span>
             </div>
           </div>
         ) : user.verified ? (
-          <div className="bg-white border border-emerald-200 rounded-xl p-5 shadow-xs flex flex-col gap-4" id="verification-section">
-            <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
-                <ShieldCheck className="w-5 h-5" />
+          <div className="bg-white border border-slate-150 rounded-2xl p-6 shadow-xl shadow-slate-200/60 flex flex-col gap-5 transition-all duration-300 hover:shadow-2xl" id="verification-section">
+            <div className="flex items-center gap-3.5 pb-4 border-b border-slate-100">
+              <div className="w-10 h-10 rounded-xl overflow-hidden border border-slate-200 shrink-0 shadow-sm">
+                <img 
+                  src="https://files.catbox.moe/i4quo7.jpg" 
+                  className="w-10 h-10 object-cover" 
+                  alt="Verified Logo"
+                  referrerPolicy="no-referrer"
+                />
               </div>
               <div className="flex flex-col gap-0.5 min-w-0">
-                <h4 className="text-[11px] font-extrabold text-emerald-800 uppercase tracking-wider flex items-center gap-1.5">
-                  Akun Terverifikasi (Sistem Audit AI Haiku)
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-tight flex items-center gap-1.5">
+                  Akun Terverifikasi
                 </h4>
-                <p className="text-[9px] text-slate-500 leading-relaxed font-semibold">
-                  Semua data identitas Anda telah divalidasi secara real-time dan dinyatakan valid 100% oleh sistem analisis AI kami.
+                <p className="text-[9.5px] text-slate-500 leading-relaxed font-medium">
+                  Identitas Anda divalidasi 100% oleh sistem analisis AI.
                 </p>
               </div>
             </div>
 
-            <div className="border-t border-slate-100 pt-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3.5">
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider">Nama Lengkap Sesuai KTP</span>
-                  <span className="text-[10px] font-extrabold text-slate-900">{user.fullname}</span>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+                <div className="flex flex-col gap-1">
+                  <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Nama Lengkap Sesuai KTP</span>
+                  <span className="text-[10px] font-bold text-slate-900">{user.fullname}</span>
                 </div>
 
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider">Provinsi & Kota Domisili</span>
-                  <span className="text-[10px] font-extrabold text-slate-900">{user.province || 'DKI Jakarta'}, {user.city}</span>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Provinsi & Kota Domisili</span>
+                  <span className="text-[10px] font-bold text-slate-900">{user.province || 'DKI Jakarta'}, {user.city}</span>
                 </div>
 
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider">Nomor HP / WhatsApp</span>
-                  <span className="text-[10px] font-extrabold text-slate-900">{user.phone}</span>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Nomor HP / WhatsApp</span>
+                  <span className="text-[10px] font-bold text-slate-900">{user.phone}</span>
                 </div>
 
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider">Pekerjaan</span>
-                  <span className="text-[10px] font-extrabold text-slate-900">{user.occupation || 'Profesional'}</span>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Pekerjaan</span>
+                  <span className="text-[10px] font-bold text-slate-900">{user.occupation || 'Profesional'}</span>
                 </div>
 
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider">Email Terverifikasi</span>
-                  <span className="text-[10px] font-extrabold text-slate-900">{user.email}</span>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Email Terverifikasi</span>
+                  <span className="text-[10px] font-bold text-slate-900">{user.email}</span>
                 </div>
               </div>
 
-              <div className="flex flex-col gap-0.5 mt-3.5 pt-3 border-t border-slate-50">
-                <span className="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider">Tujuan Penggunaan Orbit Cloud</span>
-                <span className="text-[10px] font-extrabold text-slate-800 italic">&quot;{user.purpose || 'Deployment and Server hosting.'}&quot;</span>
+              <div className="flex flex-col gap-1 mt-1 pt-4 border-t border-slate-100">
+                <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Tujuan Penggunaan Orbit Cloud</span>
+                <span className="text-[10px] font-medium text-slate-700 italic">&quot;{user.purpose || 'Deployment and Server hosting.'}&quot;</span>
               </div>
-
-
             </div>
           </div>
         ) : (
-          <div className="bg-white border border-red-200 rounded-xl p-4 shadow-xs flex flex-col gap-3 scroll-mt-6" id="verification-section">
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-red-50 border border-red-100 flex items-center justify-center text-red-600 shrink-0">
-                <ShieldAlert className="w-4 h-4" />
+          <div className="bg-white border border-slate-150 rounded-2xl p-6 shadow-xl shadow-slate-200/60 flex flex-col gap-5 scroll-mt-6 hover:shadow-2xl transition-all duration-300" id="verification-section">
+            <div className="flex items-center gap-3.5 pb-4 border-b border-slate-100">
+              <div className="w-10 h-10 rounded-xl overflow-hidden border border-slate-200 shrink-0 shadow-sm">
+                <img 
+                  src="https://files.catbox.moe/i4quo7.jpg" 
+                  className="w-10 h-10 object-cover" 
+                  alt="Verification Required"
+                  referrerPolicy="no-referrer"
+                />
               </div>
               <div className="flex flex-col gap-0.5 min-w-0">
-                <h4 className="text-[10px] font-extrabold text-red-700 uppercase tracking-wider flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-tight flex items-center gap-1.5">
                   {user.verification_status === 'rejected' ? 'Verifikasi Akun Ditolak' : 'Verifikasi Akun Diperlukan'}
                 </h4>
-                <p className="text-[9px] text-slate-500 leading-relaxed font-semibold">
-                  Silakan isi data profile dan verifikasi akun Anda di bawah ini agar semua fitur top-up dan sewa server aktif sepenuhnya.
+                <p className="text-[9.5px] text-slate-500 leading-relaxed font-medium">
+                  Harap selesaikan verifikasi profil untuk mengaktifkan seluruh fitur sewa server.
                 </p>
               </div>
             </div>
 
-            <div className="border-t border-slate-100 pt-3">
+            <div className="pt-2">
               {verificationError && (
-                <div className="mb-3 px-3 py-2 rounded-lg bg-red-50 border border-red-100 text-[9px] font-semibold text-red-600 flex items-center gap-1.5">
+                <div className="mb-4 px-3 py-2.5 rounded-xl bg-red-50 border border-red-100 text-[9.5px] font-semibold text-red-600 flex items-center gap-2">
                   <span className="w-1.5 h-1.5 bg-red-600 rounded-full shrink-0 animate-ping" />
                   <span>{verificationError}</span>
                 </div>
               )}
               {verificationSuccess && (
-                <div className="mb-3 px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-100 text-[9px] font-semibold text-emerald-700 flex items-center gap-1.5">
+                <div className="mb-4 px-3 py-2.5 rounded-xl bg-emerald-50 border border-emerald-100 text-[9.5px] font-semibold text-emerald-700 flex items-center gap-2">
                   <span className="w-1.5 h-1.5 bg-emerald-600 rounded-full shrink-0 animate-pulse" />
                   <span>{verificationSuccess}</span>
                 </div>
               )}
 
               {user.verification_status === 'rejected' && (
-                <div className="mb-4 p-3 bg-red-50/50 border border-red-150 rounded-lg flex flex-col gap-1.5 text-[9px] font-semibold leading-relaxed">
-                  <span className="font-extrabold text-red-700 uppercase tracking-wider">Catatan Penolakan:</span>
+                <div className="mb-4 p-4 bg-red-50/55 border border-red-100 rounded-xl flex flex-col gap-1.5 text-[9.5px] font-medium leading-relaxed">
+                  <span className="font-bold text-red-700 uppercase tracking-wide">Catatan Penolakan:</span>
                   <p className="text-slate-700">Data profil Anda ditolak karena belum memenuhi kriteria standar kepatuhan sistem audit verifikasi keamanan berkala kami. Silakan isi kembali formulir di bawah ini dengan lengkap dan benar.</p>
                 </div>
               )}
 
               {verificationStep === 'form' ? (
-                <form onSubmit={handleSendVerifyCode} className="space-y-3.5">
-                  <div className="p-2.5 bg-blue-50 border border-blue-100 rounded-lg text-[9px] font-semibold text-blue-700 flex flex-col gap-1">
-                    <span className="font-bold flex items-center gap-1">
-                      <ShieldCheck className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                <form onSubmit={handleSendVerifyCode} className="space-y-4">
+                  <div className="p-3 bg-blue-50/50 border border-blue-100/60 rounded-xl text-[9.5px] font-medium text-slate-700 flex flex-col gap-1.5">
+                    <span className="font-bold text-slate-900 flex items-center gap-1.5">
+                      <img 
+                        src="https://files.catbox.moe/i4quo7.jpg" 
+                        className="w-4 h-4 rounded-md object-cover shrink-0" 
+                        alt="Verify"
+                        referrerPolicy="no-referrer"
+                      />
                       <span>Sistem Verifikasi AI Aktif</span>
                     </span>
-                    <span>Sistem Verifikasi AI melakukan pemeriksaan validitas data profile Anda secara real-time demi meminimalkan penyalahgunaan cloud. Harap isi data Anda dengan benar.</span>
+                    <span className="leading-relaxed">Sistem Verifikasi AI melakukan pemeriksaan validitas data profil Anda secara real-time demi meminimalkan risiko penyalahgunaan cloud. Harap isi data Anda dengan benar.</span>
                   </div>
 
                   <div className="grid grid-cols-1 gap-3">
                     <div className="flex flex-col gap-1">
-                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Nama Lengkap (Sesuai KTP)</label>
+                      <label className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Nama Lengkap (Sesuai KTP)</label>
                       <div className="relative">
-                        <User className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                        <User className="absolute left-3 top-2.5 w-3.5 h-3.5 text-slate-400" />
                         <input
                           type="text"
                           value={verifyFullname}
                           onChange={(e) => setVerifyFullname(e.target.value)}
                           placeholder="Nama lengkap sesuai kartu identitas"
-                          className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
+                          className="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200/80 focus:bg-white focus:border-indigo-500 text-[10px] font-semibold rounded-xl outline-none transition-all text-slate-900 shadow-sm"
                           required
                         />
                       </div>
@@ -637,45 +662,45 @@ export default function StatusAccountPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="flex flex-col gap-1">
-                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Provinsi</label>
+                      <label className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Provinsi</label>
                       <div className="relative">
-                        <Map className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                        <Map className="absolute left-3 top-2.5 w-3.5 h-3.5 text-slate-400" />
                         <input
                           type="text"
                           value={verifyProvince}
                           onChange={(e) => setVerifyProvince(e.target.value)}
                           placeholder="Provinsi tempat tinggal"
-                          className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
+                          className="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200/80 focus:bg-white focus:border-indigo-500 text-[10px] font-semibold rounded-xl outline-none transition-all text-slate-900 shadow-sm"
                           required
                         />
                       </div>
                     </div>
 
                     <div className="flex flex-col gap-1">
-                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Kota / Kabupaten</label>
+                      <label className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Kota / Kabupaten</label>
                       <div className="relative">
-                        <MapPin className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                        <MapPin className="absolute left-3 top-2.5 w-3.5 h-3.5 text-slate-400" />
                         <input
                           type="text"
                           value={verifyCity}
                           onChange={(e) => setVerifyCity(e.target.value)}
                           placeholder="Kota domisili"
-                          className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
+                          className="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200/80 focus:bg-white focus:border-indigo-500 text-[10px] font-semibold rounded-xl outline-none transition-all text-slate-900 shadow-sm"
                           required
                         />
                       </div>
                     </div>
 
                     <div className="flex flex-col gap-1">
-                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Nomor HP / WhatsApp</label>
+                      <label className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Nomor HP / WhatsApp</label>
                       <div className="relative">
-                        <Phone className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                        <Phone className="absolute left-3 top-2.5 w-3.5 h-3.5 text-slate-400" />
                         <input
                           type="tel"
                           value={verifyPhone}
                           onChange={(e) => setVerifyPhone(e.target.value)}
                           placeholder="Contoh: 08123456789"
-                          className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
+                          className="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200/80 focus:bg-white focus:border-indigo-500 text-[10px] font-semibold rounded-xl outline-none transition-all text-slate-900 shadow-sm"
                           required
                         />
                       </div>
@@ -683,15 +708,15 @@ export default function StatusAccountPage() {
                   </div>
 
                   <div className="flex flex-col gap-1">
-                    <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Alamat Lengkap (Sesuai KTP)</label>
+                    <label className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Alamat Lengkap (Sesuai KTP)</label>
                     <div className="relative">
-                      <Home className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                      <Home className="absolute left-3 top-2.5 w-3.5 h-3.5 text-slate-400" />
                       <input
                         type="text"
                         value={verifyAddress}
                         onChange={(e) => setVerifyAddress(e.target.value)}
                         placeholder="Nama jalan, nomor rumah, RT/RW, kecamatan, kelurahan"
-                        className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
+                        className="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200/80 focus:bg-white focus:border-indigo-500 text-[10px] font-semibold rounded-xl outline-none transition-all text-slate-900 shadow-sm"
                         required
                       />
                     </div>
@@ -699,30 +724,30 @@ export default function StatusAccountPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1">
-                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Pekerjaan / Jabatan</label>
+                      <label className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Pekerjaan / Jabatan</label>
                       <div className="relative">
-                        <Briefcase className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                        <Briefcase className="absolute left-3 top-2.5 w-3.5 h-3.5 text-slate-400" />
                         <input
                           type="text"
                           value={verifyOccupation}
                           onChange={(e) => setVerifyOccupation(e.target.value)}
                           placeholder="Contoh: Karyawan Swasta, Mahasiswa, dll"
-                          className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
+                          className="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200/80 focus:bg-white focus:border-indigo-500 text-[10px] font-semibold rounded-xl outline-none transition-all text-slate-900 shadow-sm"
                           required
                         />
                       </div>
                     </div>
 
                     <div className="flex flex-col gap-1">
-                      <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Email Aktif Verifikasi</label>
+                      <label className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Email Aktif Verifikasi</label>
                       <div className="relative">
-                        <Mail className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                        <Mail className="absolute left-3 top-2.5 w-3.5 h-3.5 text-slate-400" />
                         <input
                           type="email"
                           value={verifyEmail}
                           onChange={(e) => setVerifyEmail(e.target.value)}
                           placeholder="Email aktif Anda"
-                          className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
+                          className="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200/80 focus:bg-white focus:border-indigo-500 text-[10px] font-semibold rounded-xl outline-none transition-all text-slate-900 shadow-sm"
                           required
                         />
                       </div>
@@ -730,15 +755,15 @@ export default function StatusAccountPage() {
                   </div>
 
                   <div className="flex flex-col gap-1">
-                    <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider">Alasan Penggunaan Orbit Cloud</label>
+                    <label className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">Alasan Penggunaan Orbit Cloud</label>
                     <div className="relative">
-                      <Cpu className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+                      <Cpu className="absolute left-3 top-2.5 w-3.5 h-3.5 text-slate-400" />
                       <input
                         type="text"
                         value={verifyPurpose}
                         onChange={(e) => setVerifyPurpose(e.target.value)}
                         placeholder="Contoh: Hosting website portfolio, Server VPN pribadi, Deploy bot Node.js"
-                        className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-500 text-[10px] font-extrabold rounded-lg outline-none transition-all text-slate-900"
+                        className="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200/80 focus:bg-white focus:border-indigo-500 text-[10px] font-semibold rounded-xl outline-none transition-all text-slate-900 shadow-sm"
                         required
                       />
                     </div>
@@ -747,7 +772,7 @@ export default function StatusAccountPage() {
                   <button
                     type="submit"
                     disabled={isSendingCode}
-                    className="w-full mt-2 py-2 bg-red-600 hover:bg-red-700 disabled:bg-slate-300 text-white text-[9px] font-extrabold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full mt-2 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white text-[10px] font-bold rounded-xl transition-all shadow-md shadow-indigo-500/10 hover:shadow-indigo-500/20 hover:-translate-y-0.5 flex items-center justify-center gap-2 cursor-pointer"
                   >
                     {isSendingCode ? (
                       <>
@@ -756,16 +781,21 @@ export default function StatusAccountPage() {
                       </>
                     ) : (
                       <>
-                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <img 
+                          src="https://files.catbox.moe/i4quo7.jpg" 
+                          className="w-3.5 h-3.5 rounded-sm object-cover shrink-0" 
+                          alt="Verify"
+                          referrerPolicy="no-referrer"
+                        />
                         <span>VERIFIKASI AKUN SEKARANG</span>
                       </>
                     )}
                   </button>
                 </form>
               ) : (
-                <form onSubmit={handleConfirmVerifyCode} className="space-y-3">
+                <form onSubmit={handleConfirmVerifyCode} className="space-y-4">
                   <div className="flex flex-col gap-1 max-w-xs mx-auto text-center">
-                    <label className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider mb-1">
+                    <label className="text-[8px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                       Masukkan 6 Digit Kode Verifikasi
                     </label>
                     <input
@@ -774,27 +804,27 @@ export default function StatusAccountPage() {
                       value={verifyCode}
                       onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, ''))}
                       placeholder="XXXXXX"
-                      className="w-full text-center py-2 bg-slate-50 border-2 border-slate-200 focus:bg-white focus:border-blue-500 text-sm font-black tracking-[0.5em] pl-[0.5em] rounded-lg outline-none transition-all text-slate-950"
+                      className="w-full text-center py-2 bg-slate-50 border-2 border-slate-200/80 focus:bg-white focus:border-indigo-500 text-sm font-bold tracking-[0.5em] pl-[0.5em] rounded-xl outline-none transition-all text-slate-950 shadow-sm"
                       required
                     />
-                    <p className="text-[8px] text-slate-500 font-semibold leading-relaxed mt-1.5">
-                      Kode dikirim ke <span className="text-slate-900 font-bold">{verifyEmail}</span>. Silakan periksa kotak masuk atau folder spam Anda.
+                    <p className="text-[8.5px] text-slate-500 font-medium leading-relaxed mt-1.5">
+                      Kode dikirim ke <span className="text-slate-950 font-bold">{verifyEmail}</span>. Silakan periksa kotak masuk atau folder spam Anda.
                     </p>
                   </div>
 
                   {simulatedCode && (
-                    <div className="max-w-xs mx-auto bg-amber-50 border border-amber-100 rounded-lg p-2.5 text-center flex flex-col gap-1 mt-1">
-                      <span className="text-[7px] font-extrabold text-amber-700 uppercase tracking-wider">SANDBOX SIMULATION</span>
-                      <span className="text-[10px] font-bold text-slate-700">
+                    <div className="max-w-xs mx-auto bg-amber-50/60 border border-amber-100 rounded-xl p-3 text-center flex flex-col gap-1 mt-1">
+                      <span className="text-[7px] font-bold text-amber-700 uppercase tracking-wider">SANDBOX SIMULATION</span>
+                      <span className="text-[10px] font-semibold text-slate-700">
                         Gunakan kode simulasi berikut untuk verifikasi instan:
                       </span>
-                      <span className="text-sm font-black text-amber-800 tracking-wider">
+                      <span className="text-sm font-bold text-amber-800 tracking-wider">
                         {simulatedCode}
                       </span>
                     </div>
                   )}
 
-                  <div className="flex flex-col sm:flex-row gap-2 max-w-xs mx-auto mt-2">
+                  <div className="flex flex-col sm:flex-row gap-2.5 max-w-xs mx-auto mt-2">
                     <button
                       type="button"
                       onClick={() => {
@@ -803,14 +833,14 @@ export default function StatusAccountPage() {
                         setVerificationSuccess('');
                         setSimulatedCode(null);
                       }}
-                      className="flex-1 py-1.5 bg-slate-100 hover:bg-slate-250 border border-slate-200 text-slate-700 text-[9px] font-extrabold rounded-lg transition-colors cursor-pointer text-center"
+                      className="flex-1 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-200/60 text-slate-700 text-[10px] font-bold rounded-xl transition-colors cursor-pointer text-center"
                     >
                       KEMBALI
                     </button>
                     <button
                       type="submit"
                       disabled={isConfirming || verifyCode.length !== 6}
-                      className="flex-1 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white text-[9px] font-extrabold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-1 cursor-pointer"
+                      className="flex-1 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white text-[10px] font-bold rounded-xl transition-all shadow-md shadow-indigo-500/10 flex items-center justify-center gap-1 cursor-pointer"
                     >
                       {isConfirming ? (
                         <>
