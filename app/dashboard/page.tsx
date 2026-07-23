@@ -1096,6 +1096,23 @@ export default function DashboardPage() {
 
               <button
                 onClick={() => {
+                  router.push('/dashboard/ecosystem');
+                  setIsSidebarOpen(false);
+                }}
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors group cursor-pointer text-left"
+                id="menu-item-ecosystem"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Globe className="w-4 h-4 text-sky-400" />
+                  <span>Ekosistem OrbitCloud</span>
+                </div>
+                <span className="px-1.5 py-0.5 bg-sky-400/10 text-sky-400 text-[7px] font-extrabold rounded-full uppercase tracking-wider">
+                  NET
+                </span>
+              </button>
+
+              <button
+                onClick={() => {
                   router.push('/dashboard/topup');
                   setIsSidebarOpen(false);
                 }}
