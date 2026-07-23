@@ -146,6 +146,7 @@ Aturan kriteria:
 
   return {
     ...user,
-    session_token: sessionToken
+    session_token: sessionToken,
+    _encryptedPayload: encryptedPayload
   };
 }

@@ -24,8 +24,7 @@ export async function GET(req: NextRequest) {
     const errorMsg = oauthError === 'access_denied' ? 'Akses ditolak oleh pengguna.' : 'Otentikasi Google dibatalkan atau gagal.';
     await logSecurityEvent(null, 'GOOGLE_AUTH_FAILED', ip, ua, 'warning', errorMsg);
     
-    return new Response(
-      `<!DOCTYPE html>
+    const cancelHtml = `<!DOCTYPE html>
       <html>
         <head><title>Otentikasi Gagal</title></head>
         <body style="font-family: system-ui, sans-serif; background: #f8fafc; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; color: #0f172a;">
@@ -41,9 +40,12 @@ export async function GET(req: NextRequest) {
             </script>
           </div>
         </body>
-      </html>`,
-      { headers: { 'Content-Type': 'text/html' } }
-    );
+      </html>`;
+
+    return new NextResponse(cancelHtml, {
+      status: 400,
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    });
   }
 
   try {
@@ -107,12 +109,12 @@ export async function GET(req: NextRequest) {
       };
     }
 
-    const sessionUser = await createSession(dbUser, req);
+    const sessionResult = await createSession(dbUser, req);
+    const { _encryptedPayload, ...sessionUser } = sessionResult;
 
     const userJson = JSON.stringify(sessionUser);
 
-    return new Response(
-      `<!DOCTYPE html>
+    const htmlContent = `<!DOCTYPE html>
       <html>
         <head><title>Otentikasi Berhasil</title></head>
         <body style="font-family: system-ui, sans-serif; background: #f8fafc; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; color: #0f172a;">
@@ -130,15 +132,31 @@ export async function GET(req: NextRequest) {
             </script>
           </div>
         </body>
-      </html>`,
-      { headers: { 'Content-Type': 'text/html' } }
-    );
+      </html>`;
+
+    const response = new NextResponse(htmlContent, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+      },
+    });
+
+    if (_encryptedPayload) {
+      response.cookies.set('session_user', _encryptedPayload, {
+        path: '/',
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 60 * 60 * 24 * 7,
+      });
+    }
+
+    return response;
   } catch (err: any) {
     const errorMsg = err.message || 'Terjadi kesalahan saat memproses login Google.';
     await logSecurityEvent(null, 'GOOGLE_AUTH_ERROR', ip, ua, 'danger', errorMsg);
 
-    return new Response(
-      `<!DOCTYPE html>
+    const errorHtml = `<!DOCTYPE html>
       <html>
         <head><title>Otentikasi Gagal</title></head>
         <body style="font-family: system-ui, sans-serif; background: #f8fafc; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; color: #0f172a;">
@@ -154,8 +172,11 @@ export async function GET(req: NextRequest) {
             </script>
           </div>
         </body>
-      </html>`,
-      { headers: { 'Content-Type': 'text/html' } }
-    );
+      </html>`;
+
+    return new NextResponse(errorHtml, {
+      status: 400,
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    });
   }
 }

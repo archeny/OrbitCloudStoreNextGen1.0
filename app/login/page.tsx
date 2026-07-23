@@ -89,8 +89,8 @@ export default function LoginPage() {
           }
           setSuccess(true);
           setTimeout(() => {
-            router.push('/dashboard');
-          }, 500);
+            window.location.href = '/dashboard';
+          }, 300);
         } else if (event.data?.type === 'GOOGLE_AUTH_ERROR') {
           window.removeEventListener('message', handleMessage);
           setIsGoogleLoading(false);
