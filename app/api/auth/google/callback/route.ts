@@ -123,11 +123,18 @@ export async function GET(req: NextRequest) {
             <p style="color: #64748b; font-size: 12px; margin: 0;">Mengalihkan ke dasbor...</p>
             <script>
               const userData = ${userJson};
+              try {
+                if (userData && userData.id) {
+                  localStorage.setItem('session_user', JSON.stringify(userData));
+                }
+              } catch (e) {}
               if (window.opener) {
-                window.opener.postMessage({ type: 'GOOGLE_AUTH_SUCCESS', user: userData }, '*');
+                try {
+                  window.opener.postMessage({ type: 'GOOGLE_AUTH_SUCCESS', user: userData }, '*');
+                } catch (e) {}
                 setTimeout(() => window.close(), 600);
               } else {
-                setTimeout(() => window.location.href = '/dashboard', 800);
+                setTimeout(() => window.location.href = '/dashboard', 600);
               }
             </script>
           </div>
@@ -147,7 +154,7 @@ export async function GET(req: NextRequest) {
         path: '/',
         httpOnly: true,
         secure: isHttps,
-        sameSite: 'lax',
+        sameSite: isHttps ? 'none' : 'lax',
         maxAge: 60 * 60 * 24 * 7,
       });
     }

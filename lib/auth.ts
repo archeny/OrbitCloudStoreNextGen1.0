@@ -1,29 +1,60 @@
 /* by Stenly */
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { NextRequest } from 'next/server';
 import { pool } from './db';
 import { decryptCookie } from './cookie-crypto';
 import { initDb } from './db-init';
 
-export async function getAuthenticatedUser() {
+export async function getAuthenticatedUser(req?: NextRequest) {
   try {
     await initDb();
-    const cookieStore = await cookies();
-    const sessionCookie = cookieStore.get('session_user')?.value;
-    if (!sessionCookie) {
+    let sessionToken: string | null = null;
+    let expectedUserId: number | null = null;
+
+    try {
+      const cookieStore = await cookies();
+      const sessionCookie = cookieStore.get('session_user')?.value;
+      if (sessionCookie) {
+        const decrypted = decryptCookie(sessionCookie);
+        if (decrypted) {
+          const parsed = JSON.parse(decrypted);
+          if (parsed.session_token) {
+            sessionToken = parsed.session_token;
+            if (parsed.id) expectedUserId = Number(parsed.id);
+          }
+        }
+      }
+    } catch (e) {}
+
+    if (!sessionToken) {
+      try {
+        const reqHeaders = await headers();
+        const headerToken = reqHeaders.get('x-session-token') || reqHeaders.get('authorization');
+        if (headerToken) {
+          sessionToken = headerToken.replace(/^Bearer\s+/i, '').trim();
+        }
+      } catch (e) {}
+    }
+
+    if (!sessionToken && req) {
+      const headerToken = req.headers.get('x-session-token') || req.headers.get('authorization');
+      if (headerToken) {
+        sessionToken = headerToken.replace(/^Bearer\s+/i, '').trim();
+      }
+    }
+
+    if (!sessionToken) {
       return null;
     }
-    const decrypted = decryptCookie(sessionCookie);
-    if (!decrypted) {
-      return null;
+
+    let query = 'SELECT s.is_active, s.created_at, s.last_active, u.id, u.username, u.email, u.fullname, u.role FROM user_sessions s JOIN users u ON s.user_id = u.id WHERE s.session_token = ?';
+    let params: any[] = [sessionToken];
+    if (expectedUserId) {
+      query += ' AND s.user_id = ?';
+      params.push(expectedUserId);
     }
-    const parsed = JSON.parse(decrypted);
-    if (!parsed.id || !parsed.session_token) {
-      return null;
-    }
-    const [rows]: any = await pool.execute(
-      'SELECT s.is_active, s.created_at, s.last_active, u.id, u.username, u.email, u.fullname, u.role FROM user_sessions s JOIN users u ON s.user_id = u.id WHERE s.session_token = ? AND s.user_id = ?',
-      [parsed.session_token, parsed.id]
-    );
+
+    const [rows]: any = await pool.execute(query, params);
     if (rows && rows.length > 0) {
       const session = rows[0];
       if (Number(session.is_active) !== 1) {
@@ -60,9 +91,10 @@ export async function getAuthenticatedUser() {
       if (age > maxLifetime || idle > idleTimeout) {
         await pool.execute(
           'UPDATE user_sessions SET is_active = 0 WHERE session_token = ?',
-          [parsed.session_token]
+          [sessionToken]
         );
         try {
+          const cookieStore = await cookies();
           cookieStore.delete('session_user');
         } catch (cookieErr) {}
         return null;
@@ -71,7 +103,7 @@ export async function getAuthenticatedUser() {
       if (idle > 5 * 60 * 1000) {
         await pool.execute(
           'UPDATE user_sessions SET last_active = CURRENT_TIMESTAMP WHERE session_token = ?',
-          [parsed.session_token]
+          [sessionToken]
         );
       }
 
@@ -81,7 +113,7 @@ export async function getAuthenticatedUser() {
         email: session.email,
         fullname: session.fullname,
         role: session.role,
-        session_token: parsed.session_token
+        session_token: sessionToken
       };
     }
   } catch (e) {

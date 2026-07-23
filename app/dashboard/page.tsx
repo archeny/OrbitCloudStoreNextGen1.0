@@ -143,36 +143,70 @@ export default function DashboardPage() {
     }, 3000);
   };
 
-  const loadProfileAndNotifications = async (userId: number) => {
+  const loadProfileAndNotifications = async (userId?: number) => {
     try {
-      fetchServers(userId);
-      const profileRes = await fetch(`/api/user/profile?id=${userId}`);
+      let sessionToken = '';
+      if (typeof window !== 'undefined') {
+        const storedUser = localStorage.getItem('session_user');
+        if (storedUser) {
+          try {
+            const parsed = JSON.parse(storedUser);
+            if (parsed && parsed.session_token) {
+              sessionToken = parsed.session_token;
+            }
+          } catch (e) {}
+        }
+      }
+
+      const reqHeaders: Record<string, string> = {};
+      if (sessionToken) {
+        reqHeaders['Authorization'] = `Bearer ${sessionToken}`;
+        reqHeaders['x-session-token'] = sessionToken;
+      }
+
+      const profileUrl = userId ? `/api/user/profile?id=${userId}` : '/api/user/profile';
+      const profileRes = await fetch(profileUrl, { headers: reqHeaders });
+
       if (!profileRes.ok || profileRes.status === 401) {
-        localStorage.removeItem('session_user');
-        router.push('/login');
+        if (typeof window !== 'undefined') localStorage.removeItem('session_user');
+        window.location.href = '/login';
         return;
       }
       const profileData = await profileRes.json();
       if (!profileData.success || !profileData.user) {
-        localStorage.removeItem('session_user');
-        router.push('/login');
+        if (typeof window !== 'undefined') localStorage.removeItem('session_user');
+        window.location.href = '/login';
         return;
       }
       
-      setUser(profileData.user);
-      localStorage.setItem('session_user', JSON.stringify(profileData.user));
+      const realUserId = profileData.user.id;
+      if (realUserId) {
+        fetchServers(realUserId);
+      }
 
-      if (profileData.user.verified === 1) {
+      const combinedUser = {
+        ...profileData.user,
+        ...(sessionToken ? { session_token: sessionToken } : {})
+      };
+
+      setUser(profileData.user);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('session_user', JSON.stringify(combinedUser));
+      }
+
+      if (profileData.user.verified === 1 && realUserId) {
         fetch('/api/user/audit-ai', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: profileData.user.id })
+          headers: { ...reqHeaders, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: realUserId })
         })
           .then(res => res.json())
           .then(auditData => {
             if (auditData.success && auditData.status === 'REJECTED') {
               setUser(auditData.user);
-              localStorage.setItem('session_user', JSON.stringify(auditData.user));
+              if (typeof window !== 'undefined') {
+                localStorage.setItem('session_user', JSON.stringify(auditData.user));
+              }
               showToast('PERINGATAN AUDIT AI: Akun ditangguhkan karena profil tidak lengkap!');
               setTimeout(() => {
                 router.replace('/dashboard/status');
@@ -184,50 +218,46 @@ export default function DashboardPage() {
           });
       }
 
-      const notifRes = await fetch(`/api/user/notifications?userId=${userId}`);
-      if (notifRes.ok) {
-        const notifData = await notifRes.json();
-        if (notifData.success && notifData.notifications) {
-          setNotifications(notifData.notifications);
-          const unread = notifData.notifications.filter((n: any) => n.is_read === 0).length;
-          setUnreadNotifCount(unread);
+      if (realUserId) {
+        const notifRes = await fetch(`/api/user/notifications?userId=${realUserId}`, { headers: reqHeaders });
+        if (notifRes.ok) {
+          const notifData = await notifRes.json();
+          if (notifData.success && notifData.notifications) {
+            setNotifications(notifData.notifications);
+            const unread = notifData.notifications.filter((n: any) => n.is_read === 0).length;
+            setUnreadNotifCount(unread);
+          }
         }
       }
     } catch (err) {
       console.error(err);
-      localStorage.removeItem('session_user');
-      router.push('/login');
+      if (typeof window !== 'undefined') localStorage.removeItem('session_user');
+      window.location.href = '/login';
     }
   };
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const storedUser = localStorage.getItem('session_user');
-      if (!storedUser) {
-        router.push('/login');
-      } else {
+      let userIdToFetch: number | undefined = undefined;
+
+      if (storedUser) {
         try {
           const parsed = JSON.parse(storedUser);
           if (parsed && parsed.id) {
-            setTimeout(() => {
-              loadProfileAndNotifications(parsed.id).then(() => {
-                setIsLoading(false);
-              }).catch(() => {
-                localStorage.removeItem('session_user');
-                router.push('/login');
-              });
-            }, 0);
-          } else {
-            localStorage.removeItem('session_user');
-            router.push('/login');
+            userIdToFetch = Number(parsed.id);
           }
-        } catch (e) {
-          localStorage.removeItem('session_user');
-          router.push('/login');
-        }
+        } catch (e) {}
       }
+
+      loadProfileAndNotifications(userIdToFetch).then(() => {
+        setIsLoading(false);
+      }).catch(() => {
+        if (typeof window !== 'undefined') localStorage.removeItem('session_user');
+        window.location.href = '/login';
+      });
     }
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     const fetchIp = async () => {

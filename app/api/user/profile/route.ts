@@ -12,14 +12,16 @@ export async function GET(req: NextRequest) {
     await initDb();
     
     const { searchParams } = new URL(req.url);
-    const userId = searchParams.get('id');
+    let userId = searchParams.get('id');
 
-    if (!userId) {
-      return NextResponse.json({ error: 'User ID required' }, { status: 400 });
+    const sessionUser = await getAuthenticatedUser(req);
+    if (!sessionUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const sessionUser = await getAuthenticatedUser();
-    if (!sessionUser || sessionUser.id !== Number(userId)) {
+    if (!userId) {
+      userId = String(sessionUser.id);
+    } else if (sessionUser.id !== Number(userId)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

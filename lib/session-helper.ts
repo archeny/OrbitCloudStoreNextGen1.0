@@ -142,7 +142,7 @@ Aturan kriteria:
     path: '/',
     httpOnly: true,
     secure: isHttps,
-    sameSite: 'lax',
+    sameSite: isHttps ? 'none' : 'lax',
     maxAge: 60 * 60 * 24 * 7,
   });
 
