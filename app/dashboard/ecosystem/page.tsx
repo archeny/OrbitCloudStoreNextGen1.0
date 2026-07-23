@@ -20,10 +20,7 @@ import {
   ShieldCheck, 
   Search, 
   Filter, 
-  Image as ImageIcon, 
-  Edit3, 
   Check, 
-  Sparkles, 
   Activity, 
   Zap, 
   Layers, 
@@ -152,9 +149,6 @@ export default function EcosystemPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
-  const [editingProject, setEditingProject] = useState<EcosystemProject | null>(null);
-  const [newImageUrl, setNewImageUrl] = useState('');
-
   const showToast = (message: string) => {
     setToastMessage(message);
     setTimeout(() => {
@@ -164,14 +158,6 @@ export default function EcosystemPage() {
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const customImages = localStorage.getItem('orbit_ecosystem_custom_images');
-      if (customImages) {
-        try {
-          const parsed = JSON.parse(customImages);
-          setProjects(prev => prev.map(p => parsed[p.id] ? { ...p, imageUrl: parsed[p.id] } : p));
-        } catch (e) {}
-      }
-
       const storedUser = localStorage.getItem('session_user');
       let userIdToFetch: number | undefined = undefined;
       if (storedUser) {
@@ -213,27 +199,6 @@ export default function EcosystemPage() {
       fetchProfile();
     }
   }, []);
-
-  const handleSaveImageUrl = () => {
-    if (!editingProject) return;
-    if (!newImageUrl.trim()) {
-      showToast('URL Gambar tidak boleh kosong!');
-      return;
-    }
-
-    const updated = projects.map(p => p.id === editingProject.id ? { ...p, imageUrl: newImageUrl.trim() } : p);
-    setProjects(updated);
-
-    if (typeof window !== 'undefined') {
-      const imageMap: Record<string, string> = {};
-      updated.forEach(p => { imageMap[p.id] = p.imageUrl; });
-      localStorage.setItem('orbit_ecosystem_custom_images', JSON.stringify(imageMap));
-    }
-
-    showToast(`Banner ${editingProject.domain} berhasil diperbarui!`);
-    setEditingProject(null);
-    setNewImageUrl('');
-  };
 
   const handleLogout = async () => {
     try {
@@ -311,10 +276,6 @@ export default function EcosystemPage() {
               <span className="px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-[8.5px] font-extrabold uppercase tracking-wider border border-indigo-500/30 flex items-center gap-1.5">
                 <Globe className="w-3 h-3 text-indigo-400" />
                 Jaringan Terintegrasi OrbitCloud
-              </span>
-              <span className="text-[9px] font-semibold text-slate-400 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
-                5 Node Ekosistem Aktif
               </span>
             </div>
 
@@ -403,21 +364,10 @@ export default function EcosystemPage() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
                   
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                  <div className="absolute top-3 left-3">
                     <span className="px-2.5 py-0.5 rounded-full bg-slate-900/80 backdrop-blur-md text-white border border-white/20 text-[8px] font-extrabold uppercase tracking-wider">
                       {project.categoryLabel}
                     </span>
-                    <button
-                      onClick={() => {
-                        setEditingProject(project);
-                        setNewImageUrl(project.imageUrl);
-                      }}
-                      className="p-1.5 bg-slate-900/80 backdrop-blur-md hover:bg-indigo-600 text-white rounded-lg text-[9px] font-bold transition-colors flex items-center gap-1 border border-white/20 cursor-pointer shadow-sm"
-                      title="Ubah Gambar Banner URL"
-                    >
-                      <Edit3 className="w-3 h-3" />
-                      <span className="text-[8px] hidden sm:inline">Ubah Banner</span>
-                    </button>
                   </div>
 
                   <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
@@ -474,88 +424,7 @@ export default function EcosystemPage() {
           ))}
         </div>
 
-        <div className="bg-white/80 border border-slate-200/80 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
-              <Sparkles className="w-4.5 h-4.5" />
-            </div>
-            <div>
-              <h4 className="text-[12px] font-bold text-slate-900">Ingin Mengintegrasikan API atau Layanan Ekosistem?</h4>
-              <p className="text-[10px] text-slate-500 font-medium">Semua layanan di atas terhubung langsung dengan API Gateway OrbitCloud.</p>
-            </div>
-          </div>
-          <Link
-            href="/dashboard/mycoins"
-            className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-extrabold rounded-xl transition-colors shrink-0"
-          >
-            Lihat API Key & Koin
-          </Link>
-        </div>
       </main>
-
-      {editingProject && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3.5">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 flex flex-col gap-4 animate-in fade-in zoom-in duration-200">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <ImageIcon className="w-4 h-4 text-indigo-600" />
-                <h3 className="text-[12px] font-bold text-slate-900">Kustomisasi Banner {editingProject.domain}</h3>
-              </div>
-              <button 
-                onClick={() => setEditingProject(null)}
-                className="p-1 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-slate-700"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <p className="text-[10px] text-slate-600 font-medium leading-relaxed">
-              Masukkan URL gambar gambar banner baru untuk proyek <strong>{editingProject.title}</strong> ({editingProject.domain}). URL gambar akan disimpan di browser Anda.
-            </p>
-
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[9px] font-bold text-slate-700 uppercase">URL Gambar / Direct Image Link:</label>
-              <input
-                type="text"
-                placeholder="https://example.com/image.jpg"
-                value={newImageUrl}
-                onChange={(e) => setNewImageUrl(e.target.value)}
-                className="w-full px-3 py-2 text-[10px] font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-              />
-            </div>
-
-            {newImageUrl && (
-              <div className="relative h-28 rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
-                <img 
-                  src={newImageUrl} 
-                  alt="Preview" 
-                  className="w-full h-full object-cover"
-                  referrerPolicy="no-referrer"
-                  onError={(e: any) => {
-                    e.target.src = 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80';
-                  }}
-                />
-                <span className="absolute bottom-2 left-2 px-2 py-0.5 bg-slate-900/80 text-white text-[8px] font-bold rounded">Live Preview</span>
-              </div>
-            )}
-
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-              <button
-                onClick={() => setEditingProject(null)}
-                className="px-3.5 py-1.5 text-[10px] font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
-              >
-                Batal
-              </button>
-              <button
-                onClick={handleSaveImageUrl}
-                className="px-4 py-1.5 text-[10px] font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
-              >
-                Simpan Banner
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {isSidebarOpen && (
         <div className="fixed inset-0 z-50 flex">
