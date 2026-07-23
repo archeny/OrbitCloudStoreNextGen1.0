@@ -26,15 +26,38 @@ export async function getAuthenticatedUser() {
     );
     if (rows && rows.length > 0) {
       const session = rows[0];
-      if (session.is_active !== 1) {
+      if (Number(session.is_active) !== 1) {
         return null;
       }
+
       const now = Date.now();
-      const createdAtTime = new Date(session.created_at).getTime();
-      const lastActiveTime = new Date(session.last_active).getTime();
-      const maxLifetime = 7 * 24 * 60 * 60 * 1000;
-      const idleTimeout = 2 * 60 * 60 * 1000;
-      if (now - createdAtTime > maxLifetime || now - lastActiveTime > idleTimeout) {
+
+      const parseTimestamp = (val: any) => {
+        if (!val) return now;
+        if (val instanceof Date) return val.getTime();
+        if (typeof val === 'number') return val;
+        const str = String(val);
+        if (/^\d+$/.test(str)) return Number(str);
+        const iso = str.replace(' ', 'T') + (str.includes('Z') || str.includes('+') ? '' : 'Z');
+        const parsedTime = new Date(iso).getTime();
+        if (!isNaN(parsedTime)) return parsedTime;
+        const fallback = new Date(str).getTime();
+        return isNaN(fallback) ? now : fallback;
+      };
+
+      let createdAtTime = parseTimestamp(session.created_at);
+      let lastActiveTime = parseTimestamp(session.last_active);
+
+      if (createdAtTime > now) createdAtTime = now;
+      if (lastActiveTime > now) lastActiveTime = now;
+
+      const maxLifetime = 14 * 24 * 60 * 60 * 1000;
+      const idleTimeout = 24 * 60 * 60 * 1000;
+
+      const age = Math.max(0, now - createdAtTime);
+      const idle = Math.max(0, now - lastActiveTime);
+
+      if (age > maxLifetime || idle > idleTimeout) {
         await pool.execute(
           'UPDATE user_sessions SET is_active = 0 WHERE session_token = ?',
           [parsed.session_token]
@@ -44,12 +67,14 @@ export async function getAuthenticatedUser() {
         } catch (cookieErr) {}
         return null;
       }
-      if (now - lastActiveTime > 5 * 60 * 1000) {
+
+      if (idle > 5 * 60 * 1000) {
         await pool.execute(
           'UPDATE user_sessions SET last_active = CURRENT_TIMESTAMP WHERE session_token = ?',
           [parsed.session_token]
         );
       }
+
       return {
         id: session.id,
         username: session.username,
@@ -64,4 +89,5 @@ export async function getAuthenticatedUser() {
   }
   return null;
 }
+
 

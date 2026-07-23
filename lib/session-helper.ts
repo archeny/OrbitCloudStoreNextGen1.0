@@ -127,6 +127,7 @@ Aturan kriteria:
 
   await logSecurityEvent(user.id, 'LOGIN_SUCCESS_GOOGLE', ip, userAgent, riskStatus === 'bahaya' ? 'danger' : riskStatus === 'waspada' ? 'warning' : 'info', `Google OAuth login successful. Device: ${deviceName}, Location: ${locationStr}, Risk Score: ${riskScore}`);
 
+  const isHttps = req.headers.get('x-forwarded-proto') === 'https' || req.nextUrl?.protocol === 'https:' || process.env.NODE_ENV === 'production';
   const cookieStore = await cookies();
   const sessionPayload = JSON.stringify({
     id: user.id,
@@ -140,7 +141,8 @@ Aturan kriteria:
   cookieStore.set('session_user', encryptedPayload, {
     path: '/',
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: isHttps,
+    sameSite: 'lax',
     maxAge: 60 * 60 * 24 * 7,
   });
 

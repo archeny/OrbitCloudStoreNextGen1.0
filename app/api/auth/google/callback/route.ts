@@ -141,11 +141,12 @@ export async function GET(req: NextRequest) {
       },
     });
 
+    const isHttps = req.headers.get('x-forwarded-proto') === 'https' || req.nextUrl?.protocol === 'https:' || process.env.NODE_ENV === 'production';
     if (_encryptedPayload) {
       response.cookies.set('session_user', _encryptedPayload, {
         path: '/',
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
+        secure: isHttps,
         sameSite: 'lax',
         maxAge: 60 * 60 * 24 * 7,
       });
