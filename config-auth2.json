@@ -1,0 +1,5 @@
+{
+  "client_id": "841045470318-g7ievvfqlpp724albgh4otbhdeqeo6vp.apps.googleusercontent.com",
+  "client_secret": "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",
+  "redirect_uri": "/api/auth/google/callback"
+}
