@@ -124,16 +124,18 @@ export default function HistoryServersPage() {
   };
 
   const filteredServers = serverHistoryList.filter(srv => {
-    const matchesSearch = srv.server_name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          srv.package_name.toLowerCase().includes(searchQuery.toLowerCase());
+    const serverName = srv?.server_name || '';
+    const packageName = srv?.package_name || '';
+    const matchesSearch = serverName.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                          packageName.toLowerCase().includes(searchQuery.toLowerCase());
     if (!matchesSearch) return false;
 
     if (statusFilter === 'all') return true;
-    return srv.status === statusFilter;
+    return srv?.status === statusFilter;
   });
 
-  const totalSpent = serverHistoryList.reduce((sum, srv) => sum + Number(srv.price || 0), 0);
-  const activeCount = serverHistoryList.filter(srv => srv.status === 'active').length;
+  const totalSpent = serverHistoryList.reduce((sum, srv) => sum + Number(srv?.price || 0), 0);
+  const activeCount = serverHistoryList.filter(srv => srv?.status === 'active').length;
   const avgSrvPrice = serverHistoryList.length > 0 ? Math.round(totalSpent / serverHistoryList.length) : 0;
 
   const handlePrint = () => {
@@ -334,7 +336,9 @@ export default function HistoryServersPage() {
             <div className="divide-y divide-slate-100">
               {filteredServers.map((srv) => {
                 const isExpanded = selectedSrv?.id === srv.id;
-                const trxId = `TRX-SRV-${srv.id}-${new Date(srv.created_at).getTime().toString().slice(-6)}`;
+                const createdTime = srv?.created_at ? new Date(srv.created_at).getTime() : Date.now();
+                const timeSuffix = isNaN(createdTime) ? '000000' : createdTime.toString().slice(-6);
+                const trxId = `TRX-SRV-${srv?.id || '0'}-${timeSuffix}`;
                 return (
                   <div 
                     key={srv.id} 

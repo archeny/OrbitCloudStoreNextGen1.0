@@ -192,20 +192,21 @@ export default function HistoryPage() {
 
   // Filter & Search Logic
   const filteredHistory = historyList.filter(tx => {
-    const matchesSearch = tx.order_id.toLowerCase().includes(searchQuery.toLowerCase());
+    const orderId = tx?.order_id || '';
+    const matchesSearch = orderId.toLowerCase().includes(searchQuery.toLowerCase());
     if (!matchesSearch) return false;
 
     if (statusFilter === 'all') return true;
-    if (statusFilter === 'completed') return tx.status === 'completed';
-    if (statusFilter === 'pending') return tx.status === 'pending';
-    if (statusFilter === 'failed') return tx.status === 'expired' || tx.status === 'cancelled';
+    if (statusFilter === 'completed') return tx?.status === 'completed';
+    if (statusFilter === 'pending') return tx?.status === 'pending';
+    if (statusFilter === 'failed') return tx?.status === 'expired' || tx?.status === 'cancelled';
     return true;
   });
 
   // Calculator Statistics Widgets
-  const successfulTx = historyList.filter(tx => tx.status === 'completed');
-  const totalDepositSuccessful = successfulTx.reduce((sum, tx) => sum + Number(tx.amount), 0);
-  const totalPendingCount = historyList.filter(tx => tx.status === 'pending').length;
+  const successfulTx = historyList.filter(tx => tx?.status === 'completed');
+  const totalDepositSuccessful = successfulTx.reduce((sum, tx) => sum + Number(tx?.amount || 0), 0);
+  const totalPendingCount = historyList.filter(tx => tx?.status === 'pending').length;
   const averageDepositValue = successfulTx.length > 0 ? Math.round(totalDepositSuccessful / successfulTx.length) : 0;
 
   const getStatusBadge = (status: string) => {
@@ -546,9 +547,9 @@ export default function HistoryPage() {
                       <div className="flex items-center gap-4 shrink-0">
                         <div className="flex flex-col items-end gap-1">
                           <span className="text-xs font-black text-slate-900 font-mono">
-                            Rp {tx.amount.toLocaleString('id-ID')}
+                            Rp {Number(tx?.amount || 0).toLocaleString('id-ID')}
                           </span>
-                          {getStatusBadge(tx.status)}
+                          {getStatusBadge(tx?.status || '')}
                         </div>
                         {isExpanded ? (
                           <ChevronUp className="w-4 h-4 text-slate-400" />
@@ -565,13 +566,13 @@ export default function HistoryPage() {
                           <div className="flex flex-col gap-0.5">
                             <span className="text-[8px] text-slate-400 font-bold uppercase tracking-wider">ID Transaksi / Order</span>
                             <div className="flex items-center gap-1.5">
-                              <span className="font-bold text-slate-700 break-all">{tx.order_id}</span>
+                              <span className="font-bold text-slate-700 break-all">{tx?.order_id}</span>
                               <button
-                                onClick={(e) => handleCopyText(tx.order_id, e)}
+                                onClick={(e) => handleCopyText(tx?.order_id, e)}
                                 className="p-1 hover:bg-slate-200 rounded transition-colors"
                                 title="Salin Order ID"
                               >
-                                {copiedOrderId === tx.order_id ? (
+                                {copiedOrderId === tx?.order_id ? (
                                   <Check className="w-3.5 h-3.5 text-emerald-600" />
                                 ) : (
                                   <Copy className="w-3.5 h-3.5 text-slate-400" />
@@ -582,17 +583,17 @@ export default function HistoryPage() {
                           
                           <div className="flex flex-col gap-0.5 text-right">
                             <span className="text-[8px] text-slate-400 font-bold uppercase tracking-wider text-right">Metode Pembayaran</span>
-                            <span className="font-bold text-slate-700 uppercase">Automatic {tx.payment_method || 'QRIS Gateway'}</span>
+                            <span className="font-bold text-slate-700 uppercase">Automatic {tx?.payment_method || 'QRIS Gateway'}</span>
                           </div>
 
                           <div className="flex flex-col gap-0.5 mt-1">
                             <span className="text-[8px] text-slate-400 font-bold uppercase tracking-wider">Rincian Nominal Pokok</span>
-                            <span className="font-semibold text-slate-700">Rp {tx.amount.toLocaleString('id-ID')}</span>
+                            <span className="font-semibold text-slate-700">Rp {Number(tx?.amount || 0).toLocaleString('id-ID')}</span>
                           </div>
 
                           <div className="flex flex-col gap-0.5 mt-1 text-right">
                             <span className="text-[8px] text-slate-400 font-bold uppercase tracking-wider text-right">Biaya Layanan Web</span>
-                            <span className="font-semibold text-slate-700">Rp {tx.fee.toLocaleString('id-ID')}</span>
+                            <span className="font-semibold text-slate-700">Rp {Number(tx?.fee || 0).toLocaleString('id-ID')}</span>
                           </div>
                         </div>
 
@@ -601,7 +602,7 @@ export default function HistoryPage() {
                           <div className="flex flex-col">
                             <span className="text-[8px] font-bold text-slate-400 uppercase tracking-wider">TOTAL TAGIHAN INVOICE</span>
                             <span className="text-sm font-black text-indigo-600 font-mono">
-                              Rp {tx.total_payment.toLocaleString('id-ID')}
+                              Rp {Number(tx?.total_payment ?? tx?.amount ?? 0).toLocaleString('id-ID')}
                             </span>
                           </div>
 
@@ -766,7 +767,7 @@ export default function HistoryPage() {
                       <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
                       <span className="font-semibold">Top Up Saldo Kredit Orbit</span>
                     </div>
-                    <span className="font-bold font-mono">Rp {receiptTx.amount.toLocaleString('id-ID')}</span>
+                    <span className="font-bold font-mono">Rp {Number(receiptTx?.amount || 0).toLocaleString('id-ID')}</span>
                   </div>
 
                   {/* Service Fee Row */}
@@ -775,14 +776,14 @@ export default function HistoryPage() {
                       <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
                       <span className="font-semibold">Biaya QRIS Merchant Admin</span>
                     </div>
-                    <span className="font-bold font-mono">Rp {receiptTx.fee.toLocaleString('id-ID')}</span>
+                    <span className="font-bold font-mono">Rp {Number(receiptTx?.fee || 0).toLocaleString('id-ID')}</span>
                   </div>
 
                   {/* Final Sum Total Row */}
                   <div className="border-t-2 border-dashed border-slate-200 pt-3.5 flex justify-between items-center">
                     <span className="text-[10px] font-black text-slate-800 uppercase tracking-wider">TOTAL TERBAYAR</span>
                     <span className="text-base font-black text-indigo-600 font-mono">
-                      Rp {receiptTx.total_payment.toLocaleString('id-ID')}
+                      Rp {Number(receiptTx?.total_payment ?? receiptTx?.amount ?? 0).toLocaleString('id-ID')}
                     </span>
                   </div>
                 </div>
