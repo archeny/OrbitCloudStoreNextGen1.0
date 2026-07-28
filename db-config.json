@@ -1,7 +1,7 @@
 {
-  "host": "172.104.62.159",
+  "host": "43.159.36.88",
   "port": 3306,
-  "user": "u1_uTduoWKK4l",
-  "password": "0SON!yF@LYgJjYn5tB=qrds9",
-  "database": "s1_Youl"
+  "user": "stenly_dev",
+  "password": "Stenly@2026!",
+  "database": "stenly_dev"
 }

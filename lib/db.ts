@@ -7,11 +7,11 @@ const globalForDb = globalThis as any;
 export const pool =
   globalForDb.pool ??
   mysql.createPool({
-    host: dbConfig.host,
-    port: dbConfig.port,
-    user: dbConfig.user,
-    password: dbConfig.password,
-    database: dbConfig.database,
+    host: process.env.DB_HOST || dbConfig.host,
+    port: Number(process.env.DB_PORT) || dbConfig.port || 3306,
+    user: process.env.DB_USER || dbConfig.user,
+    password: process.env.DB_PASSWORD || dbConfig.password,
+    database: process.env.DB_NAME || dbConfig.database,
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
@@ -20,3 +20,4 @@ export const pool =
 if (process.env.NODE_ENV !== 'production') {
   globalForDb.pool = pool;
 }
+
