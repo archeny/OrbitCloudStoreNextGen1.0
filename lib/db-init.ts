@@ -16,7 +16,45 @@ export async function initDb() {
       tableRows.map((r: any) => r.TABLE_NAME.toLowerCase())
     );
 
-    // 2. Get existing columns for the 'users' table
+    // 2. Create 'users' table if not exists
+    if (!existingTables.has('users')) {
+      await pool.query(`
+        CREATE TABLE users (
+          id INT AUTO_INCREMENT PRIMARY KEY,
+          username VARCHAR(100) NOT NULL UNIQUE,
+          email VARCHAR(255) NOT NULL UNIQUE,
+          password_hash VARCHAR(255) NULL,
+          fullname VARCHAR(255) NOT NULL,
+          role VARCHAR(50) DEFAULT 'user',
+          balance INT DEFAULT 0,
+          verified INT DEFAULT 0,
+          city VARCHAR(150) NULL,
+          address TEXT NULL,
+          phone VARCHAR(50) NULL,
+          verification_code VARCHAR(10) NULL,
+          verification_code_expires BIGINT NULL,
+          otp_attempts INT DEFAULT 0,
+          otp_lockout_until BIGINT NULL,
+          otp_last_sent_at BIGINT NULL,
+          reset_token VARCHAR(255) NULL,
+          reset_token_expires BIGINT NULL,
+          nik VARCHAR(30) NULL,
+          occupation VARCHAR(150) NULL,
+          purpose TEXT NULL,
+          province VARCHAR(150) NULL,
+          verification_analysis TEXT NULL,
+          verification_status VARCHAR(50) DEFAULT 'unverified',
+          verification_submitted_at BIGINT NULL,
+          coins INT DEFAULT 0,
+          invite_code VARCHAR(50) NULL UNIQUE,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        )
+      `);
+      existingTables.add('users');
+    }
+
+    // 3. Get existing columns for the 'users' table
     let existingUserColumns = new Set<string>();
     if (existingTables.has('users')) {
       const [columnRows]: any = await pool.query(`
