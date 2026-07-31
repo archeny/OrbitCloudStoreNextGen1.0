@@ -259,47 +259,6 @@ export async function initDb() {
       console.error('Failed to populate default invite_code:', e);
     }
 
-    // 13. Create 'github_accounts' table if not exists
-    if (!existingTables.has('github_accounts')) {
-      await pool.query(`
-        CREATE TABLE github_accounts (
-          id INT AUTO_INCREMENT PRIMARY KEY,
-          user_id INT NOT NULL UNIQUE,
-          github_id VARCHAR(100) NOT NULL,
-          github_username VARCHAR(100) NOT NULL,
-          github_email VARCHAR(255) NULL,
-          avatar_url VARCHAR(500) NULL,
-          access_token TEXT NULL,
-          refresh_token TEXT NULL,
-          scope VARCHAR(255) NULL,
-          status VARCHAR(50) DEFAULT 'connected',
-          connected_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-        )
-      `);
-    }
-
-    // 14. Create 'github_repos' table if not exists
-    if (!existingTables.has('github_repos')) {
-      await pool.query(`
-        CREATE TABLE github_repos (
-          id INT AUTO_INCREMENT PRIMARY KEY,
-          user_id INT NOT NULL,
-          repo_name VARCHAR(255) NOT NULL,
-          repo_url VARCHAR(500) NOT NULL,
-          branch VARCHAR(100) DEFAULT 'main',
-          framework VARCHAR(100) DEFAULT 'Next.js',
-          status VARCHAR(50) DEFAULT 'running',
-          auto_deploy INT DEFAULT 1,
-          environment VARCHAR(50) DEFAULT 'production',
-          last_commit_hash VARCHAR(100) NULL,
-          last_commit_msg TEXT NULL,
-          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-        )
-      `);
-    }
-
     isInitialized = true;
   } catch (error) {
     console.error('Failed to initialize additional DB tables/columns:', error);
