@@ -84,11 +84,24 @@ export default function GitHubControllerPage() {
   const [githubAccount, setGithubAccount] = useState<any>(null);
   const [repos, setRepos] = useState<any[]>([]);
   const [isLoadingGithub, setIsLoadingGithub] = useState(true);
+  const [oauthUrl, setOauthUrl] = useState<string | null>(null);
+  const [githubConfig, setGithubConfig] = useState<any>(null);
 
   // Modals & Forms
   const [isConnectModalOpen, setIsConnectModalOpen] = useState(false);
+  const [connectTab, setConnectTab] = useState<'username' | 'token'>('username');
   const [inputUsername, setInputUsername] = useState('');
+  const [inputToken, setInputToken] = useState('');
   const [isConnecting, setIsConnecting] = useState(false);
+
+  // github-config.json Modal & Form States
+  const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
+  const [cfgClientId, setCfgClientId] = useState('');
+  const [cfgClientSecret, setCfgClientSecret] = useState('');
+  const [cfgToken, setCfgToken] = useState('');
+  const [cfgRedirectUri, setCfgRedirectUri] = useState('');
+  const [cfgWebhookSecret, setCfgWebhookSecret] = useState('');
+  const [isSavingConfig, setIsSavingConfig] = useState(false);
 
   const [isAddRepoModalOpen, setIsAddRepoModalOpen] = useState(false);
   const [newRepoName, setNewRepoName] = useState('');
@@ -126,6 +139,15 @@ export default function GitHubControllerPage() {
           setGithubConnected(data.connected);
           setGithubAccount(data.account);
           setRepos(data.repos || []);
+          if (data.oauth_url) {
+            setOauthUrl(data.oauth_url);
+          }
+          if (data.config) {
+            setGithubConfig(data.config);
+            setCfgClientId(data.config.client_id || '');
+            setCfgRedirectUri(data.config.redirect_uri || '');
+            setCfgWebhookSecret(data.config.webhook_secret || '');
+          }
         }
       }
     } catch (err) {
@@ -134,6 +156,59 @@ export default function GitHubControllerPage() {
       setIsLoadingGithub(false);
     }
   };
+
+  const handleSaveConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setIsSavingConfig(true);
+    try {
+      const res = await fetch('/api/user/github', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'save_config',
+          userId: user.id,
+          client_id: cfgClientId,
+          client_secret: cfgClientSecret,
+          personal_access_token: cfgToken,
+          redirect_uri: cfgRedirectUri,
+          webhook_secret: cfgWebhookSecret,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast(data.message);
+        setIsConfigModalOpen(false);
+        setCfgClientSecret('');
+        setCfgToken('');
+        fetchGithubData(user.id);
+      } else {
+        showToast(data.message || 'Gagal menyimpan github-config.json');
+      }
+    } catch (err) {
+      showToast('Terjadi kesalahan saat menyimpan file konfigurasi');
+    } finally {
+      setIsSavingConfig(false);
+    }
+  };
+
+  // OAuth Popup Message Listener
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'OAUTH_AUTH_SUCCESS') {
+        showToast(`Berhasil terhubung dengan GitHub @${event.data.username || 'user'}!`);
+        if (user) {
+          fetchGithubData(user.id);
+        }
+        setIsConnectModalOpen(false);
+      }
+      if (event.data?.type === 'OAUTH_AUTH_ERROR') {
+        showToast(event.data.message || 'Gagal autentikasi OAuth GitHub');
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [user]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -164,6 +239,12 @@ export default function GitHubControllerPage() {
     }
   }, [router]);
 
+  const handleOpenOAuthPopup = () => {
+    if (!user) return;
+    const url = oauthUrl || `/auth/callback/github?state=${user.id}`;
+    window.open(url, 'github_oauth_popup', 'width=600,height=700,scrollbars=yes');
+  };
+
   const handleConnectGithub = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
@@ -175,7 +256,8 @@ export default function GitHubControllerPage() {
         body: JSON.stringify({
           action: 'connect',
           userId: user.id,
-          githubUsername: inputUsername || 'orbit-developer',
+          githubUsername: inputUsername || 'octocat',
+          githubToken: connectTab === 'token' ? inputToken : undefined,
         }),
       });
       const data = await res.json();
@@ -183,14 +265,41 @@ export default function GitHubControllerPage() {
         showToast(data.message);
         setIsConnectModalOpen(false);
         setInputUsername('');
+        setInputToken('');
         fetchGithubData(user.id);
       } else {
         showToast(data.message || 'Gagal menghubungkan akun GitHub');
       }
     } catch (err) {
-      showToast('Terjadi kesalahan koneksi');
+      showToast('Terjadi kesalahan koneksi API GitHub');
     } finally {
       setIsConnecting(false);
+    }
+  };
+
+  const handleSyncRepos = async () => {
+    if (!user) return;
+    setIsLoadingGithub(true);
+    try {
+      const res = await fetch('/api/user/github', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'sync',
+          userId: user.id,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast(data.message);
+        fetchGithubData(user.id);
+      } else {
+        showToast(data.message || 'Gagal sinkronisasi repositori');
+        setIsLoadingGithub(false);
+      }
+    } catch (err) {
+      showToast('Terjadi kesalahan sinkronisasi');
+      setIsLoadingGithub(false);
     }
   };
 
@@ -273,7 +382,7 @@ export default function GitHubControllerPage() {
           showToast(`Deployment ${repo.repo_name} selesai & aktif!`);
           setIsDeployingRepoId(null);
           fetchGithubData(user.id);
-        }, 2000);
+        }, 1800);
       } else {
         setIsDeployingRepoId(null);
         showToast(data.message || 'Gagal memicu deployment');
@@ -314,7 +423,7 @@ export default function GitHubControllerPage() {
       `[${new Date().toLocaleTimeString('id-ID')}] INFO: Connecting to OrbitCloud Build Pipeline v2.4...`,
       `[${new Date().toLocaleTimeString('id-ID')}] GIT: Fetching repository https://github.com/${githubAccount?.github_username || 'dev'}/${repo.repo_name}`,
       `[${new Date().toLocaleTimeString('id-ID')}] GIT: Checkout branch '${repo.branch || 'main'}' (Commit: #${repo.last_commit_hash || 'a8f19c2'})`,
-      `[${new Date().toLocaleTimeString('id-ID')}] BUILD: Detecting runtime environment -> Node.js / Next.js Engine`,
+      `[${new Date().toLocaleTimeString('id-ID')}] BUILD: Detecting runtime environment -> ${repo.framework || 'Node.js Engine'}`,
       `[${new Date().toLocaleTimeString('id-ID')}] NPM: Installing production dependencies (cached)...`,
       `[${new Date().toLocaleTimeString('id-ID')}] DOCKER: Building container image orbitcloud-${repo.repo_name}:latest`,
       `[${new Date().toLocaleTimeString('id-ID')}] DEPLOY: Container deployed to Node Gateway SSL (Port 3000 mapped)`,
@@ -420,37 +529,47 @@ export default function GitHubControllerPage() {
                 <div className="flex items-center gap-2">
                   <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[9px] font-extrabold border border-indigo-200 flex items-center gap-1">
                     <Sparkles className="w-2.5 h-2.5 text-indigo-600" />
-                    AUTODEPLOY CONTROLLER
+                    GITHUB REST API & OAUTH 2.0
                   </span>
                   <span className="text-[9px] font-semibold text-slate-500 flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    v2.4 Online
+                    v2.4 Live
                   </span>
                 </div>
                 <h1 className="text-base sm:text-lg font-black text-slate-900 tracking-tight mt-1">
-                  GitHub Controller & Deployment Hub
+                  GitHub Controller & Real Repositories
                 </h1>
                 <p className="text-[11px] text-slate-500 font-medium leading-relaxed max-w-xl mt-0.5">
-                  Hubungkan akun GitHub Anda via OAuth 2.0 untuk mengelola repositori, memicu otomatisasi CI/CD, dan men-deploy source code langsung ke server OrbitCloud.
+                  Koneksi resmi REST API & OAuth 2.0 GitHub untuk menampilkan repositori asli, commit history real-time, branch target, serta otomatisasi deployment OrbitCloud.
                 </p>
               </div>
             </div>
 
             {githubConnected ? (
-              <button
-                onClick={() => setIsAddRepoModalOpen(true)}
-                className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-extrabold rounded-xl shadow-md shadow-indigo-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Tambah Repositori</span>
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={handleSyncRepos}
+                  className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-[10.5px] font-extrabold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5 text-slate-600" />
+                  <span>Sync API</span>
+                </button>
+
+                <button
+                  onClick={() => setIsAddRepoModalOpen(true)}
+                  className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-extrabold rounded-xl shadow-md shadow-indigo-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Tambah Repo</span>
+                </button>
+              </div>
             ) : (
               <button
                 onClick={() => setIsConnectModalOpen(true)}
                 className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-[10.5px] font-extrabold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
               >
                 <GitHubIcon className="w-3.5 h-3.5 text-white" />
-                <span>Hubungkan GitHub OAuth 2.0</span>
+                <span>Hubungkan GitHub API Asli</span>
               </button>
             )}
           </div>
@@ -460,7 +579,7 @@ export default function GitHubControllerPage() {
         {isLoadingGithub ? (
           <div className="p-12 rounded-2xl bg-white border border-slate-200/80 shadow-sm flex flex-col items-center justify-center gap-3">
             <Loader2 className="w-6 h-6 animate-spin text-indigo-600" />
-            <span className="text-xs font-semibold text-slate-500">Memeriksa status koneksi GitHub...</span>
+            <span className="text-xs font-semibold text-slate-500">Menghubungkan & memuat API GitHub...</span>
           </div>
         ) : !githubConnected ? (
           <div className="flex flex-col gap-6">
@@ -475,10 +594,10 @@ export default function GitHubControllerPage() {
 
               <div className="max-w-md flex flex-col items-center gap-1.5">
                 <h3 className="text-sm font-bold text-slate-900">
-                  Akun GitHub Belum Terhubung
+                  Sambungkan Akun GitHub Asli Anda
                 </h3>
                 <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
-                  Anda belum menghubungkan akun GitHub ke OrbitCloud. Hubungkan akun Anda menggunakan otentikasi OAuth 2.0 resmi GitHub untuk mulai mengelola repositori dan deployment.
+                  Hubungkan username atau Personal Access Token GitHub untuk mengambil daftar repositori publik & privat asli Anda secara otomatis via REST API.
                 </p>
               </div>
 
@@ -488,7 +607,7 @@ export default function GitHubControllerPage() {
                   className="w-full sm:w-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold rounded-xl shadow-md shadow-indigo-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <GitHubIcon className="w-4 h-4 text-white" />
-                  <span>Hubungkan Akun GitHub Sekarang</span>
+                  <span>Koneksikan Akun GitHub Sekarang</span>
                 </button>
               </div>
 
@@ -496,24 +615,24 @@ export default function GitHubControllerPage() {
                 <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 flex items-start gap-2.5">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-slate-900">OAuth 2.0 Terenkripsi</span>
-                    <span className="text-[9px] text-slate-500">Akses repositori aman penuh tanpa mengekspos kata sandi.</span>
+                    <span className="text-[10px] font-bold text-slate-900">Live API Synchronizer</span>
+                    <span className="text-[9px] text-slate-500">Koneksi langsung ke `api.github.com` untuk data repositori asli.</span>
                   </div>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 flex items-start gap-2.5">
-                  <Zap className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                  <GitCommit className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-slate-900">Auto Webhook Trigger</span>
-                    <span className="text-[9px] text-slate-500">Setiap `git push` otomatis memicu rebuild container di server.</span>
+                    <span className="text-[10px] font-bold text-slate-900">Live Commit SHA</span>
+                    <span className="text-[9px] text-slate-500">Membaca hash commit dan pesan commit terbaru langsung dari repo.</span>
                   </div>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 flex items-start gap-2.5">
                   <Terminal className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-slate-900">Live Build Logs</span>
-                    <span className="text-[9px] text-slate-500">Pantau proses kompilasi & deployment real-time di konsol.</span>
+                    <span className="text-[10px] font-bold text-slate-900">Auto Deployment Trigger</span>
+                    <span className="text-[9px] text-slate-500">Trigger build container OrbitCloud untuk setiap repo yang terhubung.</span>
                   </div>
                 </div>
               </div>
@@ -545,26 +664,27 @@ export default function GitHubControllerPage() {
                     <span className="text-sm font-black text-slate-900">
                       @{githubAccount?.github_username || 'developer'}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[8px] font-bold border border-emerald-200">
-                      OAuth 2.0 Active
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[8px] font-bold border border-emerald-200 flex items-center gap-1">
+                      <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
+                      GitHub REST API Active
                     </span>
                   </div>
                   <span className="text-[10px] font-medium text-slate-500 mt-0.5 flex items-center gap-2">
-                    <span>{githubAccount?.github_email || 'Terhubung ke OrbitCloud'}</span>
+                    <span>{githubAccount?.github_email || 'Terhubung via API GitHub'}</span>
                     <span>•</span>
-                    <span>{repos.length} Repositori Terhubung</span>
+                    <span className="text-indigo-600 font-bold">{repos.length} Repositori Asli</span>
                   </span>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                 <button
-                  onClick={() => fetchGithubData(user.id)}
+                  onClick={handleSyncRepos}
                   className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer border border-slate-200"
-                  title="Refresh status repositori"
+                  title="Refresh status repositori asli dari GitHub API"
                 >
                   <RefreshCw className="w-3 h-3 text-slate-500" />
-                  <span>Sync</span>
+                  <span>Sync REST API</span>
                 </button>
 
                 <button
@@ -572,7 +692,7 @@ export default function GitHubControllerPage() {
                   className="px-3 py-1.5 bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 text-[10px] font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
                 >
                   <Unlink className="w-3 h-3 text-red-600" />
-                  <span>Putuskan OAuth</span>
+                  <span>Putuskan Koneksi</span>
                 </button>
               </div>
             </div>
@@ -583,7 +703,7 @@ export default function GitHubControllerPage() {
                 <div className="flex items-center gap-2">
                   <FolderGit2 className="w-4 h-4 text-indigo-600" />
                   <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                    Daftar Repositori ({repos.length})
+                    Daftar Repositori GitHub Asli ({repos.length})
                   </h3>
                 </div>
 
@@ -640,7 +760,7 @@ export default function GitHubControllerPage() {
                             </div>
 
                             <div className="flex items-center gap-3 text-[9.5px] text-slate-500 font-medium mt-1">
-                              <span>Framework: <strong className="text-slate-800">{repo.framework || 'Next.js'}</strong></span>
+                              <span>Bahasa/Stack: <strong className="text-slate-800">{repo.framework || 'JavaScript / TypeScript'}</strong></span>
                               <span>•</span>
                               <span>Env: <strong className="text-emerald-700 uppercase">{repo.environment || 'production'}</strong></span>
                             </div>
@@ -688,13 +808,13 @@ export default function GitHubControllerPage() {
                       <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[10px]">
                         <div className="flex items-center gap-2 overflow-hidden">
                           <GitCommit className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                          <span className="font-mono text-slate-500 shrink-0">#{repo.last_commit_hash || 'a8f19c2'}</span>
-                          <span className="text-slate-700 font-medium truncate">{repo.last_commit_msg || 'feat: update rate limiting gateway'}</span>
+                          <span className="font-mono text-slate-500 shrink-0">#{repo.last_commit_hash || 'main'}</span>
+                          <span className="text-slate-700 font-medium truncate">{repo.last_commit_msg || 'Commit dari GitHub API'}</span>
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0 text-emerald-600 font-extrabold text-[9px] uppercase tracking-wider">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                          <span>Status: Active & Deployed</span>
+                          <span>Status: Active & Synced</span>
                         </div>
                       </div>
                     </div>
@@ -705,22 +825,47 @@ export default function GitHubControllerPage() {
 
             {/* WEBHOOK & OAUTH CONFIGURATION SECTION */}
             <div className="bg-white border border-slate-200/80 shadow-sm rounded-2xl p-5 flex flex-col gap-4">
-              <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                <Key className="w-4 h-4 text-indigo-600" />
-                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                  Konfigurasi Webhook & Deploy Key
-                </h3>
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2">
+                  <Key className="w-4 h-4 text-indigo-600" />
+                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                    Konfigurasi Webhook & Deploy Key Real-Time
+                  </h3>
+                </div>
+
+                <button
+                  onClick={() => setIsConfigModalOpen(true)}
+                  className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-[10px] font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Settings className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Edit github-config.json</span>
+                </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">
+                    Authorization Callback URL (GitHub App):
+                  </label>
+                  <div className="flex items-center gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-[10px] font-mono text-slate-800">
+                    <span className="truncate flex-grow">{githubConfig?.redirect_uri || 'https://dash.stenlyc.net/auth/callback/github'}</span>
+                    <button 
+                      onClick={() => handleCopy(githubConfig?.redirect_uri || 'https://dash.stenlyc.net/auth/callback/github', 'Callback URL')}
+                      className="p-1 hover:bg-slate-200 rounded text-slate-500 hover:text-slate-900"
+                    >
+                      {copiedKey === 'Callback URL' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">
                     Webhook Payload URL:
                   </label>
                   <div className="flex items-center gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-[10px] font-mono text-slate-800">
-                    <span className="truncate flex-grow">https://orbitcloud.id/api/webhooks/github?user={user.id}</span>
+                    <span className="truncate flex-grow">https://dash.stenlyc.net/api/webhooks/github?user={user.id}</span>
                     <button 
-                      onClick={() => handleCopy(`https://orbitcloud.id/api/webhooks/github?user=${user.id}`, 'Payload URL')}
+                      onClick={() => handleCopy(`https://dash.stenlyc.net/api/webhooks/github?user=${user.id}`, 'Payload URL')}
                       className="p-1 hover:bg-slate-200 rounded text-slate-500 hover:text-slate-900"
                     >
                       {copiedKey === 'Payload URL' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
@@ -733,9 +878,9 @@ export default function GitHubControllerPage() {
                     Webhook Secret Key:
                   </label>
                   <div className="flex items-center gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-[10px] font-mono text-slate-800">
-                    <span className="truncate flex-grow">whsec_orbit_2026_{user.id}_x992a</span>
+                    <span className="truncate flex-grow">{githubConfig?.webhook_secret || `whsec_orbit_2026_${user.id}_x992a`}</span>
                     <button 
-                      onClick={() => handleCopy(`whsec_orbit_2026_${user.id}_x992a`, 'Secret Key')}
+                      onClick={() => handleCopy(githubConfig?.webhook_secret || `whsec_orbit_2026_${user.id}_x992a`, 'Secret Key')}
                       className="p-1 hover:bg-slate-200 rounded text-slate-500 hover:text-slate-900"
                     >
                       {copiedKey === 'Secret Key' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
@@ -745,19 +890,65 @@ export default function GitHubControllerPage() {
               </div>
             </div>
 
+            {/* GITHUB-CONFIG.JSON STATUS CARD */}
+            <div className="bg-slate-900 text-white border border-slate-800 shadow-md rounded-2xl p-5 flex flex-col gap-3.5">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <Code2 className="w-4 h-4 text-emerald-400" />
+                  <div className="flex flex-col">
+                    <span className="text-xs font-bold text-white flex items-center gap-2">
+                      Status File Kredensial <code className="text-indigo-300 font-mono text-[10px] bg-slate-800 px-1.5 py-0.5 rounded">github-config.json</code>
+                    </span>
+                    <span className="text-[9.5px] text-slate-400">Penyimpanan aman kredensial Client ID, Client Secret, & Personal Access Token di root server.</span>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => setIsConfigModalOpen(true)}
+                  className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-sm shrink-0"
+                >
+                  <Settings className="w-3 h-3" />
+                  <span>Atur Kredensial</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[10px]">
+                <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700/80 flex flex-col gap-1">
+                  <span className="text-slate-400 font-medium">OAuth Client ID:</span>
+                  <span className="font-mono text-indigo-300 font-bold truncate">
+                    {githubConfig?.client_id ? githubConfig.client_id : '⚠️ Belum dikonfigurasi'}
+                  </span>
+                </div>
+
+                <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700/80 flex flex-col gap-1">
+                  <span className="text-slate-400 font-medium">OAuth Client Secret:</span>
+                  <span className="font-mono text-emerald-400 font-bold">
+                    {githubConfig?.has_client_secret ? '✓ Terpasang (Tersimpan)' : '⚠️ Belum dikonfigurasi'}
+                  </span>
+                </div>
+
+                <div className="p-3 bg-slate-800/80 rounded-xl border border-slate-700/80 flex flex-col gap-1">
+                  <span className="text-slate-400 font-medium">Personal Access Token (PAT):</span>
+                  <span className="font-mono text-sky-300 font-bold">
+                    {githubConfig?.has_personal_access_token ? '✓ Token PAT Aktif' : 'Opsional (Tidak Diatur)'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
           </div>
         )}
 
       </main>
 
-      {/* MODAL 1: CONNECT OAUTH GITHUB */}
+      {/* MODAL 1: CONNECT REAL GITHUB ACCOUNT */}
       {isConnectModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-md w-full p-5 flex flex-col gap-4 animate-in fade-in zoom-in duration-200">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <GitHubIcon className="w-4 h-4 text-slate-900" />
-                <h3 className="text-xs font-bold text-slate-900">Hubungkan GitHub OAuth 2.0</h3>
+                <h3 className="text-xs font-bold text-slate-900">Koneksi API & OAuth GitHub Asli</h3>
               </div>
               <button 
                 onClick={() => setIsConnectModalOpen(false)}
@@ -767,31 +958,90 @@ export default function GitHubControllerPage() {
               </button>
             </div>
 
-            <p className="text-[10.5px] text-slate-600 font-medium leading-relaxed">
-              Masukkan Username GitHub Anda untuk menyambungkan otentikasi akun dengan OrbitCloud CI/CD Gateway.
-            </p>
+            {/* TAB SELECTOR */}
+            <div className="flex border-b border-slate-200 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setConnectTab('username')}
+                className={`py-2 px-3 border-b-2 transition-colors cursor-pointer ${connectTab === 'username' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+              >
+                1. GitHub Username (Publik)
+              </button>
+              <button
+                type="button"
+                onClick={() => setConnectTab('token')}
+                className={`py-2 px-3 border-b-2 transition-colors cursor-pointer ${connectTab === 'token' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+              >
+                2. Personal Access Token (PAT)
+              </button>
+            </div>
 
             <form onSubmit={handleConnectGithub} className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[9.5px] font-bold text-slate-500 uppercase tracking-wider">
-                  Username GitHub:
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3 top-2.5 text-slate-400 text-xs">@</span>
-                  <input
-                    type="text"
-                    required
-                    placeholder="contoh: torvalds atau octocat"
-                    value={inputUsername}
-                    onChange={(e) => setInputUsername(e.target.value)}
-                    className="w-full pl-7 pr-3 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 text-slate-900"
-                  />
+              {connectTab === 'username' ? (
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[9.5px] font-bold text-slate-500 uppercase tracking-wider">
+                    Username GitHub Resmi:
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-2.5 text-slate-400 text-xs">@</span>
+                    <input
+                      type="text"
+                      required
+                      placeholder="contoh: torvalds, octocat, atau username Anda"
+                      value={inputUsername}
+                      onChange={(e) => setInputUsername(e.target.value)}
+                      className="w-full pl-7 pr-3 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 text-slate-900"
+                    />
+                  </div>
+                  <span className="text-[9px] text-slate-500">
+                    Sistem akan memanggil `https://api.github.com/users/username/repos` untuk mengambil repositori publik asli Anda.
+                  </span>
                 </div>
-              </div>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[9.5px] font-bold text-slate-500 uppercase tracking-wider">
+                      Username GitHub:
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Username GitHub Anda"
+                      value={inputUsername}
+                      onChange={(e) => setInputUsername(e.target.value)}
+                      className="w-full px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 text-slate-900"
+                    />
+                  </div>
 
-              <div className="p-3 bg-indigo-50 border border-indigo-100 rounded-xl text-[9.5px] text-indigo-800 leading-relaxed flex items-start gap-2">
-                <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
-                <span>Otentikasi ini menggunakan sertifikat enkripsi SSL OrbitCloud API. Anda dapat memutuskan akses kapan saja.</span>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[9.5px] font-bold text-slate-500 uppercase tracking-wider">
+                      GitHub Personal Access Token (PAT):
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+                      value={inputToken}
+                      onChange={(e) => setInputToken(e.target.value)}
+                      className="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 text-slate-900"
+                    />
+                  </div>
+                  <span className="text-[9px] text-slate-500">
+                    Gunakan PAT dengan scope `repo` untuk mengakses repositori privat asli Anda.
+                  </span>
+                </div>
+              )}
+
+              {/* OAUTH POPUP OPTION BUTTON */}
+              <div className="pt-2 border-t border-slate-100 flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={handleOpenOAuthPopup}
+                  className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-extrabold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow"
+                >
+                  <GitHubIcon className="w-3.5 h-3.5 text-white" />
+                  <span>Buka Jendela OAuth Login GitHub (Popup)</span>
+                </button>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
@@ -810,12 +1060,12 @@ export default function GitHubControllerPage() {
                   {isConnecting ? (
                     <>
                       <Loader2 className="w-3 h-3 animate-spin" />
-                      <span>Menghubungkan...</span>
+                      <span>Menghubungkan API...</span>
                     </>
                   ) : (
                     <>
                       <GitHubIcon className="w-3.5 h-3.5 text-white" />
-                      <span>Otentikasi & Sambungkan</span>
+                      <span>Tarik Repositori Asli</span>
                     </>
                   )}
                 </button>
@@ -832,7 +1082,7 @@ export default function GitHubControllerPage() {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <FolderGit2 className="w-4 h-4 text-indigo-600" />
-                <h3 className="text-xs font-bold text-slate-900">Tambah Repositori GitHub</h3>
+                <h3 className="text-xs font-bold text-slate-900">Tambah Repositori GitHub Asli</h3>
               </div>
               <button 
                 onClick={() => setIsAddRepoModalOpen(false)}
@@ -845,12 +1095,12 @@ export default function GitHubControllerPage() {
             <form onSubmit={handleAddRepository} className="flex flex-col gap-3">
               <div className="flex flex-col gap-1.5">
                 <label className="text-[9.5px] font-bold text-slate-500 uppercase tracking-wider">
-                  Nama Repositori:
+                  Nama Repositori GitHub:
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="contoh: my-awesome-app"
+                  placeholder="contoh: react, next.js, atau repo-anda"
                   value={newRepoName}
                   onChange={(e) => setNewRepoName(e.target.value)}
                   className="w-full px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600 text-slate-900"
@@ -905,7 +1155,7 @@ export default function GitHubControllerPage() {
                   ) : (
                     <>
                       <Plus className="w-3.5 h-3.5" />
-                      <span>Simpan Repositori</span>
+                      <span>Simpan & Cek API GitHub</span>
                     </>
                   )}
                 </button>
@@ -952,6 +1202,120 @@ export default function GitHubControllerPage() {
                 Tutup Konsol
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 4: GITHUB-CONFIG.JSON EDIT MODAL */}
+      {isConfigModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-lg w-full p-5 flex flex-col gap-4 animate-in fade-in zoom-in duration-200">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <Code2 className="w-4 h-4 text-indigo-600" />
+                <h3 className="text-xs font-bold text-slate-900">
+                  Pengaturan File <code className="font-mono text-indigo-600 bg-indigo-50 px-1 py-0.5 rounded">github-config.json</code>
+                </h3>
+              </div>
+              <button 
+                onClick={() => setIsConfigModalOpen(false)}
+                className="p-1 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveConfig} className="flex flex-col gap-3.5">
+              <p className="text-[10.5px] text-slate-500 font-medium leading-relaxed bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+                Data kredensial di bawah ini disimpan langsung ke file <strong className="text-slate-900 font-mono">github-config.json</strong> di root server OrbitCloud untuk otentikasi GitHub REST API & OAuth 2.0.
+              </p>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-bold text-slate-700">GitHub OAuth Client ID</label>
+                <input
+                  type="text"
+                  value={cfgClientId}
+                  onChange={(e) => setCfgClientId(e.target.value)}
+                  placeholder="Contoh: Ov23li... atau GITHUB_CLIENT_ID"
+                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-bold text-slate-700">
+                  GitHub OAuth Client Secret {githubConfig?.has_client_secret && <span className="text-emerald-600 font-normal">(Tersimpan di github-config.json)</span>}
+                </label>
+                <input
+                  type="password"
+                  value={cfgClientSecret}
+                  onChange={(e) => setCfgClientSecret(e.target.value)}
+                  placeholder={githubConfig?.has_client_secret ? "•••••••••••• (Isi hanya jika ingin memperbarui)" : "Masukkan OAuth Client Secret"}
+                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-bold text-slate-700">
+                  GitHub Personal Access Token (PAT) {githubConfig?.has_personal_access_token && <span className="text-sky-600 font-normal">(Aktif)</span>}
+                </label>
+                <input
+                  type="password"
+                  value={cfgToken}
+                  onChange={(e) => setCfgToken(e.target.value)}
+                  placeholder={githubConfig?.has_personal_access_token ? "•••••••••••• (Isi hanya jika ingin memperbarui)" : "ghp_xxxxxxxxxxxxxxxxxxxx (Opsional)"}
+                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-bold text-slate-700">OAuth Redirect URI</label>
+                <input
+                  type="text"
+                  value={cfgRedirectUri}
+                  onChange={(e) => setCfgRedirectUri(e.target.value)}
+                  placeholder="https://.../auth/callback/github"
+                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-bold text-slate-700">Webhook Secret Key</label>
+                <input
+                  type="text"
+                  value={cfgWebhookSecret}
+                  onChange={(e) => setCfgWebhookSecret(e.target.value)}
+                  placeholder="whsec_orbit_github_2026"
+                  className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsConfigModalOpen(false)}
+                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingConfig}
+                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  {isSavingConfig ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Menyimpan...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Simpan ke github-config.json</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
@@ -1043,87 +1407,30 @@ export default function GitHubControllerPage() {
               >
                 <div className="flex items-center gap-2.5">
                   <Wallet className="w-4 h-4 text-emerald-600" />
-                  <span>Isi Saldo / Top Up</span>
+                  <span>Deposit Saldo</span>
                 </div>
-                <span className="px-1.5 py-0.5 bg-emerald-50 text-emerald-700 text-[7px] font-extrabold rounded-full uppercase tracking-wider border border-emerald-200">
-                  PROMO
-                </span>
-              </button>
-
-              <button
-                onClick={() => {
-                  router.push('/dashboard/mycoins');
-                  setIsSidebarOpen(false);
-                }}
-                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer text-left"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Coins className="w-4 h-4 text-amber-500" />
-                  <span>Koin Orbit</span>
-                </div>
-              </button>
-
-              <div className="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider px-2.5 pt-4 pb-1.5">
-                Riwayat & Layanan
-              </div>
-
-              <button
-                onClick={() => {
-                  router.push('/dashboard/history-servers');
-                  setIsSidebarOpen(false);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer text-left"
-              >
-                <History className="w-4 h-4 text-indigo-600" />
-                <span>Riwayat Pembelian Server</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  router.push('/dashboard/history');
-                  setIsSidebarOpen(false);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer text-left"
-              >
-                <Receipt className="w-4 h-4 text-emerald-600" />
-                <span>Riwayat Transaksi Top Up</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  router.push('/dashboard/subscriptions');
-                  setIsSidebarOpen(false);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer text-left"
-              >
-                <Package className="w-4 h-4 text-amber-500" />
-                <span>Langganan Server Aktif</span>
-              </button>
-
-              <div className="text-[8px] font-extrabold text-slate-400 uppercase tracking-wider px-2.5 pt-4 pb-1.5">
-                Pengaturan
-              </div>
-
-              <button
-                onClick={() => {
-                  router.push('/dashboard/settings');
-                  setIsSidebarOpen(false);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer text-left"
-              >
-                <Settings className="w-4 h-4 text-slate-500" />
-                <span>Pengaturan Profil</span>
               </button>
             </nav>
 
             <div className="p-3 border-t border-slate-100 bg-slate-50/50">
-              <button
-                onClick={handleLogout}
-                className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold rounded-xl transition-colors cursor-pointer border border-red-200"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Keluar (Logout)</span>
-              </button>
+              <div className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-200">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-indigo-600 text-white font-bold text-xs flex items-center justify-center">
+                    {user?.fullname?.charAt(0) || 'U'}
+                  </div>
+                  <div className="flex flex-col overflow-hidden">
+                    <span className="text-[11px] font-bold text-slate-900 truncate max-w-[120px]">{user?.fullname}</span>
+                    <span className="text-[9px] text-slate-500 font-mono">ID: #{user?.id}</span>
+                  </div>
+                </div>
+                <button 
+                  onClick={handleLogout}
+                  className="p-1.5 hover:bg-red-50 text-slate-400 hover:text-red-600 rounded-lg transition-colors cursor-pointer"
+                  title="Keluar"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
