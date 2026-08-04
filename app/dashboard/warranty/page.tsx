@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Server, 
-  MessageSquare, 
   LogOut, 
   User, 
   ShieldCheck, 
@@ -20,23 +19,22 @@ import {
   History,
   Receipt,
   Bell,
-  Clock,
   Home,
   ArrowLeft,
   Shield,
-  AlertTriangle,
   Cpu,
   Check,
   Copy,
   ExternalLink,
   Activity,
   HardDrive,
+  CheckCircle2,
+  Search,
+  Zap,
+  Sparkles,
   RefreshCw,
   Info,
-  CheckCircle2,
-  Lock,
-  Search,
-  Zap
+  Sliders
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -185,7 +183,7 @@ export default function WarrantyPage() {
 
       if (data.server) {
         setClaimedServer(data.server);
-        showToast('Klaim garansi berhasil diproses! Server baru siap.');
+        showToast('Klaim garansi berhasil diproses! Server baru telah terbit.');
       } else {
         showToast('Klaim garansi berhasil diproses.');
       }
@@ -230,47 +228,46 @@ export default function WarrantyPage() {
   if (authLoading || loading || !user) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-4">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
-          <span className="text-xs font-bold text-slate-500 tracking-wide">Memuat pusat garansi…</span>
+        <div className="flex flex-col items-center gap-2">
+          <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+          <span className="text-[10px] font-bold text-slate-500 tracking-wide uppercase">Memuat Pusat Garansi…</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/50 text-slate-900 font-sans flex flex-col selection:bg-indigo-600 selection:text-white">
+    <div className="min-h-screen bg-slate-50/60 text-slate-900 font-sans flex flex-col selection:bg-indigo-600 selection:text-white antialiased">
       {/* Header Glassmorphism */}
-      <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-xl border-b border-slate-100 shadow-sm">
-        <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-50 bg-white/85 backdrop-blur-md border-b border-slate-200/60 shadow-2xs">
+        <div className="max-w-2xl mx-auto px-3.5 sm:px-4 h-13 sm:h-14 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
             <button
               onClick={() => setIsSidebarOpen(true)}
-              className="p-2 hover:bg-slate-100 rounded-xl text-slate-600 transition-colors cursor-pointer flex items-center justify-center shrink-0"
+              className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors cursor-pointer flex items-center justify-center shrink-0"
               id="hamburger-menu-btn"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-4 h-4" />
             </button>
 
-            <Link href="/dashboard" className="flex items-center gap-2.5 hover:opacity-85 transition-opacity">
+            <Link href="/dashboard" className="flex items-center gap-2 hover:opacity-85 transition-opacity">
               <img 
                 src="https://files.catbox.moe/n1c0wv.jpg" 
-                className="w-7 h-7 rounded-xl object-cover border border-slate-200/80 shrink-0 shadow-sm" 
+                className="w-6 h-6 rounded-lg object-cover border border-slate-200/80 shrink-0 shadow-2xs" 
                 alt="Orbit Cloud Logo"
-                referrerPolicy="no-referrer"
               />
               <div className="flex flex-col leading-none">
-                <span className="text-xs font-black tracking-tight text-slate-900 uppercase">
+                <span className="text-[11px] font-extrabold tracking-tight text-slate-900 uppercase">
                   Orbit Cloud
                 </span>
                 <span className="text-[8px] font-bold text-slate-400 mt-0.5 tracking-wider uppercase">
-                  Client Portal
+                  Warranty Center
                 </span>
               </div>
             </Link>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               onClick={() => {
                 setIsNotificationOpen(!isNotificationOpen);
@@ -278,27 +275,27 @@ export default function WarrantyPage() {
                   handleMarkNotificationsRead();
                 }
               }}
-              className="relative p-2 hover:bg-slate-100 rounded-xl text-slate-600 transition-colors cursor-pointer flex items-center justify-center shrink-0"
+              className="relative p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors cursor-pointer flex items-center justify-center shrink-0"
               id="bell-notification-btn"
             >
-              <Bell className="w-4 h-4" />
+              <Bell className="w-3.5 h-3.5" />
               {unreadNotifCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-indigo-600 rounded-full ring-2 ring-white animate-pulse" />
+                <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-indigo-600 rounded-full ring-2 ring-white animate-pulse" />
               )}
             </button>
 
-            <div className="hidden sm:flex items-center gap-2 pl-2 pr-3 py-1 bg-slate-100/80 border border-slate-200/50 rounded-full">
-              <div className="w-5 h-5 rounded-full bg-slate-900 flex items-center justify-center shadow-sm">
-                <User className="w-3 h-3 text-white" />
+            <div className="hidden sm:flex items-center gap-1.5 pl-2 pr-2.5 py-0.5 bg-slate-100/80 border border-slate-200/50 rounded-full">
+              <div className="w-4 h-4 rounded-full bg-slate-900 flex items-center justify-center shadow-2xs">
+                <User className="w-2.5 h-2.5 text-white" />
               </div>
-              <span className="text-xs font-bold text-slate-700 tracking-tight">{user.fullname}</span>
+              <span className="text-[11px] font-bold text-slate-700 tracking-tight">{user.fullname}</span>
             </div>
 
             <button 
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all cursor-pointer uppercase tracking-wider"
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all cursor-pointer uppercase tracking-wider"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-3 h-3" />
               <span className="hidden sm:inline">Keluar</span>
             </button>
           </div>
@@ -308,47 +305,48 @@ export default function WarrantyPage() {
       {/* Notifications Drawer */}
       <AnimatePresence>
         {isNotificationOpen && (
-          <div className="max-w-3xl mx-auto w-full px-4 relative">
+          <div className="max-w-2xl mx-auto w-full px-3.5 relative">
             <motion.div 
-              initial={{ opacity: 0, y: -10, scale: 0.95 }}
+              initial={{ opacity: 0, y: -6, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.95 }}
-              className="absolute right-4 top-2 z-50 w-72 sm:w-80 bg-white border border-slate-100 rounded-2xl shadow-xl shadow-slate-200/50 p-4 flex flex-col gap-3"
+              exit={{ opacity: 0, y: -6, scale: 0.98 }}
+              transition={{ duration: 0.15 }}
+              className="absolute right-3.5 top-1 z-50 w-72 bg-white border border-slate-200/80 rounded-2xl shadow-xl p-3 flex flex-col gap-2.5"
             >
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <Bell className="w-3.5 h-3.5 text-indigo-600" />
-                  Notifikasi & Aktivitas
+              <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                <span className="text-[10px] font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <Bell className="w-3 h-3 text-indigo-600" />
+                  Notifikasi
                 </span>
                 <button 
                   onClick={() => setIsNotificationOpen(false)}
-                  className="p-1 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-600 transition-colors"
+                  className="p-1 hover:bg-slate-100 rounded-md text-slate-400 hover:text-slate-600 transition-colors"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-3 h-3" />
                 </button>
               </div>
-              <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
+              <div className="max-h-52 overflow-y-auto space-y-1.5 pr-0.5">
                 {notifications.length === 0 ? (
-                  <div className="text-center py-6 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                  <div className="text-center py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                     Belum ada notifikasi baru.
                   </div>
                 ) : (
                   notifications.map((notif) => (
                     <div 
                       key={notif.id} 
-                      className="p-3 rounded-xl border border-slate-100 bg-slate-50/80 text-xs leading-relaxed flex flex-col gap-1"
+                      className="p-2.5 rounded-xl border border-slate-100 bg-slate-50/80 text-[11px] leading-snug flex flex-col gap-0.5"
                     >
                       <div className="flex justify-between items-start gap-2">
-                        <span className={`font-extrabold text-[10px] uppercase tracking-wider ${
+                        <span className={`font-extrabold text-[9px] uppercase tracking-wider ${
                           notif.type === 'success' ? 'text-emerald-600' : notif.type === 'error' ? 'text-red-600' : 'text-slate-700'
                         }`}>
                           {notif.title}
                         </span>
-                        <span className="text-[9px] text-slate-400 font-mono">
+                        <span className="text-[8px] text-slate-400 font-mono">
                           {new Date(notif.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
-                      <p className="font-medium text-slate-600 text-[11px]">{notif.message}</p>
+                      <p className="font-medium text-slate-600 text-[10px]">{notif.message}</p>
                     </div>
                   ))
                 )}
@@ -358,24 +356,24 @@ export default function WarrantyPage() {
         )}
       </AnimatePresence>
 
-      <main className="max-w-3xl mx-auto px-4 py-6 sm:py-8 flex-grow w-full flex flex-col gap-6">
+      <main className="max-w-2xl mx-auto px-3.5 sm:px-4 py-4 sm:py-5 flex-grow w-full flex flex-col gap-4">
         
         {/* Navigation Breadcrumb Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
             <Link 
               href="/dashboard" 
-              className="p-2.5 bg-white border border-slate-200/80 rounded-2xl text-slate-600 hover:text-slate-900 hover:border-slate-300 transition-all cursor-pointer shadow-sm active:scale-95"
+              className="p-2 bg-white border border-slate-200/80 rounded-xl text-slate-600 hover:text-slate-900 hover:border-slate-300 transition-all cursor-pointer shadow-2xs active:scale-95"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-3.5 h-3.5" />
             </Link>
             <div className="flex flex-col">
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-extrabold text-indigo-600 bg-indigo-50 border border-indigo-100/80 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                  Automated Self-Service
+              <div className="flex items-center gap-1.5">
+                <span className="text-[9px] font-extrabold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-md uppercase tracking-wider">
+                  System Self-Service
                 </span>
               </div>
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight mt-0.5">
+              <h1 className="text-base sm:text-lg font-black text-slate-900 tracking-tight mt-0.5">
                 Klaim Garansi Server
               </h1>
             </div>
@@ -383,51 +381,62 @@ export default function WarrantyPage() {
 
           {/* Search bar for registered servers */}
           {servers.length > 0 && (
-            <div className="relative min-w-[200px]">
-              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <div className="relative min-w-[180px]">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input 
                 type="text"
-                placeholder="Cari nama server..."
+                placeholder="Cari server..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3.5 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 transition-all"
+                className="w-full pl-8 pr-3 py-1.5 text-[11px] font-semibold bg-white border border-slate-200/90 rounded-xl focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 transition-all shadow-2xs"
               />
             </div>
           )}
         </div>
 
-        {/* Hero Notice Banner */}
+        {/* Modern Non-Generic Hero Banner (Dark Slate & Indigo Accent) */}
         <motion.div 
-          initial={{ opacity: 0, y: 15 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-white border border-slate-100 rounded-3xl p-5 sm:p-6 shadow-xl shadow-slate-200/40 relative overflow-hidden flex flex-col gap-4"
+          transition={{ duration: 0.2 }}
+          className="bg-slate-900 text-white border border-slate-800 rounded-2xl p-4 sm:p-4.5 shadow-xl shadow-slate-950/20 relative overflow-hidden flex flex-col gap-3"
         >
-          <div className="absolute top-0 right-0 w-72 h-72 bg-gradient-to-bl from-emerald-50 via-indigo-50/50 to-transparent rounded-bl-full opacity-60 pointer-events-none -z-10" />
+          <div className="absolute -top-12 -right-12 w-48 h-48 bg-gradient-to-br from-indigo-500/20 to-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
           
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0 shadow-inner">
-              <ShieldCheck className="w-6 h-6" />
-            </div>
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-black text-slate-900">Garansi Penuh 100% Orbit Cloud</span>
-                <span className="text-[9px] font-extrabold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-md uppercase">Instan 24/7</span>
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0">
+                <ShieldCheck className="w-4 h-4" />
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed font-medium">
-                Pusat penukaran & pemulihan server otomatis apabila server Anda mengalami masalah teknis, error, atau kendala performa. Sistem akan secara otomatis menginstal ulang server baru tanpa perlu menunggu staf bantuan.
-              </p>
+              <div className="flex flex-col">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-black text-white uppercase tracking-tight">Orbit Cloud Warranty Protocol</span>
+                  <span className="text-[8px] font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-1.5 py-0.5 rounded uppercase">24/7 Automated</span>
+                </div>
+                <span className="text-[10px] text-slate-400 font-medium">Layanan garansi tukar server instan langsung melalui API Pterodactyl</span>
+              </div>
             </div>
           </div>
 
-          <div className="bg-amber-50/80 border border-amber-200/60 p-3.5 rounded-2xl flex items-start gap-3">
-            <div className="bg-amber-100 p-1 rounded-full shrink-0">
-              <AlertTriangle className="w-4 h-4 text-amber-700" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 border-t border-slate-800/80 pt-3 text-[10px] font-medium leading-relaxed text-slate-300">
+            <div className="flex items-start gap-2 bg-slate-950/50 border border-slate-800/60 p-2.5 rounded-xl">
+              <div className="p-1 rounded-md bg-indigo-500/20 text-indigo-400 shrink-0 mt-0.5">
+                <Zap className="w-3 h-3" />
+              </div>
+              <div className="flex flex-col">
+                <span className="font-bold text-white uppercase tracking-wider text-[9px]">Instalasi Otomatis Instan</span>
+                <span className="text-slate-400 text-[10px]">Server baru otomatis terbit & siap di panel Pterodactyl dalam hitungan detik.</span>
+              </div>
             </div>
-            <div className="flex flex-col gap-0.5">
-              <span className="text-[10px] font-black text-amber-900 uppercase tracking-widest">PERHATIAN PENTING PROSEDUR KLAIM</span>
-              <p className="text-[11px] text-amber-800 leading-relaxed font-medium">
-                Klaim garansi akan <strong className="font-bold underline">MENGHAPUS server lama</strong> pada panel Pterodactyl dan menggantinya dengan instans server yang baru. Pastikan Anda telah mengunduh backup file penting jika diperlukan sebelum mengklaim.
-              </p>
+
+            <div className="flex items-start gap-2 bg-slate-950/50 border border-slate-800/60 p-2.5 rounded-xl">
+              <div className="p-1 rounded-md bg-emerald-500/20 text-emerald-400 shrink-0 mt-0.5">
+                <RefreshCw className="w-3 h-3" />
+              </div>
+              <div className="flex flex-col">
+                <span className="font-bold text-white uppercase tracking-wider text-[9px]">Reset Instans Bersih</span>
+                <span className="text-slate-400 text-[10px]">Menghapus instans lama di panel & membuat server baru. Unduh backup data lokal jika diperlukan.</span>
+              </div>
             </div>
           </div>
         </motion.div>
@@ -436,77 +445,78 @@ export default function WarrantyPage() {
         <AnimatePresence>
           {claimedServer && (
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              initial={{ opacity: 0, scale: 0.98, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: -15 }}
-              className="bg-slate-900 text-white rounded-3xl border border-slate-800 p-6 sm:p-8 flex flex-col gap-6 shadow-2xl shadow-slate-950/30 relative overflow-hidden"
+              exit={{ opacity: 0, scale: 0.98, y: -10 }}
+              transition={{ duration: 0.2 }}
+              className="bg-slate-900 text-white rounded-2xl border border-slate-800 p-4 sm:p-5 flex flex-col gap-4 shadow-xl relative overflow-hidden"
             >
-              <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/10 rounded-full filter blur-3xl pointer-events-none" />
+              <div className="absolute top-0 right-0 w-48 h-48 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
               
-              <div className="flex justify-between items-start border-b border-slate-800/80 pb-4">
-                <div className="flex gap-3.5 items-center">
-                  <div className="w-12 h-12 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl flex items-center justify-center text-emerald-400 shadow-inner">
-                    <CheckCircle2 className="w-6 h-6 animate-bounce" />
+              <div className="flex justify-between items-start border-b border-slate-800/80 pb-3">
+                <div className="flex gap-2.5 items-center">
+                  <div className="w-9 h-9 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-center justify-center text-emerald-400 shrink-0">
+                    <CheckCircle2 className="w-4.5 h-4.5" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full">KLAIM BERHASIL</span>
-                    <h3 className="text-base sm:text-lg font-black text-white mt-1.5">{claimedServer.server_name}</h3>
+                    <span className="text-[9px] font-extrabold uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">KLAIM BERHASIL</span>
+                    <h3 className="text-xs sm:text-sm font-black text-white mt-1">{claimedServer.server_name}</h3>
                   </div>
                 </div>
                 <button 
                   onClick={() => setClaimedServer(null)}
-                  className="p-1.5 hover:bg-slate-800 rounded-xl text-slate-400 hover:text-white transition-colors cursor-pointer"
+                  className="p-1 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 font-mono text-xs">
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5 text-slate-300">
-                  <span className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">URL PTERODACTYL</span>
-                  <div className="flex items-center gap-2">
+              <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2.5 font-mono text-[11px]">
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 text-slate-300">
+                  <span className="text-slate-400 text-[9px] font-bold uppercase tracking-wider">URL PTERODACTYL PANEL</span>
+                  <div className="flex items-center gap-1.5">
                     <span className="text-white select-all break-all font-semibold">{claimedServer.panel_url}</span>
                     <button 
                       onClick={() => copyToClipboard(claimedServer.panel_url, 'panelUrl')}
-                      className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition-colors shrink-0 cursor-pointer"
+                      className="p-1 hover:bg-slate-800 rounded-md text-slate-400 hover:text-white transition-colors shrink-0 cursor-pointer"
                     >
-                      {isCopiedPanelUrl ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                      {isCopiedPanelUrl ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
                   </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5 text-slate-300 border-t border-slate-800/60 pt-3">
-                  <span className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">PANEL USERNAME</span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-white select-all font-bold text-sm">{claimedServer.panel_username}</span>
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 text-slate-300 border-t border-slate-800/60 pt-2">
+                  <span className="text-slate-400 text-[9px] font-bold uppercase tracking-wider">PANEL USERNAME</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-white select-all font-bold">{claimedServer.panel_username}</span>
                     <button 
                       onClick={() => copyToClipboard(claimedServer.panel_username, 'username')}
-                      className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition-colors shrink-0 cursor-pointer"
+                      className="p-1 hover:bg-slate-800 rounded-md text-slate-400 hover:text-white transition-colors shrink-0 cursor-pointer"
                     >
-                      {isCopiedUsername ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                      {isCopiedUsername ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
                   </div>
                 </div>
 
-                <div className="flex justify-between items-center text-slate-300 border-t border-slate-800/60 pt-3">
-                  <span className="text-slate-400 text-[10px] font-bold uppercase tracking-wider font-sans">KATA SANDI</span>
-                  <span className="font-bold text-emerald-400 text-xs font-sans">Gunakan Kata Sandi Sebelumnya</span>
+                <div className="flex justify-between items-center text-slate-300 border-t border-slate-800/60 pt-2 font-sans">
+                  <span className="text-slate-400 text-[9px] font-bold uppercase tracking-wider">KATA SANDI</span>
+                  <span className="font-bold text-emerald-400 text-[10px]">Gunakan Kata Sandi Sebelumnya</span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <a 
                   href={claimedServer.panel_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="py-3.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black rounded-2xl text-xs uppercase tracking-wider text-center flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg shadow-emerald-500/20 active:scale-95"
+                  className="py-2.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black rounded-xl text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-md shadow-emerald-500/20 active:scale-95"
                 >
                   <span>Buka Panel Control</span>
-                  <ExternalLink className="w-4 h-4" />
+                  <ExternalLink className="w-3.5 h-3.5" />
                 </a>
                 <button 
                   onClick={() => setClaimedServer(null)}
-                  className="py-3.5 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-2xl text-xs font-bold uppercase tracking-wider text-slate-200 transition-all text-center cursor-pointer active:scale-95"
+                  className="py-2.5 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-xl text-[11px] font-bold uppercase tracking-wider text-slate-200 transition-all text-center cursor-pointer active:scale-95"
                 >
                   Selesai & Tutup Informas
                 </button>
@@ -516,27 +526,28 @@ export default function WarrantyPage() {
         </AnimatePresence>
 
         {/* Server List Container */}
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="text-xs font-black text-slate-500 uppercase tracking-widest">
-              Daftar Server Terdaftar ({filteredServers.length})
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between px-0.5">
+            <h2 className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
+              <Server className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Daftar Server Terdaftar ({filteredServers.length})</span>
             </h2>
           </div>
 
           {filteredServers.length === 0 ? (
             <motion.div 
-              initial={{ opacity: 0, y: 15 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-white border border-slate-100 rounded-3xl p-8 sm:p-12 flex flex-col items-center justify-center text-center gap-4 shadow-xl shadow-slate-200/30"
+              className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-3 shadow-2xs"
             >
-              <div className="w-16 h-16 bg-slate-50 border border-slate-200/60 rounded-full flex items-center justify-center text-slate-400 shadow-inner">
-                <Server className="w-8 h-8" />
+              <div className="w-12 h-12 bg-slate-50 border border-slate-200/60 rounded-full flex items-center justify-center text-slate-400">
+                <Server className="w-6 h-6" />
               </div>
-              <div className="space-y-1 max-w-sm">
-                <h3 className="text-base font-black text-slate-800 uppercase tracking-tight">
+              <div className="space-y-0.5 max-w-xs">
+                <h3 className="text-xs font-black text-slate-800 uppercase tracking-tight">
                   {searchQuery ? 'Server Tidak Ditemukan' : 'Belum Ada Server Terdaftar'}
                 </h3>
-                <p className="text-xs text-slate-500 font-medium leading-relaxed">
+                <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
                   {searchQuery 
                     ? `Tidak ada server yang cocok dengan kata kunci "${searchQuery}".` 
                     : 'Anda belum memiliki instans server aktif. Silakan sewa server terlebih dahulu melalui katalog.'
@@ -546,15 +557,15 @@ export default function WarrantyPage() {
               {!searchQuery && (
                 <Link 
                   href="/product" 
-                  className="mt-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-bold transition-all uppercase tracking-wider shadow-lg shadow-indigo-600/20 active:scale-95 flex items-center gap-2"
+                  className="mt-1 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[11px] font-bold transition-all uppercase tracking-wider shadow-md shadow-indigo-600/20 active:scale-95 flex items-center gap-1.5"
                 >
                   <span>Lihat Katalog Produk</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               )}
             </motion.div>
           ) : (
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3">
               {filteredServers.map((srv) => {
                 const isActive = srv.status === 'active';
                 const createdDate = new Date(srv.created_at);
@@ -573,35 +584,36 @@ export default function WarrantyPage() {
                 return (
                   <motion.div 
                     key={srv.id} 
-                    initial={{ opacity: 0, y: 15 }}
+                    initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-white border border-slate-100 rounded-3xl p-5 sm:p-6 flex flex-col gap-4 shadow-xl shadow-slate-200/30 hover:shadow-2xl hover:shadow-slate-200/50 transition-all group"
+                    transition={{ duration: 0.15 }}
+                    className="bg-white border border-slate-200/80 rounded-2xl p-4 flex flex-col gap-3 shadow-2xs hover:shadow-md hover:border-slate-300 transition-all group"
                   >
                     
                     {/* Header server card */}
-                    <div className="flex justify-between items-start border-b border-slate-100/80 pb-4">
-                      <div className="flex gap-3.5 items-center">
-                        <div className="w-11 h-11 bg-indigo-50/80 border border-indigo-100 rounded-2xl flex items-center justify-center text-indigo-600 shrink-0 group-hover:scale-105 transition-transform shadow-inner">
-                          <Server className="w-5 h-5" />
+                    <div className="flex justify-between items-start border-b border-slate-100 pb-3">
+                      <div className="flex gap-2.5 items-center">
+                        <div className="w-9 h-9 bg-indigo-50 border border-indigo-100 rounded-xl flex items-center justify-center text-indigo-600 shrink-0 group-hover:scale-105 transition-transform">
+                          <Server className="w-4 h-4" />
                         </div>
                         <div className="flex flex-col">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="text-sm sm:text-base font-black text-slate-900 tracking-tight leading-none">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <h3 className="text-xs sm:text-sm font-black text-slate-900 tracking-tight leading-none">
                               {srv.server_name}
                             </h3>
                             {srv.is_free_tier === 1 && (
-                              <span className="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 text-[9px] font-extrabold uppercase rounded-full">
+                              <span className="px-1.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 text-[8px] font-extrabold uppercase rounded-md">
                                 Free Tier
                               </span>
                             )}
                           </div>
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">
+                          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
                             {srv.package_name || 'Hosting Server'}
                           </span>
                         </div>
                       </div>
 
-                      <span className={`px-3 py-1 text-xs font-black tracking-wider uppercase rounded-full shadow-sm ${
+                      <span className={`px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider uppercase rounded-full shadow-2xs ${
                         isActive 
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' 
                           : 'bg-red-50 text-red-700 border border-red-100'
@@ -611,50 +623,50 @@ export default function WarrantyPage() {
                     </div>
 
                     {/* Hardware specs bar */}
-                    <div className="grid grid-cols-3 gap-2.5">
-                      <div className="flex flex-col items-center justify-center p-3 bg-slate-50/80 border border-slate-200/50 rounded-2xl">
-                        <div className="flex items-center gap-1.5 text-slate-400 mb-0.5">
-                          <Cpu className="w-3.5 h-3.5 text-indigo-500" />
-                          <span className="text-[9px] font-black uppercase tracking-wider">CPU Limit</span>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="flex flex-col items-center justify-center p-2 bg-slate-50/80 border border-slate-200/50 rounded-xl">
+                        <div className="flex items-center gap-1 text-slate-400 mb-0.5">
+                          <Cpu className="w-3 h-3 text-indigo-500" />
+                          <span className="text-[8px] font-black uppercase tracking-wider">CPU Limit</span>
                         </div>
-                        <span className="text-xs font-extrabold text-slate-800 font-mono">{srv.cpu}</span>
+                        <span className="text-[11px] font-extrabold text-slate-800 font-mono">{srv.cpu}</span>
                       </div>
-                      <div className="flex flex-col items-center justify-center p-3 bg-slate-50/80 border border-slate-200/50 rounded-2xl">
-                        <div className="flex items-center gap-1.5 text-slate-400 mb-0.5">
-                          <Activity className="w-3.5 h-3.5 text-emerald-500" />
-                          <span className="text-[9px] font-black uppercase tracking-wider">RAM Memory</span>
+                      <div className="flex flex-col items-center justify-center p-2 bg-slate-50/80 border border-slate-200/50 rounded-xl">
+                        <div className="flex items-center gap-1 text-slate-400 mb-0.5">
+                          <Activity className="w-3 h-3 text-emerald-500" />
+                          <span className="text-[8px] font-black uppercase tracking-wider">RAM Memory</span>
                         </div>
-                        <span className="text-xs font-extrabold text-slate-800 font-mono">{srv.ram}</span>
+                        <span className="text-[11px] font-extrabold text-slate-800 font-mono">{srv.ram}</span>
                       </div>
-                      <div className="flex flex-col items-center justify-center p-3 bg-slate-50/80 border border-slate-200/50 rounded-2xl">
-                        <div className="flex items-center gap-1.5 text-slate-400 mb-0.5">
-                          <HardDrive className="w-3.5 h-3.5 text-blue-500" />
-                          <span className="text-[9px] font-black uppercase tracking-wider">Disk Storage</span>
+                      <div className="flex flex-col items-center justify-center p-2 bg-slate-50/80 border border-slate-200/50 rounded-xl">
+                        <div className="flex items-center gap-1 text-slate-400 mb-0.5">
+                          <HardDrive className="w-3 h-3 text-blue-500" />
+                          <span className="text-[8px] font-black uppercase tracking-wider">Disk Storage</span>
                         </div>
-                        <span className="text-xs font-extrabold text-slate-800 font-mono">{srv.disk}</span>
+                        <span className="text-[11px] font-extrabold text-slate-800 font-mono">{srv.disk}</span>
                       </div>
                     </div>
 
                     {/* Warranty Details Box */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-slate-50/80 rounded-2xl border border-slate-200/60 text-xs font-medium">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 bg-slate-50/70 rounded-xl border border-slate-200/60 text-[11px]">
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-400 font-bold uppercase text-[10px] tracking-wider">OS Runtime:</span>
-                        <span className="text-slate-800 font-bold bg-white px-2.5 py-1 rounded-lg border border-slate-200/60 shadow-sm text-[11px]">
+                        <span className="text-slate-400 font-bold uppercase text-[9px] tracking-wider">Runtime Environment:</span>
+                        <span className="text-slate-800 font-bold bg-white px-2 py-0.5 rounded-md border border-slate-200/60 shadow-2xs text-[10px]">
                           {srv.node_version === 'samp' ? 'Linux SA-MP' : srv.node_version === 'samp-windows' ? 'Windows SA-MP' : `Node.js ${srv.node_version}`}
                         </span>
                       </div>
 
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-400 font-bold uppercase text-[10px] tracking-wider">Sisa Batas Klaim:</span>
-                        <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-slate-200/60 shadow-sm">
-                          <Shield className="w-3.5 h-3.5 text-indigo-600" />
-                          <span className="text-slate-900 font-black text-[11px] font-mono">{remainingClaims}x / {maxClaims}x</span>
+                        <span className="text-slate-400 font-bold uppercase text-[9px] tracking-wider">Sisa Limit Klaim:</span>
+                        <div className="flex items-center gap-1 bg-white px-2 py-0.5 rounded-md border border-slate-200/60 shadow-2xs">
+                          <Shield className="w-3 h-3 text-indigo-600" />
+                          <span className="text-slate-900 font-black text-[10px] font-mono">{remainingClaims}x / {maxClaims}x</span>
                         </div>
                       </div>
 
-                      <div className="sm:col-span-2 flex justify-between items-center border-t border-slate-200/60 pt-2.5 mt-0.5">
-                        <span className="text-slate-400 font-bold uppercase text-[10px] tracking-wider">Masa Garansi Aktif:</span>
-                        <span className={`font-bold font-mono text-[11px] ${isWarrantyExpired ? "text-red-600" : "text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100"}`}>
+                      <div className="sm:col-span-2 flex justify-between items-center border-t border-slate-200/60 pt-2 mt-0.5">
+                        <span className="text-slate-400 font-bold uppercase text-[9px] tracking-wider">Masa Garansi Aktif:</span>
+                        <span className={`font-bold font-mono text-[10px] ${isWarrantyExpired ? "text-red-600" : "text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100"}`}>
                           {expiryDate.toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' })}
                         </span>
                       </div>
@@ -665,13 +677,13 @@ export default function WarrantyPage() {
                       <button
                         onClick={() => setClaimTarget({ id: srv.id, name: srv.server_name })}
                         disabled={claiming === srv.id}
-                        className="w-full py-3.5 bg-slate-900 hover:bg-indigo-600 text-white rounded-2xl text-xs font-bold tracking-wider uppercase transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md hover:shadow-indigo-600/20 active:scale-[0.98]"
+                        className="w-full py-2.5 bg-slate-900 hover:bg-indigo-600 text-white rounded-xl text-[11px] font-bold tracking-wider uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm active:scale-[0.98]"
                       >
-                        {claiming === srv.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
+                        {claiming === srv.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ShieldCheck className="w-3.5 h-3.5" />}
                         <span>{claiming === srv.id ? 'Memproses Klaim...' : 'KLAIM GARANSI SEKARANG'}</span>
                       </button>
                     ) : (
-                      <div className="w-full py-3 bg-slate-100 text-slate-400 rounded-2xl text-xs font-black tracking-wider text-center cursor-not-allowed border border-slate-200/60 uppercase">
+                      <div className="w-full py-2 bg-slate-100 text-slate-400 rounded-xl text-[10px] font-extrabold tracking-wider text-center cursor-not-allowed border border-slate-200/60 uppercase">
                         {!isActive ? 'SERVER SUSPENDED' : isWarrantyExpired ? 'GARANSI KEDALUWARSA' : 'LIMIT KLAIM HABIS'}
                       </div>
                     )}
@@ -686,52 +698,53 @@ export default function WarrantyPage() {
       {/* Confirmation Modal */}
       <AnimatePresence>
         {claimTarget && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5">
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setClaimTarget(null)}
-              className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"
+              className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="relative bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl z-10 flex flex-col gap-5 text-left"
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ duration: 0.15 }}
+              className="relative bg-white border border-slate-200/90 rounded-2xl p-5 max-w-sm w-full shadow-2xl z-10 flex flex-col gap-4 text-left"
             >
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0 shadow-inner">
-                  <AlertTriangle className="w-6 h-6 animate-pulse" />
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+                  <RefreshCw className="w-5 h-5 animate-spin" style={{ animationDuration: '6s' }} />
                 </div>
                 <div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-600">KONFIRMASI PERGANTIAN SERVER</span>
-                  <h3 className="text-base font-black text-slate-900">Klaim Garansi {claimTarget.name}?</h3>
+                  <span className="text-[9px] font-extrabold uppercase tracking-widest text-indigo-600">KONFIRMASI RESET SERVER</span>
+                  <h3 className="text-sm font-black text-slate-900">Klaim Garansi {claimTarget.name}?</h3>
                 </div>
               </div>
 
-              <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-xs text-slate-600 space-y-2 leading-relaxed">
+              <div className="bg-slate-50 border border-slate-200/70 rounded-xl p-3 text-[11px] text-slate-600 space-y-1.5 leading-relaxed">
                 <p>
-                  Proses klaim garansi ini akan <strong className="text-slate-900 font-bold">MENGHAPUS server lama</strong> pada Pterodactyl dan membuat ulang server baru secara otomatis.
+                  Proses ini akan <strong className="text-slate-900 font-bold">membuat ulang instans server bersih</strong> pada Pterodactyl. Data lama pada panel akan di-reset.
                 </p>
-                <div className="flex items-center gap-2 text-indigo-600 font-bold pt-1 border-t border-slate-200/60">
-                  <Zap className="w-4 h-4" />
-                  <span>Sisa limit klaim akan berkurang 1.</span>
+                <div className="flex items-center gap-1.5 text-indigo-600 font-bold pt-1 border-t border-slate-200/60 text-[10px]">
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>Sisa kuota garansi akan berkurang 1.</span>
                 </div>
               </div>
 
-              <div className="flex gap-3 mt-2">
+              <div className="flex gap-2">
                 <button
                   onClick={() => setClaimTarget(null)}
-                  className="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl text-xs font-bold transition-all cursor-pointer"
+                  className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-[11px] font-bold transition-all cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   onClick={handleConfirmClaim}
-                  className="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-bold transition-all shadow-lg shadow-indigo-600/20 cursor-pointer active:scale-95"
+                  className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[11px] font-bold transition-all shadow-md shadow-indigo-600/20 cursor-pointer active:scale-95"
                 >
-                  Ya, Klaim Garansi
+                  Ya, Reset & Klaim
                 </button>
               </div>
             </motion.div>
@@ -739,9 +752,9 @@ export default function WarrantyPage() {
         )}
       </AnimatePresence>
 
-      <footer className="border-t border-slate-200/50 py-4 text-center mt-auto bg-white/60">
-        <div className="max-w-3xl mx-auto px-4">
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+      <footer className="border-t border-slate-200/60 py-3 text-center mt-auto bg-white/60">
+        <div className="max-w-2xl mx-auto px-4">
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
             &copy; {new Date().getFullYear()} Orbit Cloud. Seluruh hak cipta dilindungi.
           </p>
         </div>
@@ -755,7 +768,7 @@ export default function WarrantyPage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm"
+              className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
               onClick={() => setIsSidebarOpen(false)}
               id="sidebar-backdrop"
             />
@@ -764,20 +777,19 @@ export default function WarrantyPage() {
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="relative flex flex-col w-72 max-w-[85vw] h-full bg-slate-950 text-slate-100 shadow-2xl z-10" 
+              transition={{ type: 'spring', damping: 25, stiffness: 220 }}
+              className="relative flex flex-col w-64 max-w-[80vw] h-full bg-slate-950 text-slate-100 shadow-2xl z-10" 
               id="sidebar-drawer-content"
             >
-              <div className="flex items-center justify-between p-4 border-b border-slate-800">
-                <div className="flex items-center gap-2.5">
+              <div className="flex items-center justify-between p-3.5 border-b border-slate-800">
+                <div className="flex items-center gap-2">
                   <img 
                     src="https://files.catbox.moe/n1c0wv.jpg" 
-                    className="w-7 h-7 rounded-lg object-cover border border-slate-800 shrink-0" 
+                    className="w-6 h-6 rounded-md object-cover border border-slate-800 shrink-0" 
                     alt="Orbit Cloud Logo"
-                    referrerPolicy="no-referrer"
                   />
                   <div className="flex flex-col">
-                    <span className="text-xs font-extrabold tracking-tight text-white uppercase leading-none">
+                    <span className="text-[11px] font-extrabold tracking-tight text-white uppercase leading-none">
                       Orbit Cloud
                     </span>
                     <span className="text-[7px] font-bold text-blue-400 uppercase tracking-widest mt-0.5">
@@ -788,26 +800,26 @@ export default function WarrantyPage() {
 
                 <button 
                   onClick={() => setIsSidebarOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all cursor-pointer"
+                  className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-all cursor-pointer"
                   aria-label="Close menu"
                   id="close-sidebar-btn"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              <div className="p-4 bg-slate-900/60 border-b border-slate-800/80 flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
-                  <User className="w-4.5 h-4.5" />
+              <div className="p-3 bg-slate-900/60 border-b border-slate-800/80 flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+                  <User className="w-4 h-4" />
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <span className="text-xs font-bold text-white truncate">{user.fullname}</span>
-                  <span className="text-[9px] font-medium text-slate-400 truncate">{user.email}</span>
+                  <span className="text-[11px] font-bold text-white truncate">{user.fullname}</span>
+                  <span className="text-[8px] font-medium text-slate-400 truncate">{user.email}</span>
                 </div>
               </div>
 
-              <nav className="flex-1 overflow-y-auto p-4 space-y-1">
-                <div className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider px-2.5 pb-2">
+              <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+                <div className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider px-2 pb-1.5">
                   Menu Utama
                 </div>
                 
@@ -816,10 +828,10 @@ export default function WarrantyPage() {
                     router.push('/dashboard');
                     setIsSidebarOpen(false);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
                   id="menu-item-main-dashboard"
                 >
-                  <Home className="w-4 h-4 text-blue-400" />
+                  <Home className="w-3.5 h-3.5 text-blue-400" />
                   <span>Dashboard Utama</span>
                 </button>
 
@@ -828,10 +840,10 @@ export default function WarrantyPage() {
                     router.push('/product');
                     setIsSidebarOpen(false);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
                   id="menu-item-catalog"
                 >
-                  <Server className="w-4 h-4 text-indigo-400" />
+                  <Server className="w-3.5 h-3.5 text-indigo-400" />
                   <span>Katalog Produk</span>
                 </button>
 
@@ -840,10 +852,10 @@ export default function WarrantyPage() {
                     router.push('/dashboard/subscriptions');
                     setIsSidebarOpen(false);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
                   id="menu-item-subscriptions"
                 >
-                  <Activity className="w-4 h-4 text-indigo-400" />
+                  <Activity className="w-3.5 h-3.5 text-indigo-400" />
                   <span>My Subscription</span>
                 </button>
 
@@ -852,14 +864,14 @@ export default function WarrantyPage() {
                     router.push('/dashboard/topup');
                     setIsSidebarOpen(false);
                   }}
-                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors group cursor-pointer text-left"
+                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors group cursor-pointer text-left"
                   id="menu-item-topup"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Wallet className="w-4 h-4 text-emerald-400" />
+                  <div className="flex items-center gap-2">
+                    <Wallet className="w-3.5 h-3.5 text-emerald-400" />
                     <span>Isi Saldo / Top Up</span>
                   </div>
-                  <span className="px-1.5 py-0.5 bg-emerald-50/10 text-emerald-400 text-[7px] font-extrabold rounded-full uppercase tracking-wider">
+                  <span className="px-1 py-0.2 bg-emerald-50/10 text-emerald-400 text-[7px] font-extrabold rounded uppercase tracking-wider">
                     PROMO
                   </span>
                 </button>
@@ -869,14 +881,14 @@ export default function WarrantyPage() {
                     router.push('/dashboard/status');
                     setIsSidebarOpen(false);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
                   id="menu-item-status"
                 >
-                  <ShieldCheck className="w-4 h-4 text-blue-400" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
                   <span>Status Account</span>
                 </button>
 
-                <div className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider px-2.5 pt-4 pb-2">
+                <div className="text-[8px] font-extrabold text-slate-500 uppercase tracking-wider px-2 pt-3 pb-1.5">
                   Billing & Bantuan
                 </div>
 
@@ -885,10 +897,10 @@ export default function WarrantyPage() {
                     router.push('/dashboard/history');
                     setIsSidebarOpen(false);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
                   id="menu-item-billing"
                 >
-                  <History className="w-4 h-4 text-slate-400" />
+                  <History className="w-3.5 h-3.5 text-slate-400" />
                   <span>Riwayat Top Up</span>
                 </button>
 
@@ -897,10 +909,10 @@ export default function WarrantyPage() {
                     router.push('/dashboard/history-servers');
                     setIsSidebarOpen(false);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
                   id="menu-item-history-servers"
                 >
-                  <Receipt className="w-4 h-4 text-slate-400" />
+                  <Receipt className="w-3.5 h-3.5 text-slate-400" />
                   <span>Riwayat Sewa Server</span>
                 </button>
 
@@ -909,10 +921,10 @@ export default function WarrantyPage() {
                     router.push('/dashboard/warranty');
                     setIsSidebarOpen(false);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-white bg-slate-900 transition-colors cursor-pointer text-left"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[11px] font-bold text-white bg-slate-900 transition-colors cursor-pointer text-left"
                   id="menu-item-warranty"
                 >
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Klaim Garansi</span>
                 </button>
 
@@ -921,10 +933,10 @@ export default function WarrantyPage() {
                     showToast('Membuka pusat bantuan...');
                     setIsSidebarOpen(false);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
                   id="menu-item-support"
                 >
-                  <HelpCircle className="w-4 h-4 text-slate-400" />
+                  <HelpCircle className="w-3.5 h-3.5 text-slate-400" />
                   <span>Tiket Dukungan</span>
                 </button>
 
@@ -933,10 +945,10 @@ export default function WarrantyPage() {
                     router.push('/dashboard/settings');
                     setIsSidebarOpen(false);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
                   id="menu-item-settings"
                 >
-                  <Settings className="w-4 h-4 text-slate-400" />
+                  <Settings className="w-3.5 h-3.5 text-slate-400" />
                   <span>Pengaturan Akun</span>
                 </button>
 
@@ -945,21 +957,21 @@ export default function WarrantyPage() {
                     router.push('/dashboard/security');
                     setIsSidebarOpen(false);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer text-left"
                   id="menu-item-security"
                 >
-                  <ShieldCheck className="w-4 h-4 text-slate-400" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
                   <span>Keamanan & Sesi</span>
                 </button>
               </nav>
 
-              <div className="p-4 border-t border-slate-800 bg-slate-950/80">
+              <div className="p-3 border-t border-slate-800 bg-slate-950/80">
                 <button
                   onClick={handleLogout}
-                  className="w-full py-2.5 bg-red-600/10 hover:bg-red-600/20 text-red-400 text-xs font-extrabold rounded-xl border border-red-500/20 hover:border-red-500/30 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-2 bg-red-600/10 hover:bg-red-600/20 text-red-400 text-[11px] font-extrabold rounded-lg border border-red-500/20 hover:border-red-500/30 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                   id="sidebar-logout-btn"
                 >
-                  <LogOut className="w-4 h-4" />
+                  <LogOut className="w-3.5 h-3.5" />
                   <span>LOGOUT AKUN</span>
                 </button>
               </div>
@@ -972,13 +984,14 @@ export default function WarrantyPage() {
       <AnimatePresence>
         {toastMessage && (
           <motion.div 
-            initial={{ opacity: 0, y: 20, x: '-50%' }}
+            initial={{ opacity: 0, y: 15, x: '-50%' }}
             animate={{ opacity: 1, y: 0, x: '-50%' }}
-            exit={{ opacity: 0, y: 20, x: '-50%' }}
-            className="fixed bottom-6 left-1/2 z-50 px-4 py-2.5 bg-slate-900 text-white text-xs font-bold rounded-2xl shadow-2xl flex items-center gap-2 uppercase tracking-wider border border-slate-800"
+            exit={{ opacity: 0, y: 15, x: '-50%' }}
+            transition={{ duration: 0.15 }}
+            className="fixed bottom-5 left-1/2 z-50 px-3.5 py-2 bg-slate-900 text-white text-[11px] font-bold rounded-xl shadow-2xl flex items-center gap-2 uppercase tracking-wider border border-slate-800"
             id="toast-message-container"
           >
-            <div className="w-2 h-2 bg-emerald-400 rounded-full animate-ping" />
+            <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-ping" />
             <span>{toastMessage}</span>
           </motion.div>
         )}
