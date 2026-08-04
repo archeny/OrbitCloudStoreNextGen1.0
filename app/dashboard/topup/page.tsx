@@ -214,15 +214,25 @@ export default function TopUpPage() {
       return () => clearTimeout(resetId);
     }
 
-    const txCreatedAt = new Date(activeTx.createdAt).getTime();
-    
     const updateCooldown = () => {
-      const elapsed = Date.now() - txCreatedAt;
+      const txCreatedAt = new Date(activeTx.createdAt).getTime();
+      const now = Date.now();
+      // If txCreatedAt is in the future (due to timezone mismatch), treat elapsed as 0.
+      const elapsed = Math.max(0, now - txCreatedAt);
+      
+      // If elapsed is somehow completely out of bounds (e.g. > 1 day) due to severe timezone offset,
+      // we assume cooldown is over.
+      if (elapsed > 86400000) {
+        setCancelCooldown(0);
+        return;
+      }
+
       const remainingMs = 60000 - elapsed;
       if (remainingMs <= 0) {
         setCancelCooldown(0);
       } else {
-        setCancelCooldown(Math.ceil(remainingMs / 1000));
+        // Cap the maximum cooldown to 60 seconds to prevent crazy numbers
+        setCancelCooldown(Math.min(60, Math.ceil(remainingMs / 1000)));
       }
     };
 
@@ -766,9 +776,20 @@ export default function TopUpPage() {
                   </motion.div>
 
                   <div className="flex flex-col items-center gap-3 mt-1 w-full max-w-sm">
-                    <div className="flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-50 border border-slate-200/70 rounded-xl text-slate-600 text-[10px] font-bold shadow-sm w-full text-center">
-                      <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span>Mendukung seluruh aplikasi e-Wallet & M-Banking</span>
+                    <div className="flex flex-col gap-2 items-center justify-center p-3 bg-slate-50/80 border border-slate-200/70 rounded-2xl w-full shadow-sm">
+                      <span className="text-[9px] font-extrabold text-slate-500 uppercase tracking-widest">Didukung Oleh</span>
+                      <div className="flex items-center justify-center gap-4 flex-wrap">
+                        {/* GoPay */}
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/8/86/Gopay_logo.svg" alt="GoPay" className="h-3.5 object-contain opacity-90 hover:opacity-100 transition-opacity" />
+                        {/* OVO */}
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/e/eb/Logo_ovo_purple.svg" alt="OVO" className="h-3.5 object-contain opacity-90 hover:opacity-100 transition-opacity" />
+                        {/* DANA */}
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/7/72/Logo_dana_blue.svg" alt="DANA" className="h-3.5 object-contain opacity-90 hover:opacity-100 transition-opacity" />
+                        {/* ShopeePay */}
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/f/fe/Shopee.svg" alt="ShopeePay" className="h-4 object-contain opacity-90 hover:opacity-100 transition-opacity grayscale-[20%]" />
+                        {/* QRIS */}
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/a/a2/Logo_QRIS.svg" alt="QRIS" className="h-4 object-contain opacity-90 hover:opacity-100 transition-opacity" />
+                      </div>
                     </div>
 
                     {/* Copy Raw Code String for Single-Device user ease */}

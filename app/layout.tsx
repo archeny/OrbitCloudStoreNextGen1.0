@@ -1,15 +1,15 @@
 /* Created by Stenly */
 import type { Metadata } from 'next';
-import { Josefin_Sans, JetBrains_Mono } from 'next/font/google';
+import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import Script from 'next/script';
 import './globals.css';
 import VpnDetector from '@/components/VpnDetector';
 import CsrfInterceptor from '@/components/CsrfInterceptor';
 
-const josefinSans = Josefin_Sans({
+const jakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
   variable: '--font-sans',
-  weight: ['300', '400', '500', '600', '700'],
+  weight: ['300', '400', '500', '600', '700', '800'],
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -28,8 +28,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id" className={`${josefinSans.variable} ${jetbrainsMono.variable}`}>
-      <body suppressHydrationWarning className="bg-slate-50 text-slate-900 antialiased">
+    <html lang="id" className={`${jakartaSans.variable} ${jetbrainsMono.variable}`}>
+      <body suppressHydrationWarning className="bg-slate-50 text-slate-900 antialiased font-sans">
         <CsrfInterceptor />
         <Script
           async

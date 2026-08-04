@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     }
 
     const [rows]: any = await pool.execute(
-      'SELECT id, user_id, amount, status, created_at FROM topups WHERE order_id = ? AND user_id = ?',
+      'SELECT id, user_id, amount, status, created_at, TIMESTAMPDIFF(SECOND, created_at, NOW()) as elapsed_seconds FROM topups WHERE order_id = ? AND user_id = ?',
       [orderId, userId]
     );
 
@@ -37,11 +37,10 @@ export async function POST(req: NextRequest) {
 
     const tx = rows[0];
 
-    const createdAt = new Date(tx.created_at).getTime();
-    const elapsedMs = Date.now() - createdAt;
-    const cooldownMs = 60000;
-    if (elapsedMs < cooldownMs) {
-      const remainingSeconds = Math.ceil((cooldownMs - elapsedMs) / 1000);
+    const elapsedSeconds = tx.elapsed_seconds || 0;
+    const cooldownSeconds = 60;
+    if (elapsedSeconds < cooldownSeconds) {
+      const remainingSeconds = cooldownSeconds - elapsedSeconds;
       return NextResponse.json(
         { error: `Spam Protection: Anda harus menunggu minimal 1 menit sebelum dapat membatalkan transaksi ini. Silakan coba lagi dalam ${remainingSeconds} detik.` },
         { status: 400 }
