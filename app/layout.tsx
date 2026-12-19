@@ -1,21 +1,10 @@
 /* Created by Stenly */
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import Script from 'next/script';
 import './globals.css';
 import VpnDetector from '@/components/VpnDetector';
 import CsrfInterceptor from '@/components/CsrfInterceptor';
-
-const jakartaSans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  variable: '--font-sans',
-  weight: ['300', '400', '500', '600', '700', '800'],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  variable: '--font-mono',
-});
+import { jakartaSans, jetbrainsMono } from '@/app/fonts';
 
 export const metadata: Metadata = {
   title: 'Orbit Cloud - Premium Automated Cloud & Bot Hosting',
