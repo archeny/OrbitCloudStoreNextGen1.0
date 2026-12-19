@@ -4,7 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Plus_Jakarta_Sans } from 'next/font/google';
+import { jakartaSans as jakarta } from '@/app/fonts';
 import { 
   ArrowLeft, 
   Coins, 
@@ -38,12 +38,6 @@ import {
   Activity,
   ExternalLink
 } from 'lucide-react';
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-jakarta',
-});
 
 export default function MyCoinsPage() {
   const router = useRouter();
